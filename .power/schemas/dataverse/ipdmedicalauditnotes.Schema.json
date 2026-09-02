@@ -1,0 +1,1515 @@
+{
+  "name": "cpg_egy_ipdmedicalaudit",
+  "title": "IPD Medical Audit Notes",
+  "schema": {
+    "type": "array",
+    "items": {
+      "type": "object",
+      "x-ms-dataverse-entity": true,
+      "x-ms-dataverse-entityset": "cpg_egy_ipdmedicalaudits",
+      "x-ms-dataverse-primary-id": "cpg_egy_ipdmedicalauditid",
+      "x-ms-dataverse-primary-name": "cpg_name",
+      "properties": {
+        "cpg_admissionstatus": {
+          "type": "string",
+          "title": "Admission Status",
+          "x-ms-dataverse-attribute": "cpg_admissionstatus",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_AdmissionStatus",
+          "x-ms-read-only": true,
+          "enum": [
+            "Admitted",
+            "Discharged"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "b8fd541b-de3e-f111-88b5-000d3a4b5321",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Admission Status",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_admissionstatusname": {
+          "type": "string",
+          "title": "cpg_admissionstatusname",
+          "x-ms-dataverse-attribute": "cpg_admissionstatusname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_admissionstatusName",
+          "x-ms-read-only": true
+        },
+        "cpg_auditdate": {
+          "type": "string",
+          "title": "Audit Date",
+          "x-ms-dataverse-attribute": "cpg_auditdate",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "cpg_AuditDate"
+        },
+        "cpg_auditorcommentsonornotes": {
+          "type": "string",
+          "title": "Auditor Comments on OR Notes",
+          "x-ms-dataverse-attribute": "cpg_auditorcommentsonornotes",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_AuditorCommentsonORNotes",
+          "maxLength": 2000
+        },
+        "cpg_auditorname": {
+          "type": "string",
+          "title": "Auditor Name",
+          "x-ms-dataverse-attribute": "cpg_auditorname",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_AuditorName"
+        },
+        "cpg_auditornamename": {
+          "type": "string",
+          "title": "cpg_auditornamename",
+          "x-ms-dataverse-attribute": "cpg_auditornamename",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_AuditorNameName",
+          "x-ms-read-only": true,
+          "maxLength": 200
+        },
+        "cpg_auditornameyominame": {
+          "type": "string",
+          "title": "cpg_auditornameyominame",
+          "x-ms-dataverse-attribute": "cpg_auditornameyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_AuditorNameYomiName",
+          "x-ms-read-only": true,
+          "maxLength": 200
+        },
+        "cpg_auditteam": {
+          "type": "string",
+          "title": "Audit Team",
+          "x-ms-dataverse-attribute": "cpg_auditteam",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_AuditTeam",
+          "enum": [
+            "Risk Management",
+            "Medical Audit"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "79775386-d846-f111-bec7-000d3a4b5321",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Audit Team",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_auditteamname": {
+          "type": "string",
+          "title": "cpg_auditteamname",
+          "x-ms-dataverse-attribute": "cpg_auditteamname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_auditteamName",
+          "x-ms-read-only": true
+        },
+        "cpg_clinicalassessment": {
+          "type": "string",
+          "title": "Clinical Assessment",
+          "x-ms-dataverse-attribute": "cpg_clinicalassessment",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_ClinicalAssessment",
+          "enum": [
+            "Adequate",
+            "Partial",
+            "Absent",
+            "N/A"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002,
+            769380003
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "5236b463-df38-f111-88b4-000d3a4b5321",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Adequate status",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_clinicalassessmentname": {
+          "type": "string",
+          "title": "cpg_clinicalassessmentname",
+          "x-ms-dataverse-attribute": "cpg_clinicalassessmentname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_clinicalassessmentName",
+          "x-ms-read-only": true
+        },
+        "cpg_comprehensivecalltoaction": {
+          "type": "string",
+          "title": "Comprehensive Call to Action",
+          "x-ms-dataverse-attribute": "cpg_comprehensivecalltoaction",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "cpg_ComprehensiveCalltoAction"
+        },
+        "cpg_comprehensiveopportunity": {
+          "type": "string",
+          "title": "Comprehensive Opportunity",
+          "x-ms-dataverse-attribute": "cpg_comprehensiveopportunity",
+          "x-ms-dataverse-type": "MultiSelectPicklistType",
+          "x-ms-schema-name": "cpg_ComprehensiveOpportunity",
+          "enum": [
+            "Audiological medicine",
+            "Cardiology",
+            "Cardiothoracic surgery",
+            "CHEST",
+            "DENTAL",
+            "Dermatology",
+            "E.N.T surgery",
+            "Endocrinology ",
+            "Family Medicine",
+            "Foot & Ankle",
+            "GASTROENTEROLOGY",
+            "General Surgery",
+            "Geriatric medicine",
+            "HEMATOLOGY",
+            "Hepatology",
+            "INTERNAL MEDICINE",
+            "Knee",
+            "Nephrology",
+            "Neurology",
+            "Neurospsychiatry",
+            "Neurosurgery",
+            "Nutrition",
+            "OBE & GYN",
+            "ONCOLOGY",
+            "Ophthalmology",
+            "ORTHOPEDICS",
+            "Pain management (specialty)",
+            "Pediatric endocrinology",
+            "PEDIATRIC SURGERY",
+            "PEDIATRICS",
+            "Pediatrics Neurology",
+            "Physiotherapy",
+            "Plastic surgery",
+            "Rheumatology",
+            "UROLOGY",
+            "VASCULAR SURGERY"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002,
+            769380003,
+            769380004,
+            769380005,
+            769380006,
+            769380007,
+            769380008,
+            769380009,
+            769380010,
+            769380011,
+            769380012,
+            769380013,
+            769380014,
+            769380015,
+            769380016,
+            769380017,
+            769380018,
+            769380019,
+            769380020,
+            769380021,
+            769380022,
+            769380023,
+            769380024,
+            769380025,
+            769380026,
+            769380027,
+            769380028,
+            769380029,
+            769380030,
+            769380031,
+            769380032,
+            769380033,
+            769380034,
+            769380035
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "ae1ae3a9-d33b-f111-88b6-000d3a4b5321",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "EGY_Comprehensive",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_comprehensiveopportunityname": {
+          "type": "string",
+          "title": "cpg_comprehensiveopportunityname",
+          "x-ms-dataverse-attribute": "cpg_comprehensiveopportunityname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_comprehensiveopportunityName",
+          "x-ms-read-only": true
+        },
+        "cpg_cpgcompliancestatus": {
+          "type": "string",
+          "title": "CPG Compliance Status",
+          "x-ms-dataverse-attribute": "cpg_cpgcompliancestatus",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_CPGComplianceStatus",
+          "enum": [
+            "Met",
+            "Partially Met",
+            "Not Met"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "c6f2ff93-7039-f111-88b4-000d3a4b5321",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Compliance Status",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_cpgcompliancestatusname": {
+          "type": "string",
+          "title": "cpg_cpgcompliancestatusname",
+          "x-ms-dataverse-attribute": "cpg_cpgcompliancestatusname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_cpgcompliancestatusName",
+          "x-ms-read-only": true
+        },
+        "cpg_dayreadmission": {
+          "type": "string",
+          "title": "30-Day Readmission",
+          "x-ms-dataverse-attribute": "cpg_dayreadmission",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_DayReadmission",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "840667d9-9439-f111-88b4-000d3a4b5321",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "30-Day Readmission",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_dayreadmissionname": {
+          "type": "string",
+          "title": "cpg_dayreadmissionname",
+          "x-ms-dataverse-attribute": "cpg_dayreadmissionname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_dayreadmissionName",
+          "x-ms-read-only": true
+        },
+        "cpg_diagnosis": {
+          "type": "string",
+          "title": "Diagnosis",
+          "x-ms-dataverse-attribute": "cpg_diagnosis",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_Diagnosis",
+          "x-ms-read-only": true,
+          "maxLength": 4000
+        },
+        "cpg_discharge": {
+          "type": "string",
+          "title": "Discharge",
+          "x-ms-dataverse-attribute": "cpg_discharge",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_Discharge",
+          "enum": [
+            "Adequate",
+            "Partial",
+            "Absent",
+            "N/A"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002,
+            769380003
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "5236b463-df38-f111-88b4-000d3a4b5321",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Adequate status",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_dischargename": {
+          "type": "string",
+          "title": "cpg_dischargename",
+          "x-ms-dataverse-attribute": "cpg_dischargename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_dischargeName",
+          "x-ms-read-only": true
+        },
+        "cpg_doctorname": {
+          "type": "string",
+          "title": "Doctor Name",
+          "x-ms-dataverse-attribute": "cpg_doctorname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_DoctorName",
+          "x-ms-read-only": true,
+          "maxLength": 4000
+        },
+        "cpg_egy_ipdmedicalauditid": {
+          "type": "string",
+          "title": "EGY_IPD Medical Audit",
+          "x-ms-dataverse-attribute": "cpg_egy_ipdmedicalauditid",
+          "x-ms-dataverse-type": "UniqueidentifierType",
+          "x-ms-schema-name": "cpg_EGY_IPDMedicalAuditId",
+          "x-ms-dataverse-primary-id": true,
+          "required": true,
+          "x-ms-keyType": "primary"
+        },
+        "cpg_filereviewed": {
+          "type": "string",
+          "title": "File Reviewed",
+          "x-ms-dataverse-attribute": "cpg_filereviewed",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_FileReviewed",
+          "x-ms-read-only": true,
+          "maxLength": 4000
+        },
+        "cpg_finaldiagnosis": {
+          "type": "string",
+          "title": "Final Diagnosis",
+          "x-ms-dataverse-attribute": "cpg_finaldiagnosis",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_FinalDiagnosis",
+          "enum": [
+            "Available",
+            "Unavailable",
+            "N/A"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "a2244369-d838-f111-88b4-000d3a4b5321",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Final Diagnosis",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_finaldiagnosisname": {
+          "type": "string",
+          "title": "cpg_finaldiagnosisname",
+          "x-ms-dataverse-attribute": "cpg_finaldiagnosisname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_finaldiagnosisName",
+          "x-ms-read-only": true
+        },
+        "cpg_handover": {
+          "type": "string",
+          "title": "Handover",
+          "x-ms-dataverse-attribute": "cpg_handover",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_Handover",
+          "enum": [
+            "Adequate",
+            "Partial",
+            "Absent",
+            "N/A"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002,
+            769380003
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "5236b463-df38-f111-88b4-000d3a4b5321",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Adequate status",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_handovername": {
+          "type": "string",
+          "title": "cpg_handovername",
+          "x-ms-dataverse-attribute": "cpg_handovername",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_handoverName",
+          "x-ms-read-only": true
+        },
+        "cpg_history": {
+          "type": "string",
+          "title": "History",
+          "x-ms-dataverse-attribute": "cpg_history",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_History",
+          "enum": [
+            "Adequate",
+            "Partial",
+            "Absent",
+            "N/A"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002,
+            769380003
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "5236b463-df38-f111-88b4-000d3a4b5321",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Adequate status",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_historyname": {
+          "type": "string",
+          "title": "cpg_historyname",
+          "x-ms-dataverse-attribute": "cpg_historyname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_historyName",
+          "x-ms-read-only": true
+        },
+        "cpg_icd10accuracy": {
+          "type": "string",
+          "title": "ICD-10 Accuracy",
+          "x-ms-dataverse-attribute": "cpg_icd10accuracy",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_ICD10Accuracy",
+          "enum": [
+            "Accurate",
+            "Inaccurate",
+            "N/A"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "b62d1853-6c39-f111-88b4-000d3a4b5321",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Accuracy",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_icd10accuracyname": {
+          "type": "string",
+          "title": "cpg_icd10accuracyname",
+          "x-ms-dataverse-attribute": "cpg_icd10accuracyname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_icd10accuracyName",
+          "x-ms-read-only": true
+        },
+        "cpg_icdchosen": {
+          "type": "string",
+          "title": "ICD Chosen",
+          "x-ms-dataverse-attribute": "cpg_icdchosen",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_ICDChosen",
+          "enum": [
+            "Available",
+            "Unavailable"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "3be8b68b-6b39-f111-88b4-000d3a4b5321",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Availability",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_icdchosenname": {
+          "type": "string",
+          "title": "cpg_icdchosenname",
+          "x-ms-dataverse-attribute": "cpg_icdchosenname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_icdchosenName",
+          "x-ms-read-only": true
+        },
+        "cpg_indicationforsurgerydocumentation": {
+          "type": "string",
+          "title": "Indication for Surgery Documentation?",
+          "x-ms-dataverse-attribute": "cpg_indicationforsurgerydocumentation",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_IndicationforSurgeryDocumentation",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "00c857be-ab7a-f111-ab0e-7ced8d92541b",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Indication for Surgery Documentation?",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_indicationforsurgerydocumentationname": {
+          "type": "string",
+          "title": "cpg_indicationforsurgerydocumentationname",
+          "x-ms-dataverse-attribute": "cpg_indicationforsurgerydocumentationname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_indicationforsurgerydocumentationName",
+          "x-ms-read-only": true
+        },
+        "cpg_ipdvisit": {
+          "type": "string",
+          "title": "IPD Visit",
+          "x-ms-dataverse-attribute": "cpg_ipdvisit",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_IPDVisit"
+        },
+        "cpg_ipdvisitname": {
+          "type": "string",
+          "title": "cpg_ipdvisitname",
+          "x-ms-dataverse-attribute": "cpg_ipdvisitname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_IPDVisitName",
+          "x-ms-read-only": true,
+          "maxLength": 850
+        },
+        "cpg_managementplancomment": {
+          "type": "string",
+          "title": "Management Plan Comment",
+          "x-ms-dataverse-attribute": "cpg_managementplancomment",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_ManagementPlanComment",
+          "maxLength": 2000
+        },
+        "cpg_managementplanpresence": {
+          "type": "string",
+          "title": "Management Plan Presence ",
+          "x-ms-dataverse-attribute": "cpg_managementplanpresence",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_ManagementPlanPresence",
+          "enum": [
+            "Present",
+            "Absent"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "4090d37c-6a39-f111-88b4-000d3a4b5321",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "ManagementPlanPresence ",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_managementplanpresencename": {
+          "type": "string",
+          "title": "cpg_managementplanpresencename",
+          "x-ms-dataverse-attribute": "cpg_managementplanpresencename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_managementplanpresenceName",
+          "x-ms-read-only": true
+        },
+        "cpg_managementplanquality": {
+          "type": "string",
+          "title": "Management Plan Quality",
+          "x-ms-dataverse-attribute": "cpg_managementplanquality",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_ManagementPlanQuality",
+          "enum": [
+            "Adequate",
+            " Inadequate"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "0455cda8-6a39-f111-88b4-000d3a4b5321",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "ManagementPlanQuality",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_managementplanqualityname": {
+          "type": "string",
+          "title": "cpg_managementplanqualityname",
+          "x-ms-dataverse-attribute": "cpg_managementplanqualityname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_managementplanqualityName",
+          "x-ms-read-only": true
+        },
+        "cpg_morbiditydiscussed": {
+          "type": "string",
+          "title": "Morbidity Discussed",
+          "x-ms-dataverse-attribute": "cpg_morbiditydiscussed",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_MorbidityDiscussed",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "c8a8ebf6-9239-f111-88b4-000d3a4b5321",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Morbidity Discussed",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_morbiditydiscussedname": {
+          "type": "string",
+          "title": "cpg_morbiditydiscussedname",
+          "x-ms-dataverse-attribute": "cpg_morbiditydiscussedname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_morbiditydiscussedName",
+          "x-ms-read-only": true
+        },
+        "cpg_morbidityfinalized": {
+          "type": "string",
+          "title": "Morbidity Finalized",
+          "x-ms-dataverse-attribute": "cpg_morbidityfinalized",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_MorbidityFinalized",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "7682ec03-9339-f111-88b4-000d3a4b5321",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Morbidity Finalized",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_morbidityfinalizedname": {
+          "type": "string",
+          "title": "cpg_morbidityfinalizedname",
+          "x-ms-dataverse-attribute": "cpg_morbidityfinalizedname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_morbidityfinalizedName",
+          "x-ms-read-only": true
+        },
+        "cpg_morbiditytrigger": {
+          "type": "string",
+          "title": "Morbidity Trigger",
+          "x-ms-dataverse-attribute": "cpg_morbiditytrigger",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_MorbidityTrigger",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "04ff393c-9039-f111-88b4-000d3a4b5321",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Morbidity Trigger",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_morbiditytriggername": {
+          "type": "string",
+          "title": "cpg_morbiditytriggername",
+          "x-ms-dataverse-attribute": "cpg_morbiditytriggername",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_morbiditytriggerName",
+          "x-ms-read-only": true
+        },
+        "cpg_morbiditytriggertypes": {
+          "type": "string",
+          "title": "Morbidity Trigger Types",
+          "x-ms-dataverse-attribute": "cpg_morbiditytriggertypes",
+          "x-ms-dataverse-type": "MultiSelectPicklistType",
+          "x-ms-schema-name": "cpg_MorbidityTriggerTypes",
+          "enum": [
+            "Unplanned return to critical care unit again within 48 hours",
+            "Unplanned transfer to critical care unit from OR",
+            "Unplanned return to OR within same Admission",
+            "Unplanned participation of a Second Consultant in OR/During Surgery",
+            "Unplanned re-admission to the Hospital within 30 Days",
+            "Return to ER within 72 Hours for the Same Clinical Reason",
+            "Code Blue in the ward",
+            "Major discrepancy between pre- and post- operative diagnoses",
+            "Delayed discharge from the recovery room",
+            "Post-operative DVT or PE",
+            "Hospital acquired infection",
+            "Medico-legal cases",
+            "Readmissions to operation room for the same complaint at any time",
+            "Uncommon complications during the surgical operation or post-surgical",
+            "Unanticipated death or major permanent loss of function, not related to the natural course of the patient's illness or underlying condition",
+            "Patient suicide in hospital",
+            "Wrong patient, wrong procedure or wrong site surgery"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002,
+            769380003,
+            769380004,
+            769380005,
+            769380006,
+            769380007,
+            769380008,
+            769380009,
+            769380010,
+            769380011,
+            769380012,
+            769380013,
+            769380014,
+            769380015,
+            769380016
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "db2c92cc-9239-f111-88b4-000d3a4b5321",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Morbidity Trigger Types",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_morbiditytriggertypesname": {
+          "type": "string",
+          "title": "cpg_morbiditytriggertypesname",
+          "x-ms-dataverse-attribute": "cpg_morbiditytriggertypesname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_morbiditytriggertypesName",
+          "x-ms-read-only": true
+        },
+        "cpg_name": {
+          "type": "string",
+          "title": "Name",
+          "x-ms-dataverse-attribute": "cpg_name",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_Name",
+          "x-ms-dataverse-primary-name": true,
+          "required": true,
+          "maxLength": 850
+        },
+        "cpg_operativecase": {
+          "type": "string",
+          "title": "Operative Case",
+          "x-ms-dataverse-attribute": "cpg_operativecase",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_OperativeCase",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "61e99ce8-aa7a-f111-ab0e-7ced8d92541b",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Operative Case",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_operativecasename": {
+          "type": "string",
+          "title": "cpg_operativecasename",
+          "x-ms-dataverse-attribute": "cpg_operativecasename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_operativecaseName",
+          "x-ms-read-only": true
+        },
+        "cpg_operativenotes": {
+          "type": "string",
+          "title": "Operative Notes",
+          "x-ms-dataverse-attribute": "cpg_operativenotes",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_OperativeNotes",
+          "enum": [
+            "Fulfilling",
+            "Partially",
+            "N/A"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "b75f2fd9-ab7a-f111-ab0e-7ced8d92541b",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Operative Notes",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_operativenotesmatchoperationcode": {
+          "type": "string",
+          "title": "Operative Notes Match Operation Code?",
+          "x-ms-dataverse-attribute": "cpg_operativenotesmatchoperationcode",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_OperativeNotesMatchOperationCode",
+          "enum": [
+            "Optimum Code",
+            "Sub Coded",
+            "Up Coded"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "3b68838c-ab7a-f111-ab0e-7ced8d92541b",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Operative Notes Match Operation Code",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_operativenotesmatchoperationcodename": {
+          "type": "string",
+          "title": "cpg_operativenotesmatchoperationcodename",
+          "x-ms-dataverse-attribute": "cpg_operativenotesmatchoperationcodename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_operativenotesmatchoperationcodeName",
+          "x-ms-read-only": true
+        },
+        "cpg_operativenotesname": {
+          "type": "string",
+          "title": "cpg_operativenotesname",
+          "x-ms-dataverse-attribute": "cpg_operativenotesname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_operativenotesName",
+          "x-ms-read-only": true
+        },
+        "cpg_patientage": {
+          "type": "string",
+          "title": "Patient Age",
+          "x-ms-dataverse-attribute": "cpg_patientage",
+          "x-ms-dataverse-type": "DecimalType",
+          "x-ms-schema-name": "cpg_PatientAge",
+          "x-ms-read-only": true
+        },
+        "cpg_patientclinicaloutcome": {
+          "type": "string",
+          "title": "Patient Clinical Outcome",
+          "x-ms-dataverse-attribute": "cpg_patientclinicaloutcome",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_PatientClinicalOutcome",
+          "enum": [
+            "Improved",
+            "Deteriorated",
+            "The Same"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "95931cce-aa7a-f111-ab0e-7ced8d92541b",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Patient Clinical Outcome",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_patientclinicaloutcomename": {
+          "type": "string",
+          "title": "cpg_patientclinicaloutcomename",
+          "x-ms-dataverse-attribute": "cpg_patientclinicaloutcomename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_patientclinicaloutcomeName",
+          "x-ms-read-only": true
+        },
+        "cpg_patientcode": {
+          "type": "string",
+          "title": "Patient Code",
+          "x-ms-dataverse-attribute": "cpg_patientcode",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_PatientCode",
+          "x-ms-read-only": true,
+          "maxLength": 4000
+        },
+        "cpg_patientname": {
+          "type": "string",
+          "title": "Patient Name",
+          "x-ms-dataverse-attribute": "cpg_patientname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_PatientName",
+          "x-ms-read-only": true,
+          "maxLength": 4000
+        },
+        "cpg_patientphone": {
+          "type": "string",
+          "title": "Patient Phone",
+          "x-ms-dataverse-attribute": "cpg_patientphone",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_PatientPhone",
+          "x-ms-read-only": true,
+          "maxLength": 4000
+        },
+        "cpg_postoperativeinstructionsdocumentedandclear": {
+          "type": "string",
+          "title": "Post Operative Instructions Documented and Clear",
+          "x-ms-dataverse-attribute": "cpg_postoperativeinstructionsdocumentedandclear",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_PostOperativeInstructionsDocumentedandClear",
+          "enum": [
+            "Yes",
+            "No",
+            "N/A"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "91f2cd78-ac7a-f111-ab0e-7ced8d92541b",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Post Operative Instructions",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_postoperativeinstructionsdocumentedandclearname": {
+          "type": "string",
+          "title": "cpg_postoperativeinstructionsdocumentedandclearname",
+          "x-ms-dataverse-attribute": "cpg_postoperativeinstructionsdocumentedandclearname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_postoperativeinstructionsdocumentedandclearName",
+          "x-ms-read-only": true
+        },
+        "cpg_preanesthesiadocumentation": {
+          "type": "string",
+          "title": "Pre Anesthesia Documentation",
+          "x-ms-dataverse-attribute": "cpg_preanesthesiadocumentation",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_PreAnesthesiaDocumentation",
+          "enum": [
+            "Proper",
+            "Improper",
+            "Unavailable",
+            "N/A"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002,
+            769380003
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "6d4d6d19-ab7a-f111-ab0e-7ced8d92541b",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Pre Anesthesia Documentation",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_preanesthesiadocumentationname": {
+          "type": "string",
+          "title": "cpg_preanesthesiadocumentationname",
+          "x-ms-dataverse-attribute": "cpg_preanesthesiadocumentationname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_preanesthesiadocumentationName",
+          "x-ms-read-only": true
+        },
+        "cpg_provisionaldiagnosis": {
+          "type": "string",
+          "title": "Provisional Diagnosis",
+          "x-ms-dataverse-attribute": "cpg_provisionaldiagnosis",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_ProvisionalDiagnosis",
+          "enum": [
+            "Available",
+            "Unavailable"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "3be8b68b-6b39-f111-88b4-000d3a4b5321",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Availability",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_provisionaldiagnosisname": {
+          "type": "string",
+          "title": "cpg_provisionaldiagnosisname",
+          "x-ms-dataverse-attribute": "cpg_provisionaldiagnosisname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_provisionaldiagnosisName",
+          "x-ms-read-only": true
+        },
+        "cpg_specialties": {
+          "type": "string",
+          "title": "Specialties",
+          "x-ms-dataverse-attribute": "cpg_specialties",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_Specialties"
+        },
+        "cpg_specialtiesname": {
+          "type": "string",
+          "title": "cpg_specialtiesname",
+          "x-ms-dataverse-attribute": "cpg_specialtiesname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_SpecialtiesName",
+          "x-ms-read-only": true,
+          "maxLength": 850
+        },
+        "cpg_specialty": {
+          "type": "string",
+          "title": "Specialty",
+          "x-ms-dataverse-attribute": "cpg_specialty",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_Specialty",
+          "x-ms-read-only": true,
+          "maxLength": 4000
+        },
+        "cpg_specialtycode": {
+          "type": "string",
+          "title": "Specialty Code",
+          "x-ms-dataverse-attribute": "cpg_specialtycode",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_SpecialtyCode",
+          "x-ms-read-only": true,
+          "maxLength": 4000
+        },
+        "createdby": {
+          "type": "string",
+          "title": "Created By",
+          "x-ms-dataverse-attribute": "createdby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "CreatedBy",
+          "x-ms-read-only": true
+        },
+        "createdbyname": {
+          "type": "string",
+          "title": "createdbyname",
+          "x-ms-dataverse-attribute": "createdbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedByName",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "createdbyyominame": {
+          "type": "string",
+          "title": "createdbyyominame",
+          "x-ms-dataverse-attribute": "createdbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedByYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "createdon": {
+          "type": "string",
+          "title": "Created On",
+          "x-ms-dataverse-attribute": "createdon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "CreatedOn",
+          "x-ms-read-only": true
+        },
+        "createdonbehalfby": {
+          "type": "string",
+          "title": "Created By (Delegate)",
+          "x-ms-dataverse-attribute": "createdonbehalfby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "CreatedOnBehalfBy",
+          "x-ms-read-only": true
+        },
+        "createdonbehalfbyname": {
+          "type": "string",
+          "title": "createdonbehalfbyname",
+          "x-ms-dataverse-attribute": "createdonbehalfbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedOnBehalfByName",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "createdonbehalfbyyominame": {
+          "type": "string",
+          "title": "createdonbehalfbyyominame",
+          "x-ms-dataverse-attribute": "createdonbehalfbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedOnBehalfByYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "importsequencenumber": {
+          "type": "string",
+          "title": "Import Sequence Number",
+          "x-ms-dataverse-attribute": "importsequencenumber",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "ImportSequenceNumber"
+        },
+        "modifiedby": {
+          "type": "string",
+          "title": "Modified By",
+          "x-ms-dataverse-attribute": "modifiedby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "ModifiedBy",
+          "x-ms-read-only": true
+        },
+        "modifiedbyname": {
+          "type": "string",
+          "title": "modifiedbyname",
+          "x-ms-dataverse-attribute": "modifiedbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedByName",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "modifiedbyyominame": {
+          "type": "string",
+          "title": "modifiedbyyominame",
+          "x-ms-dataverse-attribute": "modifiedbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedByYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "modifiedon": {
+          "type": "string",
+          "title": "Modified On",
+          "x-ms-dataverse-attribute": "modifiedon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "ModifiedOn",
+          "x-ms-read-only": true
+        },
+        "modifiedonbehalfby": {
+          "type": "string",
+          "title": "Modified By (Delegate)",
+          "x-ms-dataverse-attribute": "modifiedonbehalfby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "ModifiedOnBehalfBy",
+          "x-ms-read-only": true
+        },
+        "modifiedonbehalfbyname": {
+          "type": "string",
+          "title": "modifiedonbehalfbyname",
+          "x-ms-dataverse-attribute": "modifiedonbehalfbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedOnBehalfByName",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "modifiedonbehalfbyyominame": {
+          "type": "string",
+          "title": "modifiedonbehalfbyyominame",
+          "x-ms-dataverse-attribute": "modifiedonbehalfbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedOnBehalfByYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "overriddencreatedon": {
+          "type": "string",
+          "title": "Record Created On",
+          "x-ms-dataverse-attribute": "overriddencreatedon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "OverriddenCreatedOn"
+        },
+        "ownerid": {
+          "type": "string",
+          "title": "Owner",
+          "x-ms-dataverse-attribute": "ownerid",
+          "x-ms-dataverse-type": "OwnerType",
+          "x-ms-schema-name": "OwnerId",
+          "required": true
+        },
+        "owneridname": {
+          "type": "string",
+          "title": "owneridname",
+          "x-ms-dataverse-attribute": "owneridname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "OwnerIdName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "owneridtype": {
+          "type": "string",
+          "title": "owneridtype",
+          "x-ms-dataverse-attribute": "owneridtype",
+          "x-ms-dataverse-type": "EntityNameType",
+          "x-ms-schema-name": "OwnerIdType",
+          "required": true
+        },
+        "owneridyominame": {
+          "type": "string",
+          "title": "owneridyominame",
+          "x-ms-dataverse-attribute": "owneridyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "OwnerIdYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "owningbusinessunit": {
+          "type": "string",
+          "title": "Owning Business Unit",
+          "x-ms-dataverse-attribute": "owningbusinessunit",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "OwningBusinessUnit",
+          "x-ms-read-only": true
+        },
+        "owningbusinessunitname": {
+          "type": "string",
+          "title": "owningbusinessunitname",
+          "x-ms-dataverse-attribute": "owningbusinessunitname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "OwningBusinessUnitName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "owningteam": {
+          "type": "string",
+          "title": "Owning Team",
+          "x-ms-dataverse-attribute": "owningteam",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "OwningTeam",
+          "x-ms-read-only": true
+        },
+        "owninguser": {
+          "type": "string",
+          "title": "Owning User",
+          "x-ms-dataverse-attribute": "owninguser",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "OwningUser",
+          "x-ms-read-only": true
+        },
+        "statecode": {
+          "type": "string",
+          "title": "Status",
+          "x-ms-dataverse-attribute": "statecode",
+          "x-ms-dataverse-type": "StateType",
+          "x-ms-schema-name": "statecode",
+          "required": true,
+          "enum": [
+            "Active",
+            "Inactive"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "0449f0e5-5d22-f111-8341-7ced8d982d4a",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Status",
+          "x-ms-optionSetType": "State"
+        },
+        "statecodename": {
+          "type": "string",
+          "title": "statecodename",
+          "x-ms-dataverse-attribute": "statecodename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "statecodeName",
+          "x-ms-read-only": true
+        },
+        "statuscode": {
+          "type": "string",
+          "title": "Status Reason",
+          "x-ms-dataverse-attribute": "statuscode",
+          "x-ms-dataverse-type": "StatusType",
+          "x-ms-schema-name": "statuscode",
+          "enum": [
+            "Active",
+            "Inactive"
+          ],
+          "x-ms-enum-values": [
+            1,
+            2
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "0e49f0e5-5d22-f111-8341-7ced8d982d4a",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Status Reason",
+          "x-ms-optionSetType": "Status"
+        },
+        "statuscodename": {
+          "type": "string",
+          "title": "statuscodename",
+          "x-ms-dataverse-attribute": "statuscodename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "statuscodeName",
+          "x-ms-read-only": true
+        },
+        "timezoneruleversionnumber": {
+          "type": "string",
+          "title": "Time Zone Rule Version Number",
+          "x-ms-dataverse-attribute": "timezoneruleversionnumber",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "TimeZoneRuleVersionNumber"
+        },
+        "utcconversiontimezonecode": {
+          "type": "string",
+          "title": "UTC Conversion Time Zone Code",
+          "x-ms-dataverse-attribute": "utcconversiontimezonecode",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "UTCConversionTimeZoneCode"
+        },
+        "versionnumber": {
+          "type": "string",
+          "title": "Version Number",
+          "x-ms-dataverse-attribute": "versionnumber",
+          "x-ms-dataverse-type": "BigIntType",
+          "x-ms-schema-name": "VersionNumber",
+          "x-ms-read-only": true
+        }
+      },
+      "required": [
+        "cpg_egy_ipdmedicalauditid",
+        "cpg_name",
+        "createdbyyominame",
+        "createdonbehalfbyyominame",
+        "modifiedbyyominame",
+        "modifiedonbehalfbyyominame",
+        "ownerid",
+        "owneridname",
+        "owneridtype",
+        "owneridyominame",
+        "owningbusinessunitname",
+        "statecode"
+      ]
+    }
+  }
+}

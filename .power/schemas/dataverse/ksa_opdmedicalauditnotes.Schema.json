@@ -1,0 +1,1574 @@
+{
+  "name": "cpg_medicalauditnote",
+  "title": "KSA_OPD Medical Audit Notes",
+  "schema": {
+    "type": "array",
+    "items": {
+      "type": "object",
+      "x-ms-dataverse-entity": true,
+      "x-ms-dataverse-entityset": "cpg_medicalauditnotes",
+      "x-ms-dataverse-primary-id": "cpg_medicalauditnoteid",
+      "x-ms-dataverse-primary-name": "cpg_patientname",
+      "properties": {
+        "cpg_accounts": {
+          "type": "string",
+          "title": " Accounts",
+          "x-ms-dataverse-attribute": "cpg_accounts",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_Accounts",
+          "maxLength": 100
+        },
+        "cpg_accuratefile": {
+          "type": "string",
+          "title": "ICD-10 Diagnosis Accuracy",
+          "x-ms-dataverse-attribute": "cpg_accuratefile",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_AccurateFile",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "2404d27c-fbac-f011-bbd2-7ced8d0cef8a",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Accurate File",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_accuratefilename": {
+          "type": "string",
+          "title": "cpg_accuratefilename",
+          "x-ms-dataverse-attribute": "cpg_accuratefilename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_accuratefileName",
+          "x-ms-read-only": true
+        },
+        "cpg_agerange": {
+          "type": "string",
+          "title": "Age",
+          "x-ms-dataverse-attribute": "cpg_agerange",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "cpg_AgeRange"
+        },
+        "cpg_aiaccuracy": {
+          "type": "string",
+          "title": "AI Accuracy",
+          "x-ms-dataverse-attribute": "cpg_aiaccuracy",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_AIAccuracy",
+          "enum": [
+            "Accurate",
+            "Inaccurate"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "20942df1-c9a6-f111-b8de-00224882d001",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "AI Accuracy",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_aiaccuracyname": {
+          "type": "string",
+          "title": "cpg_aiaccuracyname",
+          "x-ms-dataverse-attribute": "cpg_aiaccuracyname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_aiaccuracyName",
+          "x-ms-read-only": true
+        },
+        "cpg_aireviewed": {
+          "type": "string",
+          "title": "AI Reviewed",
+          "x-ms-dataverse-attribute": "cpg_aireviewed",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_AIReviewed",
+          "x-ms-read-only": true,
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "87df12a9-c6a6-f111-b8de-00224882d001",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "AI Reviewed",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_aireviewedname": {
+          "type": "string",
+          "title": "cpg_aireviewedname",
+          "x-ms-dataverse-attribute": "cpg_aireviewedname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_aireviewedName",
+          "x-ms-read-only": true
+        },
+        "cpg_allergy": {
+          "type": "string",
+          "title": "Allergy",
+          "x-ms-dataverse-attribute": "cpg_allergy",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_Allergy",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "0917ed5a-fbac-f011-bbd2-7ced8d0cef8a",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Allergy",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_allergyname": {
+          "type": "string",
+          "title": "cpg_allergyname",
+          "x-ms-dataverse-attribute": "cpg_allergyname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_allergyName",
+          "x-ms-read-only": true
+        },
+        "cpg_auditdate": {
+          "type": "string",
+          "title": "Audit Date",
+          "x-ms-dataverse-attribute": "cpg_auditdate",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "cpg_AuditDate"
+        },
+        "cpg_auditdateformula": {
+          "type": "string",
+          "title": "Audit Date",
+          "x-ms-dataverse-attribute": "cpg_auditdateformula",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "cpg_AuditDateFormula",
+          "x-ms-read-only": true
+        },
+        "cpg_auditnote": {
+          "type": "string",
+          "title": "Audit Note",
+          "x-ms-dataverse-attribute": "cpg_auditnote",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_AuditNote",
+          "maxLength": 2000
+        },
+        "cpg_auditorname": {
+          "type": "string",
+          "title": "Auditor Name",
+          "x-ms-dataverse-attribute": "cpg_auditorname",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_AuditorName"
+        },
+        "cpg_auditornameformula": {
+          "type": "string",
+          "title": "Auditor Name",
+          "x-ms-dataverse-attribute": "cpg_auditornameformula",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_AuditorNameFormula",
+          "x-ms-read-only": true,
+          "maxLength": 4000
+        },
+        "cpg_auditornamename": {
+          "type": "string",
+          "title": "cpg_auditornamename",
+          "x-ms-dataverse-attribute": "cpg_auditornamename",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_AuditorNameName",
+          "x-ms-read-only": true,
+          "maxLength": 200
+        },
+        "cpg_auditornameyominame": {
+          "type": "string",
+          "title": "cpg_auditornameyominame",
+          "x-ms-dataverse-attribute": "cpg_auditornameyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_AuditorNameYomiName",
+          "x-ms-read-only": true,
+          "maxLength": 200
+        },
+        "cpg_businessunit": {
+          "type": "string",
+          "title": "Business Unit",
+          "x-ms-dataverse-attribute": "cpg_businessunit",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_BusinessUnit",
+          "required": true
+        },
+        "cpg_businessunitname": {
+          "type": "string",
+          "title": "cpg_businessunitname",
+          "x-ms-dataverse-attribute": "cpg_businessunitname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_BusinessUnitName",
+          "x-ms-read-only": true,
+          "maxLength": 160
+        },
+        "cpg_calltoaction": {
+          "type": "string",
+          "title": "Call to Action",
+          "x-ms-dataverse-attribute": "cpg_calltoaction",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_CalltoAction",
+          "enum": [
+            "DCC",
+            "Calls"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "09e3f493-dcb3-f011-bbd2-7ced8d0cef8a",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Call To Action Choices",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_calltoactionname": {
+          "type": "string",
+          "title": "cpg_calltoactionname",
+          "x-ms-dataverse-attribute": "cpg_calltoactionname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_calltoactionName",
+          "x-ms-read-only": true
+        },
+        "cpg_chiefcomplain": {
+          "type": "string",
+          "title": "Chief Complain",
+          "x-ms-dataverse-attribute": "cpg_chiefcomplain",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_ChiefComplain",
+          "maxLength": 2000
+        },
+        "cpg_chiefcomplain2": {
+          "type": "string",
+          "title": "Chief complain 2",
+          "x-ms-dataverse-attribute": "cpg_chiefcomplain2",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_Chiefcomplain2",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "6967be42-fbac-f011-bbd2-7ced8d0cef8a",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Chief complain 2",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_chiefcomplain2name": {
+          "type": "string",
+          "title": "cpg_chiefcomplain2name",
+          "x-ms-dataverse-attribute": "cpg_chiefcomplain2name",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_chiefcomplain2Name",
+          "x-ms-read-only": true
+        },
+        "cpg_chiefcomplainai": {
+          "type": "string",
+          "title": "Chief Complain AI",
+          "x-ms-dataverse-attribute": "cpg_chiefcomplainai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_ChiefComplainAI",
+          "maxLength": 2000
+        },
+        "cpg_clinicalexamination": {
+          "type": "string",
+          "title": "Clinical Examination",
+          "x-ms-dataverse-attribute": "cpg_clinicalexamination",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_ClinicalExamination",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "49d73caf-7cae-f011-bbd2-7ced8d0cef8a",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Clinical Examination",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_clinicalexaminationai": {
+          "type": "string",
+          "title": "Clinical Examination AI",
+          "x-ms-dataverse-attribute": "cpg_clinicalexaminationai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_ClinicalExaminationAI",
+          "maxLength": 2000
+        },
+        "cpg_clinicalexaminationname": {
+          "type": "string",
+          "title": "cpg_clinicalexaminationname",
+          "x-ms-dataverse-attribute": "cpg_clinicalexaminationname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_clinicalexaminationName",
+          "x-ms-read-only": true
+        },
+        "cpg_clinicalvariancedatetocall": {
+          "type": "string",
+          "title": "Clinical Variance Date To Call",
+          "x-ms-dataverse-attribute": "cpg_clinicalvariancedatetocall",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "cpg_ClinicalVarianceDateToCall"
+        },
+        "cpg_cmpcount": {
+          "type": "string",
+          "title": "CMP Count",
+          "x-ms-dataverse-attribute": "cpg_cmpcount",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "cpg_CMPCount",
+          "x-ms-read-only": true
+        },
+        "cpg_cmpcount_date": {
+          "type": "string",
+          "title": "CMP Count (Last Updated On)",
+          "x-ms-dataverse-attribute": "cpg_cmpcount_date",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "cpg_CMPCount_Date",
+          "x-ms-read-only": true
+        },
+        "cpg_cmpcount_state": {
+          "type": "string",
+          "title": "CMP Count (State)",
+          "x-ms-dataverse-attribute": "cpg_cmpcount_state",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "cpg_CMPCount_State",
+          "x-ms-read-only": true
+        },
+        "cpg_comorbidities": {
+          "type": "string",
+          "title": "Comorbidities",
+          "x-ms-dataverse-attribute": "cpg_comorbidities",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_Comorbidities",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "d9b53f01-7cae-f011-bbd2-7ced8d0cef8a",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Comorbidities",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_comorbiditiesname": {
+          "type": "string",
+          "title": "cpg_comorbiditiesname",
+          "x-ms-dataverse-attribute": "cpg_comorbiditiesname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_comorbiditiesName",
+          "x-ms-read-only": true
+        },
+        "cpg_comprehensivenessdatetocall": {
+          "type": "string",
+          "title": "Comprehensiveness Date To Call",
+          "x-ms-dataverse-attribute": "cpg_comprehensivenessdatetocall",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "cpg_ComprehensivenessDateToCall"
+        },
+        "cpg_cpgcompliance": {
+          "type": "string",
+          "title": "CPG Compliance",
+          "x-ms-dataverse-attribute": "cpg_cpgcompliance",
+          "x-ms-dataverse-type": "DecimalType",
+          "x-ms-schema-name": "cpg_CPGCompliance",
+          "x-ms-read-only": true
+        },
+        "cpg_date": {
+          "type": "string",
+          "title": "Date",
+          "x-ms-dataverse-attribute": "cpg_date",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "cpg_Date"
+        },
+        "cpg_diagnosis": {
+          "type": "string",
+          "title": "Diagnosis Value",
+          "x-ms-dataverse-attribute": "cpg_diagnosis",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_Diagnosis",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "9776db45-7cae-f011-bbd2-7ced8d0cef8a",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Diagnosis",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_diagnosis2": {
+          "type": "string",
+          "title": "Diagnosis",
+          "x-ms-dataverse-attribute": "cpg_diagnosis2",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_Diagnosis2",
+          "maxLength": 4000
+        },
+        "cpg_diagnosisai": {
+          "type": "string",
+          "title": "Diagnosis AI",
+          "x-ms-dataverse-attribute": "cpg_diagnosisai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_DiagnosisAI",
+          "maxLength": 2000
+        },
+        "cpg_diagnosisname": {
+          "type": "string",
+          "title": "cpg_diagnosisname",
+          "x-ms-dataverse-attribute": "cpg_diagnosisname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_diagnosisName",
+          "x-ms-read-only": true
+        },
+        "cpg_diseasestatus": {
+          "type": "string",
+          "title": "Disease Status",
+          "x-ms-dataverse-attribute": "cpg_diseasestatus",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_DiseaseStatus",
+          "enum": [
+            "Acute",
+            "Chronic",
+            "Can't Be Assessed"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "4a77800a-c5ad-f011-bbd2-7ced8d0cef8a",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Disease Status",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_diseasestatusname": {
+          "type": "string",
+          "title": "cpg_diseasestatusname",
+          "x-ms-dataverse-attribute": "cpg_diseasestatusname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_diseasestatusName",
+          "x-ms-read-only": true
+        },
+        "cpg_doctoremail": {
+          "type": "string",
+          "title": "Doctor Email",
+          "x-ms-dataverse-attribute": "cpg_doctoremail",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_DoctorEmail",
+          "x-ms-read-only": true,
+          "maxLength": 4000
+        },
+        "cpg_doctorname": {
+          "type": "string",
+          "title": "Doctor Name",
+          "x-ms-dataverse-attribute": "cpg_doctorname",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_DoctorName"
+        },
+        "cpg_doctornamedotcare": {
+          "type": "string",
+          "title": "Doctor Name (DotCare)",
+          "x-ms-dataverse-attribute": "cpg_doctornamedotcare",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_DoctorNameDotCare",
+          "maxLength": 100
+        },
+        "cpg_doctornamename": {
+          "type": "string",
+          "title": "cpg_doctornamename",
+          "x-ms-dataverse-attribute": "cpg_doctornamename",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_DoctorNameName",
+          "x-ms-read-only": true,
+          "maxLength": 200
+        },
+        "cpg_doctornameyominame": {
+          "type": "string",
+          "title": "cpg_doctornameyominame",
+          "x-ms-dataverse-attribute": "cpg_doctornameyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_DoctorNameYomiName",
+          "x-ms-read-only": true,
+          "maxLength": 200
+        },
+        "cpg_documentation": {
+          "type": "string",
+          "title": "Documentation Quality",
+          "x-ms-dataverse-attribute": "cpg_documentation",
+          "x-ms-dataverse-type": "DecimalType",
+          "x-ms-schema-name": "cpg_Documentation",
+          "x-ms-read-only": true
+        },
+        "cpg_episodekey": {
+          "type": "string",
+          "title": "Episode key",
+          "x-ms-dataverse-attribute": "cpg_episodekey",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_Episodekey",
+          "maxLength": 100
+        },
+        "cpg_filenumber": {
+          "type": "string",
+          "title": "File Number/Patient ID",
+          "x-ms-dataverse-attribute": "cpg_filenumber",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_FileNumber",
+          "maxLength": 100
+        },
+        "cpg_filereviewed": {
+          "type": "string",
+          "title": "File Reviewed",
+          "x-ms-dataverse-attribute": "cpg_filereviewed",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_FileReviewed",
+          "x-ms-read-only": true,
+          "maxLength": 4000
+        },
+        "cpg_finaldiagnosis": {
+          "type": "string",
+          "title": "Final Diagnosis",
+          "x-ms-dataverse-attribute": "cpg_finaldiagnosis",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_FinalDiagnosis",
+          "maxLength": 2000
+        },
+        "cpg_followuprequests": {
+          "type": "string",
+          "title": "Follow Up Requests",
+          "x-ms-dataverse-attribute": "cpg_followuprequests",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_FollowUpRequests",
+          "enum": [
+            "Yes",
+            "No",
+            "No Needed"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "f233bc17-c6ad-f011-bbd2-7ced8d0cef8a",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Follow Up Requests",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_followuprequestsname": {
+          "type": "string",
+          "title": "cpg_followuprequestsname",
+          "x-ms-dataverse-attribute": "cpg_followuprequestsname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_followuprequestsName",
+          "x-ms-read-only": true
+        },
+        "cpg_gendername": {
+          "type": "string",
+          "title": "Gender",
+          "x-ms-dataverse-attribute": "cpg_gendername",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_GenderName",
+          "enum": [
+            "Male",
+            "Female"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "2041f202-f6ac-f011-bbd2-7ced8d0cef8a",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Gender Name",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_gendernamename": {
+          "type": "string",
+          "title": "cpg_gendernamename",
+          "x-ms-dataverse-attribute": "cpg_gendernamename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_gendernameName",
+          "x-ms-read-only": true
+        },
+        "cpg_history": {
+          "type": "string",
+          "title": "History",
+          "x-ms-dataverse-attribute": "cpg_history",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_History",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "8add846f-fbac-f011-bbd2-7ced8d0cef8a",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "History",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_historyai": {
+          "type": "string",
+          "title": "History AI",
+          "x-ms-dataverse-attribute": "cpg_historyai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_HistoryAI",
+          "maxLength": 2000
+        },
+        "cpg_historyname": {
+          "type": "string",
+          "title": "cpg_historyname",
+          "x-ms-dataverse-attribute": "cpg_historyname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_historyName",
+          "x-ms-read-only": true
+        },
+        "cpg_id": {
+          "type": "string",
+          "title": "ID",
+          "x-ms-dataverse-attribute": "cpg_id",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_ID",
+          "maxLength": 100
+        },
+        "cpg_labfinding": {
+          "type": "string",
+          "title": "Lab Finding",
+          "x-ms-dataverse-attribute": "cpg_labfinding",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_LabFinding",
+          "maxLength": 2000
+        },
+        "cpg_lastlogdate": {
+          "type": "string",
+          "title": "Last Log Date",
+          "x-ms-dataverse-attribute": "cpg_lastlogdate",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "cpg_LastLogDate"
+        },
+        "cpg_leakagedatetocall": {
+          "type": "string",
+          "title": "Leakage Date to Call",
+          "x-ms-dataverse-attribute": "cpg_leakagedatetocall",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "cpg_LeakageDatetoCall"
+        },
+        "cpg_lostopportunity": {
+          "type": "string",
+          "title": "Lost Opportunity",
+          "x-ms-dataverse-attribute": "cpg_lostopportunity",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_LostOpportunity"
+        },
+        "cpg_lostopportunityname": {
+          "type": "string",
+          "title": "cpg_lostopportunityname",
+          "x-ms-dataverse-attribute": "cpg_lostopportunityname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_LostOpportunityName",
+          "x-ms-read-only": true,
+          "maxLength": 850
+        },
+        "cpg_medicalauditnoteid": {
+          "type": "string",
+          "title": "Medical Audit Note",
+          "x-ms-dataverse-attribute": "cpg_medicalauditnoteid",
+          "x-ms-dataverse-type": "UniqueidentifierType",
+          "x-ms-schema-name": "cpg_MedicalAuditNoteId",
+          "x-ms-dataverse-primary-id": true,
+          "required": true,
+          "x-ms-keyType": "primary"
+        },
+        "cpg_medicalteamscoe": {
+          "type": "string",
+          "title": "Medical Teams/COE",
+          "x-ms-dataverse-attribute": "cpg_medicalteamscoe",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_MedicalTeamsCOE"
+        },
+        "cpg_medicalteamscoename": {
+          "type": "string",
+          "title": "cpg_medicalteamscoename",
+          "x-ms-dataverse-attribute": "cpg_medicalteamscoename",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_MedicalTeamsCOEName",
+          "x-ms-read-only": true,
+          "maxLength": 850
+        },
+        "cpg_mobilenumber": {
+          "type": "string",
+          "title": "Mobile Number",
+          "x-ms-dataverse-attribute": "cpg_mobilenumber",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_MobileNumber",
+          "maxLength": 100
+        },
+        "cpg_nddiagnosis": {
+          "type": "string",
+          "title": "2nd Diagnosis",
+          "x-ms-dataverse-attribute": "cpg_nddiagnosis",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_ndDiagnosis",
+          "maxLength": 2000
+        },
+        "cpg_opportunity": {
+          "type": "string",
+          "title": "Opportunity",
+          "x-ms-dataverse-attribute": "cpg_opportunity",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_Opportunity",
+          "enum": [
+            "Opportunity (Admission)",
+            "Opportunity (ICU)",
+            "Opportunity (Surgery; Doctor Requested)",
+            "Opportunity (Surgery; Doctor did not Request)",
+            "Opportunity (For seconed Surgery; Same Specialty)",
+            "Opportunity (For seconed Surgery; Another Specialty)",
+            "Opportunity (other)"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380002,
+            769380001,
+            769380004,
+            769380005,
+            769380006,
+            769380003
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "5c546407-97ae-f011-bbd2-7ced8d0cef8a",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Opportunity",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_opportunityname": {
+          "type": "string",
+          "title": "cpg_opportunityname",
+          "x-ms-dataverse-attribute": "cpg_opportunityname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_opportunityName",
+          "x-ms-read-only": true
+        },
+        "cpg_patientname": {
+          "type": "string",
+          "title": "PatientName",
+          "x-ms-dataverse-attribute": "cpg_patientname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_PatientName",
+          "x-ms-dataverse-primary-name": true,
+          "required": true,
+          "maxLength": 850
+        },
+        "cpg_paymenttype": {
+          "type": "string",
+          "title": "Payment Type",
+          "x-ms-dataverse-attribute": "cpg_paymenttype",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_PaymentType",
+          "maxLength": 100
+        },
+        "cpg_physicianid": {
+          "type": "string",
+          "title": "Physician ID",
+          "x-ms-dataverse-attribute": "cpg_physicianid",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "cpg_PhysicianID"
+        },
+        "cpg_radfinding": {
+          "type": "string",
+          "title": "Rad Finding",
+          "x-ms-dataverse-attribute": "cpg_radfinding",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_RadFinding",
+          "maxLength": 2000
+        },
+        "cpg_recommendationforclinicalvariance": {
+          "type": "string",
+          "title": "Recommendation For Clinical Variance",
+          "x-ms-dataverse-attribute": "cpg_recommendationforclinicalvariance",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_RecommendationForClinicalVariance",
+          "maxLength": 2000
+        },
+        "cpg_recommendationforcomprehensiveness": {
+          "type": "string",
+          "title": "Recommendation For Comprehensiveness",
+          "x-ms-dataverse-attribute": "cpg_recommendationforcomprehensiveness",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_RecommendationForComprehensiveness",
+          "maxLength": 2000
+        },
+        "cpg_recommendationforleakage": {
+          "type": "string",
+          "title": "Recommendation For Leakage",
+          "x-ms-dataverse-attribute": "cpg_recommendationforleakage",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_RecommendationForLeakage",
+          "maxLength": 2000
+        },
+        "cpg_riskfactor1": {
+          "type": "string",
+          "title": "Risk Factor 1",
+          "x-ms-dataverse-attribute": "cpg_riskfactor1",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_Riskfactor1"
+        },
+        "cpg_riskfactor1name": {
+          "type": "string",
+          "title": "cpg_riskfactor1name",
+          "x-ms-dataverse-attribute": "cpg_riskfactor1name",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_Riskfactor1Name",
+          "x-ms-read-only": true,
+          "maxLength": 850
+        },
+        "cpg_riskfactor2": {
+          "type": "string",
+          "title": "Risk Factor 2",
+          "x-ms-dataverse-attribute": "cpg_riskfactor2",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_Riskfactor2"
+        },
+        "cpg_riskfactor2name": {
+          "type": "string",
+          "title": "cpg_riskfactor2name",
+          "x-ms-dataverse-attribute": "cpg_riskfactor2name",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_Riskfactor2Name",
+          "x-ms-read-only": true,
+          "maxLength": 850
+        },
+        "cpg_riskfactor3": {
+          "type": "string",
+          "title": "Risk Factor 3",
+          "x-ms-dataverse-attribute": "cpg_riskfactor3",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_Riskfactor3",
+          "maxLength": 2000
+        },
+        "cpg_screeningprograms": {
+          "type": "string",
+          "title": "Screening Programs",
+          "x-ms-dataverse-attribute": "cpg_screeningprograms",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_ScreeningPrograms"
+        },
+        "cpg_screeningprogramsname": {
+          "type": "string",
+          "title": "cpg_screeningprogramsname",
+          "x-ms-dataverse-attribute": "cpg_screeningprogramsname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_ScreeningProgramsName",
+          "x-ms-read-only": true,
+          "maxLength": 850
+        },
+        "cpg_serialno": {
+          "type": "string",
+          "title": "SerialNo",
+          "x-ms-dataverse-attribute": "cpg_serialno",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_SerialNo",
+          "maxLength": 4000
+        },
+        "cpg_servicesdone": {
+          "type": "string",
+          "title": "Services Done",
+          "x-ms-dataverse-attribute": "cpg_servicesdone",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "cpg_ServicesDone"
+        },
+        "cpg_servicesrequested": {
+          "type": "string",
+          "title": "Services Requested",
+          "x-ms-dataverse-attribute": "cpg_servicesrequested",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "cpg_ServicesRequested"
+        },
+        "cpg_servicesrequired": {
+          "type": "string",
+          "title": "Services Required",
+          "x-ms-dataverse-attribute": "cpg_servicesrequired",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "cpg_ServicesRequired"
+        },
+        "cpg_serviceunjustified": {
+          "type": "string",
+          "title": "Service Unjustified",
+          "x-ms-dataverse-attribute": "cpg_serviceunjustified",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_ServiceUnjustified",
+          "maxLength": 2000
+        },
+        "cpg_specialitycodes": {
+          "type": "string",
+          "title": "Speciality Code",
+          "x-ms-dataverse-attribute": "cpg_specialitycodes",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_SpecialityCodes",
+          "x-ms-read-only": true,
+          "maxLength": 4000
+        },
+        "cpg_specialties": {
+          "type": "string",
+          "title": "Specialties",
+          "x-ms-dataverse-attribute": "cpg_specialties",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_Specialties"
+        },
+        "cpg_specialtiesname": {
+          "type": "string",
+          "title": "cpg_specialtiesname",
+          "x-ms-dataverse-attribute": "cpg_specialtiesname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_SpecialtiesName",
+          "x-ms-read-only": true,
+          "maxLength": 850
+        },
+        "cpg_specialtydotcare": {
+          "type": "string",
+          "title": "Specialty (DotCare)",
+          "x-ms-dataverse-attribute": "cpg_specialtydotcare",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_SpecialtyDotCare",
+          "maxLength": 100
+        },
+        "cpg_subaccounts": {
+          "type": "string",
+          "title": "Sub Accounts",
+          "x-ms-dataverse-attribute": "cpg_subaccounts",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_Subaccounts",
+          "maxLength": 100
+        },
+        "cpg_treatmentplan": {
+          "type": "string",
+          "title": "Treatment Plan (Plan of Care)",
+          "x-ms-dataverse-attribute": "cpg_treatmentplan",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_TreatmentPlan",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "7c00a654-fbac-f011-bbd2-7ced8d0cef8a",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Treatment Plan",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_treatmentplanai": {
+          "type": "string",
+          "title": "Treatment Plan AI",
+          "x-ms-dataverse-attribute": "cpg_treatmentplanai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_TreatmentPlanAI",
+          "maxLength": 2000
+        },
+        "cpg_treatmentplanname": {
+          "type": "string",
+          "title": "cpg_treatmentplanname",
+          "x-ms-dataverse-attribute": "cpg_treatmentplanname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_treatmentplanName",
+          "x-ms-read-only": true
+        },
+        "cpg_ttpleadsdatetocall": {
+          "type": "string",
+          "title": "TTP Leads Date To Call",
+          "x-ms-dataverse-attribute": "cpg_ttpleadsdatetocall",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "cpg_TTPLeadsDateToCall"
+        },
+        "cpg_ttpstatus": {
+          "type": "string",
+          "title": "Clinical Outcome Status",
+          "x-ms-dataverse-attribute": "cpg_ttpstatus",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_TTPStatus",
+          "enum": [
+            "Deteriorated",
+            "Improved",
+            "The Same",
+            "Can't Be Assessed"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002,
+            769380003
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "0c096c8a-c5ad-f011-bbd2-7ced8d0cef8a",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "TTP Status",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_ttpstatusname": {
+          "type": "string",
+          "title": "cpg_ttpstatusname",
+          "x-ms-dataverse-attribute": "cpg_ttpstatusname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_ttpstatusName",
+          "x-ms-read-only": true
+        },
+        "cpg_uniquekey": {
+          "type": "string",
+          "title": "UniqueKey",
+          "x-ms-dataverse-attribute": "cpg_uniquekey",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_UniqueKey",
+          "maxLength": 4000
+        },
+        "cpg_visit_id": {
+          "type": "string",
+          "title": "Visit_ID",
+          "x-ms-dataverse-attribute": "cpg_visit_id",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_Visit_ID",
+          "maxLength": 100
+        },
+        "cpg_visitid": {
+          "type": "string",
+          "title": "VisitID",
+          "x-ms-dataverse-attribute": "cpg_visitid",
+          "x-ms-dataverse-type": "DecimalType",
+          "x-ms-schema-name": "cpg_VisitID"
+        },
+        "cpg_visitstatus": {
+          "type": "string",
+          "title": "Visit Status",
+          "x-ms-dataverse-attribute": "cpg_visitstatus",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_VisitStatus",
+          "enum": [
+            "First Presentation",
+            "Follow Up Case",
+            "Can't Be Assessed"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "1e589f83-c4ad-f011-bbd2-7ced8d0cef8a",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Visit Status",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_visitstatusname": {
+          "type": "string",
+          "title": "cpg_visitstatusname",
+          "x-ms-dataverse-attribute": "cpg_visitstatusname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_visitstatusName",
+          "x-ms-read-only": true
+        },
+        "cpg_wellleadsdate": {
+          "type": "string",
+          "title": "Well Leads Date",
+          "x-ms-dataverse-attribute": "cpg_wellleadsdate",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "cpg_WellLeadsDate"
+        },
+        "cpg_wellness": {
+          "type": "string",
+          "title": "wellness ",
+          "x-ms-dataverse-attribute": "cpg_wellness",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_wellness",
+          "maxLength": 2000
+        },
+        "cr18c_clvfinalvalue": {
+          "type": "string",
+          "title": "CLV Final Value",
+          "x-ms-dataverse-attribute": "cr18c_clvfinalvalue",
+          "x-ms-dataverse-type": "DecimalType",
+          "x-ms-schema-name": "cr18c_CLVFinalValue",
+          "x-ms-read-only": true
+        },
+        "cr18c_clvfinalvalue_date": {
+          "type": "string",
+          "title": "CLV Final Value (Last Updated On)",
+          "x-ms-dataverse-attribute": "cr18c_clvfinalvalue_date",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "cr18c_CLVFinalValue_Date",
+          "x-ms-read-only": true
+        },
+        "cr18c_clvfinalvalue_state": {
+          "type": "string",
+          "title": "CLV Final Value (State)",
+          "x-ms-dataverse-attribute": "cr18c_clvfinalvalue_state",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "cr18c_CLVFinalValue_State",
+          "x-ms-read-only": true
+        },
+        "cr18c_clvvalue": {
+          "type": "string",
+          "title": "CLV Count",
+          "x-ms-dataverse-attribute": "cr18c_clvvalue",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "cr18c_CLVValue",
+          "x-ms-read-only": true
+        },
+        "cr18c_clvvalue_date": {
+          "type": "string",
+          "title": "CLV Value (Last Updated On)",
+          "x-ms-dataverse-attribute": "cr18c_clvvalue_date",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "cr18c_CLVValue_Date",
+          "x-ms-read-only": true
+        },
+        "cr18c_clvvalue_state": {
+          "type": "string",
+          "title": "CLV Value (State)",
+          "x-ms-dataverse-attribute": "cr18c_clvvalue_state",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "cr18c_CLVValue_State",
+          "x-ms-read-only": true
+        },
+        "cr18c_recforttp": {
+          "type": "string",
+          "title": "TTP Plane",
+          "x-ms-dataverse-attribute": "cr18c_recforttp",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cr18c_RecForTTP",
+          "maxLength": 2000
+        },
+        "cra40_dccstatus": {
+          "type": "string",
+          "title": "DCC Status",
+          "x-ms-dataverse-attribute": "cra40_dccstatus",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cra40_DCCStatus",
+          "enum": [
+            "DCC Pending",
+            "DCC Sent"
+          ],
+          "x-ms-enum-values": [
+            2,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "e11cf181-cd9b-f111-b8dd-000d3a442d79",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "DCC Status",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cra40_dccstatusname": {
+          "type": "string",
+          "title": "cra40_dccstatusname",
+          "x-ms-dataverse-attribute": "cra40_dccstatusname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cra40_dccstatusName",
+          "x-ms-read-only": true
+        },
+        "createdby": {
+          "type": "string",
+          "title": "Created By",
+          "x-ms-dataverse-attribute": "createdby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "CreatedBy",
+          "x-ms-read-only": true
+        },
+        "createdbyname": {
+          "type": "string",
+          "title": "createdbyname",
+          "x-ms-dataverse-attribute": "createdbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedByName",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "createdbyyominame": {
+          "type": "string",
+          "title": "createdbyyominame",
+          "x-ms-dataverse-attribute": "createdbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedByYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "createdon": {
+          "type": "string",
+          "title": "Created On",
+          "x-ms-dataverse-attribute": "createdon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "CreatedOn",
+          "x-ms-read-only": true
+        },
+        "createdonbehalfby": {
+          "type": "string",
+          "title": "Created By (Delegate)",
+          "x-ms-dataverse-attribute": "createdonbehalfby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "CreatedOnBehalfBy",
+          "x-ms-read-only": true
+        },
+        "createdonbehalfbyname": {
+          "type": "string",
+          "title": "createdonbehalfbyname",
+          "x-ms-dataverse-attribute": "createdonbehalfbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedOnBehalfByName",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "createdonbehalfbyyominame": {
+          "type": "string",
+          "title": "createdonbehalfbyyominame",
+          "x-ms-dataverse-attribute": "createdonbehalfbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedOnBehalfByYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "importsequencenumber": {
+          "type": "string",
+          "title": "Import Sequence Number",
+          "x-ms-dataverse-attribute": "importsequencenumber",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "ImportSequenceNumber"
+        },
+        "modifiedby": {
+          "type": "string",
+          "title": "Modified By",
+          "x-ms-dataverse-attribute": "modifiedby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "ModifiedBy",
+          "x-ms-read-only": true
+        },
+        "modifiedbyname": {
+          "type": "string",
+          "title": "modifiedbyname",
+          "x-ms-dataverse-attribute": "modifiedbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedByName",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "modifiedbyyominame": {
+          "type": "string",
+          "title": "modifiedbyyominame",
+          "x-ms-dataverse-attribute": "modifiedbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedByYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "modifiedon": {
+          "type": "string",
+          "title": "Modified On",
+          "x-ms-dataverse-attribute": "modifiedon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "ModifiedOn",
+          "x-ms-read-only": true
+        },
+        "modifiedonbehalfby": {
+          "type": "string",
+          "title": "Modified By (Delegate)",
+          "x-ms-dataverse-attribute": "modifiedonbehalfby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "ModifiedOnBehalfBy",
+          "x-ms-read-only": true
+        },
+        "modifiedonbehalfbyname": {
+          "type": "string",
+          "title": "modifiedonbehalfbyname",
+          "x-ms-dataverse-attribute": "modifiedonbehalfbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedOnBehalfByName",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "modifiedonbehalfbyyominame": {
+          "type": "string",
+          "title": "modifiedonbehalfbyyominame",
+          "x-ms-dataverse-attribute": "modifiedonbehalfbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedOnBehalfByYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "overriddencreatedon": {
+          "type": "string",
+          "title": "Record Created On",
+          "x-ms-dataverse-attribute": "overriddencreatedon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "OverriddenCreatedOn"
+        },
+        "ownerid": {
+          "type": "string",
+          "title": "Owner",
+          "x-ms-dataverse-attribute": "ownerid",
+          "x-ms-dataverse-type": "OwnerType",
+          "x-ms-schema-name": "OwnerId",
+          "required": true
+        },
+        "owneridname": {
+          "type": "string",
+          "title": "owneridname",
+          "x-ms-dataverse-attribute": "owneridname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "OwnerIdName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "owneridtype": {
+          "type": "string",
+          "title": "owneridtype",
+          "x-ms-dataverse-attribute": "owneridtype",
+          "x-ms-dataverse-type": "EntityNameType",
+          "x-ms-schema-name": "OwnerIdType",
+          "required": true
+        },
+        "owneridyominame": {
+          "type": "string",
+          "title": "owneridyominame",
+          "x-ms-dataverse-attribute": "owneridyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "OwnerIdYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "owningbusinessunit": {
+          "type": "string",
+          "title": "Owning Business Unit",
+          "x-ms-dataverse-attribute": "owningbusinessunit",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "OwningBusinessUnit",
+          "x-ms-read-only": true
+        },
+        "owningbusinessunitname": {
+          "type": "string",
+          "title": "owningbusinessunitname",
+          "x-ms-dataverse-attribute": "owningbusinessunitname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "OwningBusinessUnitName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "owningteam": {
+          "type": "string",
+          "title": "Owning Team",
+          "x-ms-dataverse-attribute": "owningteam",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "OwningTeam",
+          "x-ms-read-only": true
+        },
+        "owninguser": {
+          "type": "string",
+          "title": "Owning User",
+          "x-ms-dataverse-attribute": "owninguser",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "OwningUser",
+          "x-ms-read-only": true
+        },
+        "statecode": {
+          "type": "string",
+          "title": "Status",
+          "x-ms-dataverse-attribute": "statecode",
+          "x-ms-dataverse-type": "StateType",
+          "x-ms-schema-name": "statecode",
+          "required": true,
+          "enum": [
+            "Active",
+            "Inactive"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "9d7175a2-eeac-f011-bbd3-7c1e528599fb",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Status",
+          "x-ms-optionSetType": "State"
+        },
+        "statecodename": {
+          "type": "string",
+          "title": "statecodename",
+          "x-ms-dataverse-attribute": "statecodename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "statecodeName",
+          "x-ms-read-only": true
+        },
+        "statuscode": {
+          "type": "string",
+          "title": "Status Reason",
+          "x-ms-dataverse-attribute": "statuscode",
+          "x-ms-dataverse-type": "StatusType",
+          "x-ms-schema-name": "statuscode",
+          "enum": [
+            "Active",
+            "Inactive"
+          ],
+          "x-ms-enum-values": [
+            1,
+            2
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "a77175a2-eeac-f011-bbd3-7c1e528599fb",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Status Reason",
+          "x-ms-optionSetType": "Status"
+        },
+        "statuscodename": {
+          "type": "string",
+          "title": "statuscodename",
+          "x-ms-dataverse-attribute": "statuscodename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "statuscodeName",
+          "x-ms-read-only": true
+        },
+        "timezoneruleversionnumber": {
+          "type": "string",
+          "title": "Time Zone Rule Version Number",
+          "x-ms-dataverse-attribute": "timezoneruleversionnumber",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "TimeZoneRuleVersionNumber"
+        },
+        "utcconversiontimezonecode": {
+          "type": "string",
+          "title": "UTC Conversion Time Zone Code",
+          "x-ms-dataverse-attribute": "utcconversiontimezonecode",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "UTCConversionTimeZoneCode"
+        },
+        "versionnumber": {
+          "type": "string",
+          "title": "Version Number",
+          "x-ms-dataverse-attribute": "versionnumber",
+          "x-ms-dataverse-type": "BigIntType",
+          "x-ms-schema-name": "VersionNumber",
+          "x-ms-read-only": true
+        }
+      },
+      "required": [
+        "cpg_businessunit",
+        "cpg_medicalauditnoteid",
+        "cpg_patientname",
+        "createdbyyominame",
+        "createdonbehalfbyyominame",
+        "modifiedbyyominame",
+        "modifiedonbehalfbyyominame",
+        "ownerid",
+        "owneridname",
+        "owneridtype",
+        "owneridyominame",
+        "owningbusinessunitname",
+        "statecode"
+      ]
+    }
+  }
+}
