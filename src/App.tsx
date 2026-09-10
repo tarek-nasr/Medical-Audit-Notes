@@ -1,35 +1,56 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { useState } from 'react';
+import { Navbar } from './components/layout/Navbar';
+import { Sidebar } from './components/layout/Sidebar';
+import { NAV_GROUPS } from './components/layout/navigation';
+import { ToastProvider } from './components/Toast';
+import { EgyOpdList } from './components/opd/EgyOpdList';
+import { EgyLostOpportunitiesList } from './components/opd/EgyLostOpportunitiesList';
 
-function App() {
-  const [count, setCount] = useState(0)
-
+function WorkspacePlaceholder({ groupLabel, itemLabel }: { groupLabel: string; itemLabel: string }) {
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
+    <div className="workspace-placeholder">
+      <div className="empty-icon empty-icon-lg">
+        <svg className="icon-lg" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
       </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
+      <div className="empty-title empty-title-lg">
+        {groupLabel} — {itemLabel}
       </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+      <div className="empty-sub">This workspace is being prepared. Screens and workflows for Medical Audit will appear here.</div>
+    </div>
+  );
 }
 
-export default App
+function App() {
+  const [activeGroup, setActiveGroup] = useState('opd');
+  const [activeItem, setActiveItem] = useState('egy-opd');
+
+  const group = NAV_GROUPS.find((g) => g.id === activeGroup);
+  const item = group?.items.find((i) => i.id === activeItem);
+
+  function renderWorkspace() {
+    if (activeGroup === 'opd' && activeItem === 'egy-opd') return <EgyOpdList />;
+    if (activeGroup === 'opd' && activeItem === 'egy-lost') return <EgyLostOpportunitiesList />;
+    return <WorkspacePlaceholder groupLabel={group?.label ?? ''} itemLabel={item?.label ?? ''} />;
+  }
+
+  return (
+    <ToastProvider>
+      <div className="app-shell">
+        <Navbar />
+        <Sidebar
+          activeGroup={activeGroup}
+          activeItem={activeItem}
+          onSelect={(groupId, itemId) => {
+            setActiveGroup(groupId);
+            setActiveItem(itemId);
+          }}
+        />
+        <div className="main-content">{renderWorkspace()}</div>
+      </div>
+    </ToastProvider>
+  );
+}
+
+export default App;

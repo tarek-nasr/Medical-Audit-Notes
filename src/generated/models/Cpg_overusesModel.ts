@@ -43,6 +43,10 @@ export interface Cpg_overusesBase {
   cpg_overuseid: string;
   cpg_overusereason?: Cpg_overusescpg_overusereason;
   "cpg_Patient@odata.bind"?: string;
+  "cpg_PatientER_EGY@odata.bind"?: string;
+  "cpg_PatientER_KSA@odata.bind"?: string;
+  "cpg_PatientOPD_EGY@odata.bind"?: string;
+  "cpg_PatientOPD_KSA@odata.bind"?: string;
   cpg_physicianreply?: string;
   importsequencenumber?: number;
   overriddencreatedon?: string;
@@ -57,7 +61,11 @@ export interface Cpg_overuses extends Cpg_overusesBase {
   cpg_overusecategoryname?: string;
   cpg_overusename?: string;
   cpg_overusereasonname?: string;
+  cpg_patienter_egyname?: string;
+  cpg_patienter_ksaname?: string;
   cpg_patientname?: string;
+  cpg_patientopd_egyname?: string;
+  cpg_patientopd_ksaname?: string;
   createdbyname?: string;
   createdbyyominame: string;
   createdon?: string;
@@ -78,6 +86,14 @@ export interface Cpg_overuses extends Cpg_overusesBase {
   versionnumber?: number;
   cpg_patient?: object;
   _cpg_patient_value?: string;
+  cpg_patienter_egy?: object;
+  _cpg_patienter_egy_value?: string;
+  cpg_patienter_ksa?: object;
+  _cpg_patienter_ksa_value?: string;
+  cpg_patientopd_egy?: object;
+  _cpg_patientopd_egy_value?: string;
+  cpg_patientopd_ksa?: object;
+  _cpg_patientopd_ksa_value?: string;
   createdby?: object;
   _createdby_value?: string;
   createdonbehalfby?: object;

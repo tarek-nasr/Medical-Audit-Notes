@@ -150,6 +150,14 @@
           "x-ms-schema-name": "cpg_allergyName",
           "x-ms-read-only": true
         },
+        "cpg_arabictreatmentplanai": {
+          "type": "string",
+          "title": "Arabic Treatment Plan AI",
+          "x-ms-dataverse-attribute": "cpg_arabictreatmentplanai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_ArabicTreatmentPlanAI",
+          "maxLength": 2000
+        },
         "cpg_auditdate": {
           "type": "string",
           "title": "Audit Date",
@@ -394,6 +402,14 @@
           "x-ms-isGlobal": false,
           "x-ms-optionsetdisplayname": "Comorbidities",
           "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_comorbiditiesai": {
+          "type": "string",
+          "title": "Comorbidities AI",
+          "x-ms-dataverse-attribute": "cpg_comorbiditiesai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_ComorbiditiesAI",
+          "maxLength": 2000
         },
         "cpg_comorbiditiesname": {
           "type": "string",
@@ -1223,7 +1239,7 @@
         },
         "cr18c_recforttp": {
           "type": "string",
-          "title": "TTP Plane",
+          "title": "TTP Plan",
           "x-ms-dataverse-attribute": "cr18c_recforttp",
           "x-ms-dataverse-type": "MemoType",
           "x-ms-schema-name": "cr18c_RecForTTP",

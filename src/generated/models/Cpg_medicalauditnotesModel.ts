@@ -74,6 +74,7 @@ export interface Cpg_medicalauditnotesBase {
   cpg_agerange?: number;
   cpg_aiaccuracy?: Cpg_medicalauditnotescpg_aiaccuracy;
   cpg_allergy?: boolean;
+  cpg_arabictreatmentplanai?: string;
   cpg_auditdate?: string;
   cpg_auditnote?: string;
   "cpg_AuditorName@odata.bind"?: string;
@@ -86,6 +87,7 @@ export interface Cpg_medicalauditnotesBase {
   cpg_clinicalexaminationai?: string;
   cpg_clinicalvariancedatetocall?: string;
   cpg_comorbidities?: boolean;
+  cpg_comorbiditiesai?: string;
   cpg_comprehensivenessdatetocall?: string;
   cpg_date?: string;
   cpg_diagnosis?: boolean;

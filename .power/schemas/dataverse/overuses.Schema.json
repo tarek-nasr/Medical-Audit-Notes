@@ -197,10 +197,42 @@
         },
         "cpg_patient": {
           "type": "string",
-          "title": "Patient",
+          "title": "PatientIPD",
           "x-ms-dataverse-attribute": "cpg_patient",
           "x-ms-dataverse-type": "LookupType",
           "x-ms-schema-name": "cpg_Patient"
+        },
+        "cpg_patienter_egy": {
+          "type": "string",
+          "title": "Patient ER_EGY",
+          "x-ms-dataverse-attribute": "cpg_patienter_egy",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_PatientER_EGY"
+        },
+        "cpg_patienter_egyname": {
+          "type": "string",
+          "title": "cpg_patienter_egyname",
+          "x-ms-dataverse-attribute": "cpg_patienter_egyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_PatientER_EGYName",
+          "x-ms-read-only": true,
+          "maxLength": 850
+        },
+        "cpg_patienter_ksa": {
+          "type": "string",
+          "title": "Patient ER_KSA",
+          "x-ms-dataverse-attribute": "cpg_patienter_ksa",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_PatientER_KSA"
+        },
+        "cpg_patienter_ksaname": {
+          "type": "string",
+          "title": "cpg_patienter_ksaname",
+          "x-ms-dataverse-attribute": "cpg_patienter_ksaname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_PatientER_KSAName",
+          "x-ms-read-only": true,
+          "maxLength": 850
         },
         "cpg_patientname": {
           "type": "string",
@@ -208,6 +240,38 @@
           "x-ms-dataverse-attribute": "cpg_patientname",
           "x-ms-dataverse-type": "StringType",
           "x-ms-schema-name": "cpg_PatientName",
+          "x-ms-read-only": true,
+          "maxLength": 850
+        },
+        "cpg_patientopd_egy": {
+          "type": "string",
+          "title": "Patient OPD_EGY",
+          "x-ms-dataverse-attribute": "cpg_patientopd_egy",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_PatientOPD_EGY"
+        },
+        "cpg_patientopd_egyname": {
+          "type": "string",
+          "title": "cpg_patientopd_egyname",
+          "x-ms-dataverse-attribute": "cpg_patientopd_egyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_PatientOPD_EGYName",
+          "x-ms-read-only": true,
+          "maxLength": 850
+        },
+        "cpg_patientopd_ksa": {
+          "type": "string",
+          "title": "Patient OPD_KSA",
+          "x-ms-dataverse-attribute": "cpg_patientopd_ksa",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_PatientOPD_KSA"
+        },
+        "cpg_patientopd_ksaname": {
+          "type": "string",
+          "title": "cpg_patientopd_ksaname",
+          "x-ms-dataverse-attribute": "cpg_patientopd_ksaname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_PatientOPD_KSAName",
           "x-ms-read-only": true,
           "maxLength": 850
         },

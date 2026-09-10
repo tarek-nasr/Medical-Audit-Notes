@@ -649,6 +649,108 @@
           "x-ms-read-only": true,
           "maxLength": 850
         },
+        "cpg_isavteassessmentavailableforthepatient": {
+          "type": "string",
+          "title": "Is a VTE assessment available for the patient?",
+          "x-ms-dataverse-attribute": "cpg_isavteassessmentavailableforthepatient",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_IsaVTEassessmentavailableforthepatient",
+          "enum": [
+            "Yes",
+            "No",
+            "N/A"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "91f2cd78-ac7a-f111-ab0e-7ced8d92541b",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Post Operative Instructions",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_isavteassessmentavailableforthepatientname": {
+          "type": "string",
+          "title": "cpg_isavteassessmentavailableforthepatientname",
+          "x-ms-dataverse-attribute": "cpg_isavteassessmentavailableforthepatientname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_isavteassessmentavailableforthepatientName",
+          "x-ms-read-only": true
+        },
+        "cpg_isthecoagulationstatuscorrect": {
+          "type": "string",
+          "title": "Is the coagulation status correct?",
+          "x-ms-dataverse-attribute": "cpg_isthecoagulationstatuscorrect",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_Isthecoagulationstatuscorrect",
+          "enum": [
+            "Yes",
+            "No",
+            "N/A"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "91f2cd78-ac7a-f111-ab0e-7ced8d92541b",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Post Operative Instructions",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_isthecoagulationstatuscorrectname": {
+          "type": "string",
+          "title": "cpg_isthecoagulationstatuscorrectname",
+          "x-ms-dataverse-attribute": "cpg_isthecoagulationstatuscorrectname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_isthecoagulationstatuscorrectName",
+          "x-ms-read-only": true
+        },
+        "cpg_isthevtescoreaccurate": {
+          "type": "string",
+          "title": "Is the VTE score accurate?",
+          "x-ms-dataverse-attribute": "cpg_isthevtescoreaccurate",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_IstheVTEscoreaccurate",
+          "enum": [
+            "Yes",
+            "No",
+            "N/A"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001,
+            769380002
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "91f2cd78-ac7a-f111-ab0e-7ced8d92541b",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Post Operative Instructions",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_isthevtescoreaccuratename": {
+          "type": "string",
+          "title": "cpg_isthevtescoreaccuratename",
+          "x-ms-dataverse-attribute": "cpg_isthevtescoreaccuratename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_isthevtescoreaccurateName",
+          "x-ms-read-only": true
+        },
         "cpg_managementplancomment": {
           "type": "string",
           "title": "Management Plan Comment",

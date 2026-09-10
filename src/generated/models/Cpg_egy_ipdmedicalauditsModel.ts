@@ -102,6 +102,24 @@ export const Cpg_egy_ipdmedicalauditscpg_icdchosen = {
   769380001: 'Unavailable'
 } as const;
 export type Cpg_egy_ipdmedicalauditscpg_icdchosen = keyof typeof Cpg_egy_ipdmedicalauditscpg_icdchosen;
+export const Cpg_egy_ipdmedicalauditscpg_isavteassessmentavailableforthepatient = {
+  769380000: 'Yes',
+  769380001: 'No',
+  769380002: 'N/A'
+} as const;
+export type Cpg_egy_ipdmedicalauditscpg_isavteassessmentavailableforthepatient = keyof typeof Cpg_egy_ipdmedicalauditscpg_isavteassessmentavailableforthepatient;
+export const Cpg_egy_ipdmedicalauditscpg_isthecoagulationstatuscorrect = {
+  769380000: 'Yes',
+  769380001: 'No',
+  769380002: 'N/A'
+} as const;
+export type Cpg_egy_ipdmedicalauditscpg_isthecoagulationstatuscorrect = keyof typeof Cpg_egy_ipdmedicalauditscpg_isthecoagulationstatuscorrect;
+export const Cpg_egy_ipdmedicalauditscpg_isthevtescoreaccurate = {
+  769380000: 'Yes',
+  769380001: 'No',
+  769380002: 'N/A'
+} as const;
+export type Cpg_egy_ipdmedicalauditscpg_isthevtescoreaccurate = keyof typeof Cpg_egy_ipdmedicalauditscpg_isthevtescoreaccurate;
 export const Cpg_egy_ipdmedicalauditscpg_managementplanpresence = {
   769380000: 'Present',
   769380001: 'Absent'
@@ -198,6 +216,9 @@ export interface Cpg_egy_ipdmedicalauditsBase {
   cpg_icdchosen?: Cpg_egy_ipdmedicalauditscpg_icdchosen;
   cpg_indicationforsurgerydocumentation?: boolean;
   "cpg_IPDVisit@odata.bind"?: string;
+  cpg_isavteassessmentavailableforthepatient?: Cpg_egy_ipdmedicalauditscpg_isavteassessmentavailableforthepatient;
+  cpg_isthecoagulationstatuscorrect?: Cpg_egy_ipdmedicalauditscpg_isthecoagulationstatuscorrect;
+  cpg_isthevtescoreaccurate?: Cpg_egy_ipdmedicalauditscpg_isthevtescoreaccurate;
   cpg_managementplancomment?: string;
   cpg_managementplanpresence?: Cpg_egy_ipdmedicalauditscpg_managementplanpresence;
   cpg_managementplanquality?: Cpg_egy_ipdmedicalauditscpg_managementplanquality;
@@ -243,6 +264,9 @@ export interface Cpg_egy_ipdmedicalaudits extends Cpg_egy_ipdmedicalauditsBase {
   cpg_icdchosenname?: string;
   cpg_indicationforsurgerydocumentationname?: string;
   cpg_ipdvisitname?: string;
+  cpg_isavteassessmentavailableforthepatientname?: string;
+  cpg_isthecoagulationstatuscorrectname?: string;
+  cpg_isthevtescoreaccuratename?: string;
   cpg_managementplanpresencename?: string;
   cpg_managementplanqualityname?: string;
   cpg_morbiditydiscussedname?: string;
