@@ -15,6 +15,10 @@ import {
 import { Cpg_egy_medicationauditnotesService } from '../../generated/services/Cpg_egy_medicationauditnotesService';
 import { Cpg_egy_lostopportunitiesService } from '../../generated/services/Cpg_egy_lostopportunitiesService';
 import type { Cpg_egy_lostopportunities } from '../../generated/models/Cpg_egy_lostopportunitiesModel';
+import { Cpg_overusesService } from '../../generated/services/Cpg_overusesService';
+import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
+import { SystemusersService } from '../../generated/services/SystemusersService';
+import { BusinessunitsService } from '../../generated/services/BusinessunitsService';
 import { SearchableSelect, type SelectOption } from '../common/SearchableSelect';
 import { useRefLists, searchDoctors } from '../../hooks/useRefLists';
 import { useToast } from '../Toast';
@@ -73,7 +77,6 @@ interface FormState {
   opportunity: string;
   wellness: string;
   wellLeadsDate: string;
-  serviceUnjustified: string;
   callToAction: string;
   auditNote: string;
 }
@@ -94,6 +97,22 @@ interface LoRow {
   cmp: SelectOption | null;
 }
 
+interface OveruseRow {
+  key: string;
+  id?: string;
+  isNew: boolean;
+  overuse: YesNo;
+  category: string;
+  reason: string;
+  documentationGap: YesNo;
+  auditorComment: string;
+  physicianReply: string;
+}
+
+function newOveruseRow(key: string): OveruseRow {
+  return { key, isNew: true, overuse: null, category: '', reason: '', documentationGap: null, auditorComment: '', physicianReply: '' };
+}
+
 function ynValue(v: YesNo): string {
   return v === true ? 'true' : v === false ? 'false' : '';
 }
@@ -101,25 +120,35 @@ function parseYn(v: string): YesNo {
   return v === '' ? null : v === 'true';
 }
 
-// A lookup only renders as "selected" when both its id and display name resolved —
-// an id with no name (e.g. the target record's formatted-value annotation didn't come
-// back) would otherwise show a blank pill with an active clear button.
-function lookupOption(id?: string, name?: string): SelectOption | null {
-  return id && name ? { id, label: name } : null;
+// This SDK never resolves OData FormattedValue annotations onto this entity's "xxxname"
+// companion properties, so a lookup's saved value can never be shown from `record` alone —
+// only its raw id (e.g. _cpg_specialties_value) actually comes back. `lookupOption` builds an
+// option from an id with a placeholder label (the id itself) so the field renders as "selected"
+// immediately instead of incorrectly appearing empty; a reconciliation effect below swaps in
+// the real display name (from useRefLists, or a targeted fetch for Doctor) once it is known.
+function lookupOption(id?: string): SelectOption | null {
+  return id ? { id, label: id } : null;
+}
+
+// Finds a resolved display name for an id-only placeholder option in a reference list —
+// used to replace the raw-GUID label set by lookupOption() once the list has loaded.
+function resolveOption(current: SelectOption | null, list: SelectOption[]): SelectOption | null {
+  if (!current) return current;
+  const match = list.find((o) => o.id === current.id);
+  return match && match.label !== current.label ? match : current;
 }
 
 function initialForm(r: Cpg_egy_medicationauditnotes): FormState {
   // Doctor Name and Auditor Name are treated as the same field in this form; fall back
-  // to the auditor pair only when the doctor id+name pair is entirely absent, so id and
-  // name always come from the same lookup and never get mismatched.
-  const doctor = lookupOption(r._cpg_doctorname_value, r.cpg_doctornamename) ?? lookupOption(r._cpg_auditorname_value, r.cpg_auditornamename);
+  // to the auditor id only when the doctor id is entirely absent.
+  const doctor = lookupOption(r._cpg_doctorname_value) ?? lookupOption(r._cpg_auditorname_value);
   return {
     doctor,
-    specialty: lookupOption(r._cpg_specialties_value, r.cpg_specialtiesname),
-    riskFactor1: lookupOption(r._cpg_riskfactor1_value, r.cpg_riskfactor1name),
-    riskFactor2: lookupOption(r._cpg_riskfactor2_value, r.cpg_riskfactor2name),
-    screeningProgram: lookupOption(r._cpg_screeningprograms_value, r.cpg_screeningprogramsname),
-    coe: lookupOption(r._cpg_medicalteamscoe_value, r.cpg_medicalteamscoename),
+    specialty: lookupOption(r._cpg_specialties_value),
+    riskFactor1: lookupOption(r._cpg_riskfactor1_value),
+    riskFactor2: lookupOption(r._cpg_riskfactor2_value),
+    screeningProgram: lookupOption(r._cpg_screeningprograms_value),
+    coe: lookupOption(r._cpg_medicalteamscoe_value),
 
     finalDiagnosis: r.cpg_finaldiagnosis || '',
     ndDiagnosis: r.cpg_nddiagnosis || '',
@@ -155,7 +184,6 @@ function initialForm(r: Cpg_egy_medicationauditnotes): FormState {
     opportunity: r.cpg_opportunity != null ? String(r.cpg_opportunity) : '',
     wellness: r.cpg_wellness || '',
     wellLeadsDate: r.cpg_wellleadsdate ? r.cpg_wellleadsdate.substring(0, 10) : '',
-    serviceUnjustified: r.cpg_serviceunjustified || '',
     callToAction: r.cpg_calltoaction != null ? String(r.cpg_calltoaction) : '769380001',
     auditNote: r.cpg_auditnote || '',
   };
@@ -167,7 +195,6 @@ const LENGTH_LIMITED_FIELDS: { key: keyof FormState; label: string }[] = [
   { key: 'ndDiagnosis', label: '2nd Diagnosis' },
   { key: 'labFinding', label: 'Lab Finding' },
   { key: 'radFinding', label: 'Rad Finding' },
-  { key: 'serviceUnjustified', label: 'Service Unjustified' },
   { key: 'riskFactor3', label: 'Risk Factor 3' },
   { key: 'wellness', label: 'Wellness' },
   { key: 'ttpLane', label: 'TTP Lane' },
@@ -198,11 +225,14 @@ function deduplicateDiagnosis(raw?: string): string {
 export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: EgyOpdAuditModalProps) {
   const toast = useToast();
   const refLists = useRefLists();
-  const [tab, setTab] = useState<'audit' | 'lo'>('audit');
+  const [tab, setTab] = useState<'audit' | 'lo' | 'overuse'>('audit');
   const [form, setForm] = useState<FormState>(() => initialForm(record));
   const [loRows, setLoRows] = useState<LoRow[]>([]);
   const [deletedLoIds, setDeletedLoIds] = useState<string[]>([]);
   const [loLoading, setLoLoading] = useState(true);
+  const [overuseRows, setOveruseRows] = useState<OveruseRow[]>([]);
+  const [deletedOveruseIds, setDeletedOveruseIds] = useState<string[]>([]);
+  const [overuseLoading, setOveruseLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -242,13 +272,126 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
             status: (lo.cpg_status as unknown as number) ?? 769380000,
             medicalAuditComment: lo.cpg_medicalauditcomment || '',
             physicianComment: lo.cpg_physicianscomment || '',
-            clv: lo._cpg_clv_value && lo.cpg_clvname ? { id: lo._cpg_clv_value, label: lo.cpg_clvname } : null,
-            cmp: lo._cpg_cmp_value && lo.cpg_cmpname ? { id: lo._cpg_cmp_value, label: lo.cpg_cmpname } : null,
+            // cpg_clvname/cpg_cmpname never resolve (same SDK limitation) — placeholder by id,
+            // reconciled against refLists.clvs/cmps below once that reference data has loaded.
+            clv: lookupOption(lo._cpg_clv_value),
+            cmp: lookupOption(lo._cpg_cmp_value),
           }))
         : [];
       setLoRows(rows);
       setDeletedLoIds([]);
       setLoLoading(false);
+    });
+
+    setOveruseLoading(true);
+    Cpg_overusesService.getAll({
+      select: ['cpg_overuseid', 'cpg_overuse', 'cpg_overusecategory', 'cpg_overusereason', 'cpg_documentationgap', 'cpg_auditorcomment', 'cpg_physicianreply'],
+      filter: `_cpg_patientopd_egy_value eq '${record.cpg_egy_medicationauditnoteid}'`,
+    }).then((res) => {
+      if (cancelled) return;
+      const rows: OveruseRow[] = res.success
+        ? res.data.map((ou) => ({
+            key: ou.cpg_overuseid,
+            id: ou.cpg_overuseid,
+            isNew: false,
+            overuse: ou.cpg_overuse ?? null,
+            category: ou.cpg_overusecategory != null ? String(ou.cpg_overusecategory) : '',
+            reason: ou.cpg_overusereason != null ? String(ou.cpg_overusereason) : '',
+            documentationGap: ou.cpg_documentationgap ?? null,
+            auditorComment: ou.cpg_auditorcomment || '',
+            physicianReply: ou.cpg_physicianreply || '',
+          }))
+        : [];
+      setOveruseRows(rows);
+      setDeletedOveruseIds([]);
+      setOveruseLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [record]);
+
+  // Swaps the id-only placeholders lookupOption() set (specialty/risk factors/screening/COE)
+  // for their real display names once the matching reference list has loaded. Only ever
+  // replaces a placeholder whose label still equals its id — never touches a value the user
+  // has since picked from the dropdown.
+  useEffect(() => {
+    setForm((prev) => {
+      const specialty = resolveOption(prev.specialty, refLists.specialties);
+      const riskFactor1 = resolveOption(prev.riskFactor1, refLists.riskFactors);
+      const riskFactor2 = resolveOption(prev.riskFactor2, refLists.riskFactors);
+      const screeningProgram = resolveOption(prev.screeningProgram, refLists.screeningPrograms);
+      const coe = resolveOption(prev.coe, refLists.coes);
+      if (
+        specialty === prev.specialty &&
+        riskFactor1 === prev.riskFactor1 &&
+        riskFactor2 === prev.riskFactor2 &&
+        screeningProgram === prev.screeningProgram &&
+        coe === prev.coe
+      ) {
+        return prev;
+      }
+      return { ...prev, specialty, riskFactor1, riskFactor2, screeningProgram, coe };
+    });
+  }, [refLists.specialties, refLists.riskFactors, refLists.screeningPrograms, refLists.coes]);
+
+  // Same reconciliation for the Lost Opportunities rows' CLV/CMP pickers.
+  useEffect(() => {
+    if (!refLists.clvs.length && !refLists.cmps.length) return;
+    setLoRows((prev) => {
+      let changed = false;
+      const next = prev.map((row) => {
+        const clv = resolveOption(row.clv, refLists.clvs);
+        const cmp = resolveOption(row.cmp, refLists.cmps);
+        if (clv === row.clv && cmp === row.cmp) return row;
+        changed = true;
+        return { ...row, clv, cmp };
+      });
+      return changed ? next : prev;
+    });
+  }, [refLists.clvs, refLists.cmps]);
+
+  // Doctor Name has no preloaded reference list (systemusers is searched on demand, not fully
+  // fetched), so its placeholder is reconciled with a single targeted lookup instead.
+  useEffect(() => {
+    const doctorId = record._cpg_doctorname_value || record._cpg_auditorname_value;
+    if (!doctorId) return;
+    let cancelled = false;
+    SystemusersService.get(doctorId, { select: ['systemuserid', 'fullname'] }).then((res) => {
+      if (cancelled || !res.success || !res.data.fullname) return;
+      setForm((prev) => (prev.doctor && prev.doctor.id === doctorId && prev.doctor.label === doctorId ? { ...prev, doctor: { id: doctorId, label: res.data.fullname! } } : prev));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [record]);
+
+  // Read-only header display: Business Unit and "Audited by" also read broken "xxxname"
+  // companions, so resolve them the same way EgyOpdList resolves its Business Unit filter.
+  const [businessUnitName, setBusinessUnitName] = useState<string | null>(null);
+  const [auditorName, setAuditorName] = useState<string | null>(null);
+
+  useEffect(() => {
+    setBusinessUnitName(null);
+    const buId = record._cpg_businessunit_value;
+    if (!buId) return;
+    let cancelled = false;
+    BusinessunitsService.get(buId, { select: ['businessunitid', 'name'] }).then((res) => {
+      if (!cancelled && res.success) setBusinessUnitName(res.data.name);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [record]);
+
+  useEffect(() => {
+    setAuditorName(null);
+    const auditorId = record._cpg_auditorname_value;
+    if (!auditorId) return;
+    let cancelled = false;
+    SystemusersService.get(auditorId, { select: ['systemuserid', 'fullname'] }).then((res) => {
+      if (!cancelled && res.success && res.data.fullname) setAuditorName(res.data.fullname);
     });
     return () => {
       cancelled = true;
@@ -276,6 +419,20 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
     setLoRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   }
 
+  function addOveruseRow() {
+    setOveruseRows((prev) => [...prev, newOveruseRow(`new-${Date.now()}-${prev.length}`)]);
+  }
+  function removeOveruseRow(key: string) {
+    setOveruseRows((prev) => {
+      const row = prev.find((r) => r.key === key);
+      if (row && !row.isNew && row.id) setDeletedOveruseIds((ids) => [...ids, row.id!]);
+      return prev.filter((r) => r.key !== key);
+    });
+  }
+  function updateOveruseRow(key: string, patch: Partial<OveruseRow>) {
+    setOveruseRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  }
+
   const genderLabel = record.cpg_gendername != null ? Cpg_egy_medicationauditnotescpg_gendername[record.cpg_gendername] : undefined;
 
   function validate(): string | null {
@@ -299,6 +456,25 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
       if (!hasVal) {
         setTab('lo');
         return 'CLV / CMP is required for all Lost Opportunity rows';
+      }
+    }
+    for (const row of overuseRows) {
+      if (row.overuse !== true) continue;
+      if (!row.category) {
+        setTab('overuse');
+        return 'Overuse Category is required';
+      }
+      if (!row.reason) {
+        setTab('overuse');
+        return 'Overuse Reason is required';
+      }
+      if (row.documentationGap === null) {
+        setTab('overuse');
+        return 'Documentation Gap is required';
+      }
+      if (!row.auditorComment.trim()) {
+        setTab('overuse');
+        return 'Auditor Comment is required';
       }
     }
     const lenErrors: Record<string, string> = {};
@@ -339,7 +515,6 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
         cpg_servicesrequired: form.servicesRequired !== '' ? parseInt(form.servicesRequired, 10) : undefined,
         cpg_servicesrequested: form.servicesRequested !== '' ? parseInt(form.servicesRequested, 10) : undefined,
         cpg_servicesdone: form.servicesDone !== '' ? parseInt(form.servicesDone, 10) : undefined,
-        cpg_serviceunjustified: form.serviceUnjustified || undefined,
         cpg_riskfactor3: form.riskFactor3 || undefined,
         cpg_wellness: form.wellness || undefined,
         cpg_ttplane: form.ttpLane || undefined,
@@ -359,10 +534,9 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
         cpg_ttpleadsdatetocall: form.ttpLeadsDateToCall || undefined,
         cpg_wellleadsdate: form.wellLeadsDate || undefined,
       };
-      if (form.doctor) {
-        body['cpg_DoctorName@odata.bind'] = `/systemusers(${form.doctor.id})`;
-        body['cpg_AuditorName@odata.bind'] = `/systemusers(${form.doctor.id})`;
-      }
+      // Doctor Name only ever writes cpg_DoctorName — cpg_AuditorName (who actually performed
+      // the audit) is a distinct field and is left untouched by this form.
+      if (form.doctor) body['cpg_DoctorName@odata.bind'] = `/systemusers(${form.doctor.id})`;
       if (form.specialty) body['cpg_Specialties@odata.bind'] = `/crd04_specialtieses(${form.specialty.id})`;
       if (form.riskFactor1) body['cpg_RiskFactor1@odata.bind'] = `/cpg_riskfactors(${form.riskFactor1.id})`;
       if (form.riskFactor2) body['cpg_Riskfactor2@odata.bind'] = `/cpg_riskfactors(${form.riskFactor2.id})`;
@@ -395,6 +569,31 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
         }),
       );
 
+      await Promise.all(deletedOveruseIds.map((id) => Cpg_overusesService.delete(id)));
+
+      // When a row's Overuse is No/unset, its detail fields are cleared server-side too, not
+      // just disabled in the UI, so stale category/reason/comment can't linger from a prior "Yes".
+      await Promise.all(
+        overuseRows.map((row) => {
+          const isYes = row.overuse === true;
+          const ouBody: Record<string, unknown> = {
+            cpg_overuse: row.overuse ?? null,
+            cpg_overusecategory: isYes && row.category ? parseInt(row.category, 10) : null,
+            cpg_overusereason: isYes && row.reason ? parseInt(row.reason, 10) : null,
+            cpg_documentationgap: isYes ? row.documentationGap : null,
+            cpg_auditorcomment: isYes ? row.auditorComment || null : null,
+            cpg_physicianreply: isYes ? row.physicianReply || null : null,
+          };
+          if (row.isNew) {
+            ouBody.cpg_name = `${record.cpg_patientname} — Overuse`;
+            ouBody.statecode = 0;
+            ouBody['cpg_PatientOPD_EGY@odata.bind'] = `/cpg_egy_medicationauditnotes(${rid})`;
+            return Cpg_overusesService.create(ouBody as never);
+          }
+          return Cpg_overusesService.update(row.id!, ouBody as never);
+        }),
+      );
+
       const fresh = await Cpg_egy_medicationauditnotesService.get(rid);
       toast('Saved', 'Audit saved successfully.', 'success');
       onSaved(fresh.success ? fresh.data : { ...record, ...patchResult.data });
@@ -421,7 +620,7 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
     }
   }
 
-  const businessUnit = record.cpg_businessunitname || '–';
+  const businessUnit = businessUnitName || '–';
   const diagnosisText = useMemo(() => deduplicateDiagnosis(record.cpg_diagnosis2), [record.cpg_diagnosis2]);
 
   return (
@@ -432,7 +631,7 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
             <div className="oa-mht">{isAudited ? 'Edit OPD Audit' : 'New OPD Audit'}</div>
             <div className="oa-mhs">
               {isAudited ? (
-                <>Audited by: {record.cpg_auditornamename || '–'}{record.cpg_auditdate ? ` on ${formatDate(record.cpg_auditdate)}` : ''}</>
+                <>Audited by: {auditorName || '–'}{record.cpg_auditdate ? ` on ${formatDate(record.cpg_auditdate)}` : ''}</>
               ) : (
                 '–'
               )}
@@ -462,6 +661,9 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
           <button className={`oa-mt${tab === 'lo' ? ' active' : ''}`} onClick={() => setTab('lo')}>
             Lost Opportunities <span className="oa-tc">{loRows.length}</span>
           </button>
+          <button className={`oa-mt${tab === 'overuse' ? ' active' : ''}`} onClick={() => setTab('overuse')}>
+            Overuses <span className="oa-tc">{overuseRows.length}</span>
+          </button>
         </div>
 
         <div className="oa-mbody">
@@ -489,41 +691,26 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
               <div className="oa-fs">
                 <div className="oa-fst">Medical Audit Comments</div>
                 <div className="oa-fg3">
-                  <div className="oa-fg s2">
-                    <label className="oa-fl">Final Diagnosis</label>
-                    <textarea className="oa-fc" value={form.finalDiagnosis} onChange={(e) => setField('finalDiagnosis', e.target.value)} />
-                    {errors.finalDiagnosis && <div className="oa-fc-err">{errors.finalDiagnosis}</div>}
-                  </div>
                   <div className="oa-fg">
                     <label className="oa-fl">2nd Diagnosis</label>
                     <textarea className="oa-fc" value={form.ndDiagnosis} onChange={(e) => setField('ndDiagnosis', e.target.value)} />
                   </div>
                   <div className="oa-fg">
+                    <label className="oa-fl">Final Diagnosis</label>
+                    <textarea className="oa-fc" value={form.finalDiagnosis} onChange={(e) => setField('finalDiagnosis', e.target.value)} />
+                    {errors.finalDiagnosis && <div className="oa-fc-err">{errors.finalDiagnosis}</div>}
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Chief Complain</label>
+                    <textarea className="oa-fc" value={form.chiefComplain} onChange={(e) => setField('chiefComplain', e.target.value)} />
+                    {errors.chiefComplain && <div className="oa-fc-err">{errors.chiefComplain}</div>}
+                  </div>
+
+                  <div className="oa-fg">
                     <label className="oa-fl">Diagnosis Value</label>
                     <select className="oa-fc" value={ynValue(form.diagnosisValue)} onChange={(e) => setField('diagnosisValue', parseYn(e.target.value))}>
                       <option value="">-- Select --</option>
                       {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Visit Status</label>
-                    <select className="oa-fc" value={form.visitStatus} onChange={(e) => setField('visitStatus', e.target.value)}>
-                      <option value="">-- Select --</option>
-                      {enumToOptions(Cpg_egy_medicationauditnotescpg_visitstatus).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Disease Status</label>
-                    <select className="oa-fc" value={form.diseaseStatus} onChange={(e) => setField('diseaseStatus', e.target.value)}>
-                      <option value="">-- Select --</option>
-                      {enumToOptions(Cpg_egy_medicationauditnotescpg_diseasestatus).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Clinical Outcome Status</label>
-                    <select className="oa-fc" value={form.ttpStatus} onChange={(e) => setField('ttpStatus', e.target.value)}>
-                      <option value="">-- Select --</option>
-                      {enumToOptions(Cpg_egy_medicationauditnotescpg_ttpstatus).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
                   <div className="oa-fg">
@@ -540,44 +727,7 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
                       {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
-                  <div className="oa-fg s2">
-                    <label className="oa-fl">Lab Finding</label>
-                    <textarea className="oa-fc" value={form.labFinding} onChange={(e) => setField('labFinding', e.target.value)} />
-                    {errors.labFinding && <div className="oa-fc-err">{errors.labFinding}</div>}
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Risk Factor 1</label>
-                    <SearchableSelect
-                      value={form.riskFactor1}
-                      onChange={(v) => setField('riskFactor1', v)}
-                      placeholder="Search risk factor…"
-                      search={(q) => (q ? refLists.riskFactors.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.riskFactors).slice(0, 40)}
-                    />
-                  </div>
-                  <div className="oa-fg s2">
-                    <label className="oa-fl">Rad Finding</label>
-                    <textarea className="oa-fc" value={form.radFinding} onChange={(e) => setField('radFinding', e.target.value)} />
-                    {errors.radFinding && <div className="oa-fc-err">{errors.radFinding}</div>}
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Risk Factor 2</label>
-                    <SearchableSelect
-                      value={form.riskFactor2}
-                      onChange={(v) => setField('riskFactor2', v)}
-                      placeholder="Search risk factor…"
-                      search={(q) => (q ? refLists.riskFactors.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.riskFactors).slice(0, 40)}
-                    />
-                  </div>
-                  <div className="oa-fg s2">
-                    <label className="oa-fl">Chief Complain</label>
-                    <textarea className="oa-fc" value={form.chiefComplain} onChange={(e) => setField('chiefComplain', e.target.value)} />
-                    {errors.chiefComplain && <div className="oa-fc-err">{errors.chiefComplain}</div>}
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Risk Factor 3</label>
-                    <textarea className="oa-fc" value={form.riskFactor3} onChange={(e) => setField('riskFactor3', e.target.value)} />
-                    {errors.riskFactor3 && <div className="oa-fc-err">{errors.riskFactor3}</div>}
-                  </div>
+
                   <div className="oa-fg">
                     <label className="oa-fl">ICD-10 Diagnosis Accuracy</label>
                     <select className="oa-fc" value={ynValue(form.accurateFile)} onChange={(e) => setField('accurateFile', parseYn(e.target.value))}>
@@ -599,6 +749,7 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
                       {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
+
                   <div className="oa-fg">
                     <label className="oa-fl">Allergy</label>
                     <select className="oa-fc" value={ynValue(form.allergy)} onChange={(e) => setField('allergy', parseYn(e.target.value))}>
@@ -620,24 +771,29 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
                       {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
-                  <div className="oa-fg s2">
-                    <label className="oa-fl">TTP Plane</label>
-                    <textarea className="oa-fc" value={form.ttpLane} onChange={(e) => setField('ttpLane', e.target.value)} />
-                    {errors.ttpLane && <div className="oa-fc-err">{errors.ttpLane}</div>}
+
+                  <div className="oa-fg">
+                    <label className="oa-fl">Visit Status</label>
+                    <select className="oa-fc" value={form.visitStatus} onChange={(e) => setField('visitStatus', e.target.value)}>
+                      <option value="">-- Select --</option>
+                      {enumToOptions(Cpg_egy_medicationauditnotescpg_visitstatus).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
                   </div>
                   <div className="oa-fg">
-                    <label className="oa-fl">TTP Leads Date To Call</label>
-                    <input type="date" className="oa-fc" value={form.ttpLeadsDateToCall} onChange={(e) => setField('ttpLeadsDateToCall', e.target.value)} />
-                  </div>
-                  <div className="oa-fg s2">
-                    <label className="oa-fl">Recommendation For Leakage</label>
-                    <textarea className="oa-fc" value={form.recommendationForLeakage} onChange={(e) => setField('recommendationForLeakage', e.target.value)} />
-                    {errors.recommendationForLeakage && <div className="oa-fc-err">{errors.recommendationForLeakage}</div>}
+                    <label className="oa-fl">Disease Status</label>
+                    <select className="oa-fc" value={form.diseaseStatus} onChange={(e) => setField('diseaseStatus', e.target.value)}>
+                      <option value="">-- Select --</option>
+                      {enumToOptions(Cpg_egy_medicationauditnotescpg_diseasestatus).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
                   </div>
                   <div className="oa-fg">
-                    <label className="oa-fl">Leakage Date to Call</label>
-                    <input type="date" className="oa-fc" value={form.leakageDateToCall} onChange={(e) => setField('leakageDateToCall', e.target.value)} />
+                    <label className="oa-fl">Clinical Outcome Status</label>
+                    <select className="oa-fc" value={form.ttpStatus} onChange={(e) => setField('ttpStatus', e.target.value)}>
+                      <option value="">-- Select --</option>
+                      {enumToOptions(Cpg_egy_medicationauditnotescpg_ttpstatus).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
                   </div>
+
                   <div className="oa-fg">
                     <label className="oa-fl">Services Requested <span className="req">* Required</span></label>
                     <input type="number" className="oa-fc" min={0} max={MAX_SERVICE_VAL} value={form.servicesRequested} onChange={(e) => setField('servicesRequested', e.target.value)} placeholder="0" />
@@ -650,36 +806,95 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
                     <label className="oa-fl">Services Done</label>
                     <input type="number" className="oa-fc" min={0} max={MAX_SERVICE_VAL} value={form.servicesDone} onChange={(e) => setField('servicesDone', e.target.value)} placeholder="0" />
                   </div>
+
+                  <div className="oa-fg">
+                    <label className="oa-fl">Risk Factor 1</label>
+                    <SearchableSelect
+                      value={form.riskFactor1}
+                      onChange={(v) => setField('riskFactor1', v)}
+                      placeholder="Search risk factor…"
+                      search={(q) => (q ? refLists.riskFactors.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.riskFactors).slice(0, 40)}
+                    />
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Risk Factor 2</label>
+                    <SearchableSelect
+                      value={form.riskFactor2}
+                      onChange={(v) => setField('riskFactor2', v)}
+                      placeholder="Search risk factor…"
+                      search={(q) => (q ? refLists.riskFactors.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.riskFactors).slice(0, 40)}
+                    />
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Risk Factor 3</label>
+                    <textarea className="oa-fc" value={form.riskFactor3} onChange={(e) => setField('riskFactor3', e.target.value)} />
+                    {errors.riskFactor3 && <div className="oa-fc-err">{errors.riskFactor3}</div>}
+                  </div>
+
+                  <div className="oa-fg">
+                    <label className="oa-fl">Lab Finding</label>
+                    <textarea className="oa-fc" value={form.labFinding} onChange={(e) => setField('labFinding', e.target.value)} />
+                    {errors.labFinding && <div className="oa-fc-err">{errors.labFinding}</div>}
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">TTP Plane</label>
+                    <textarea className="oa-fc" value={form.ttpLane} onChange={(e) => setField('ttpLane', e.target.value)} />
+                    {errors.ttpLane && <div className="oa-fc-err">{errors.ttpLane}</div>}
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">TTP Leads Date To Call</label>
+                    <input type="date" className="oa-fc" value={form.ttpLeadsDateToCall} onChange={(e) => setField('ttpLeadsDateToCall', e.target.value)} />
+                  </div>
+
+                  <div className="oa-fg">
+                    <label className="oa-fl">Rad Finding</label>
+                    <textarea className="oa-fc" value={form.radFinding} onChange={(e) => setField('radFinding', e.target.value)} />
+                    {errors.radFinding && <div className="oa-fc-err">{errors.radFinding}</div>}
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Recommendation For Leakage</label>
+                    <textarea className="oa-fc" value={form.recommendationForLeakage} onChange={(e) => setField('recommendationForLeakage', e.target.value)} />
+                    {errors.recommendationForLeakage && <div className="oa-fc-err">{errors.recommendationForLeakage}</div>}
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Leakage Date to Call</label>
+                    <input type="date" className="oa-fc" value={form.leakageDateToCall} onChange={(e) => setField('leakageDateToCall', e.target.value)} />
+                  </div>
                 </div>
               </div>
 
               <div className="oa-fs">
-                <div className="oa-fst">Comprehensiveness &amp; Clinical Variance</div>
+                <div className="oa-fst">Comprehensiveness, Clinical Variance &amp; Wellness</div>
                 <div className="oa-fg3">
-                  <div className="oa-fg s2">
+                  <div className="oa-fg">
                     <label className="oa-fl">Recommendation For Comprehensiveness</label>
                     <textarea className="oa-fc" value={form.recommendationForComprehensiveness} onChange={(e) => setField('recommendationForComprehensiveness', e.target.value)} />
                     {errors.recommendationForComprehensiveness && <div className="oa-fc-err">{errors.recommendationForComprehensiveness}</div>}
                   </div>
                   <div className="oa-fg">
-                    <label className="oa-fl">Comprehensiveness Date To Call</label>
-                    <input type="date" className="oa-fc" value={form.comprehensivenessDateToCall} onChange={(e) => setField('comprehensivenessDateToCall', e.target.value)} />
-                  </div>
-                  <div className="oa-fg s2">
                     <label className="oa-fl">Recommendation For Clinical Variance</label>
                     <textarea className="oa-fc" value={form.recommendationForClinicalVariance} onChange={(e) => setField('recommendationForClinicalVariance', e.target.value)} />
                     {errors.recommendationForClinicalVariance && <div className="oa-fc-err">{errors.recommendationForClinicalVariance}</div>}
                   </div>
                   <div className="oa-fg">
+                    <label className="oa-fl">Wellness</label>
+                    <textarea className="oa-fc" value={form.wellness} onChange={(e) => setField('wellness', e.target.value)} />
+                    {errors.wellness && <div className="oa-fc-err">{errors.wellness}</div>}
+                  </div>
+
+                  <div className="oa-fg">
+                    <label className="oa-fl">Comprehensiveness Date To Call</label>
+                    <input type="date" className="oa-fc" value={form.comprehensivenessDateToCall} onChange={(e) => setField('comprehensivenessDateToCall', e.target.value)} />
+                  </div>
+                  <div className="oa-fg">
                     <label className="oa-fl">Clinical Variance Date To Call</label>
                     <input type="date" className="oa-fc" value={form.clinicalVarianceDateToCall} onChange={(e) => setField('clinicalVarianceDateToCall', e.target.value)} />
                   </div>
-                </div>
-              </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Well Leads Date</label>
+                    <input type="date" className="oa-fc" value={form.wellLeadsDate} onChange={(e) => setField('wellLeadsDate', e.target.value)} />
+                  </div>
 
-              <div className="oa-fs">
-                <div className="oa-fst">Wellness &amp; Additional Info</div>
-                <div className="oa-fg3">
                   <div className="oa-fg">
                     <label className="oa-fl">Screening Programs</label>
                     <SearchableSelect
@@ -705,20 +920,7 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
                       {enumToOptions(Cpg_egy_medicationauditnotescpg_opportunity).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
-                  <div className="oa-fg s2">
-                    <label className="oa-fl">Wellness</label>
-                    <textarea className="oa-fc" value={form.wellness} onChange={(e) => setField('wellness', e.target.value)} />
-                    {errors.wellness && <div className="oa-fc-err">{errors.wellness}</div>}
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Well Leads Date</label>
-                    <input type="date" className="oa-fc" value={form.wellLeadsDate} onChange={(e) => setField('wellLeadsDate', e.target.value)} />
-                  </div>
-                  <div className="oa-fg s2">
-                    <label className="oa-fl">Service Unjustified</label>
-                    <textarea className="oa-fc" value={form.serviceUnjustified} onChange={(e) => setField('serviceUnjustified', e.target.value)} />
-                    {errors.serviceUnjustified && <div className="oa-fc-err">{errors.serviceUnjustified}</div>}
-                  </div>
+
                   <div className="oa-fg">
                     <label className="oa-fl">Call to Action</label>
                     <select className="oa-fc" value={form.callToAction} onChange={(e) => setField('callToAction', e.target.value)}>
@@ -726,7 +928,7 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
                       {enumToOptions(Cpg_egy_medicationauditnotescpg_calltoaction).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
-                  <div className="oa-fg s3">
+                  <div className="oa-fg">
                     <label className="oa-fl">Audit Note</label>
                     <textarea className="oa-fc" rows={3} value={form.auditNote} onChange={(e) => setField('auditNote', e.target.value)} />
                     {errors.auditNote && <div className="oa-fc-err">{errors.auditNote}</div>}
@@ -809,6 +1011,82 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
                 </div>
               )}
               <button className="oa-arb" onClick={addLoRow}>+ Add Lost Opportunity</button>
+            </div>
+          )}
+
+          {tab === 'overuse' && (
+            <div className="oa-tp active">
+              {overuseLoading ? (
+                <div className="oa-empty-grid"><Loader label="Loading overuses…" /></div>
+              ) : overuseRows.length === 0 ? (
+                <div className="oa-empty-grid">No overuse records linked to this visit.</div>
+              ) : (
+                <div className="oa-sg-wrap">
+                  <table className="oa-sg">
+                    <thead>
+                      <tr>
+                        <th>Overuse</th>
+                        <th>Category <span style={{ color: 'var(--danger)' }}>*</span></th>
+                        <th>Reason <span style={{ color: 'var(--danger)' }}>*</span></th>
+                        <th>Gap <span style={{ color: 'var(--danger)' }}>*</span></th>
+                        <th>Audit Comment <span style={{ color: 'var(--danger)' }}>*</span></th>
+                        <th>Reply</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {overuseRows.map((row) => {
+                        const isYes = row.overuse === true;
+                        return (
+                          <tr key={row.key}>
+                            <td style={{ minWidth: 90 }}>
+                              <select
+                                className="oa-fc"
+                                value={ynValue(row.overuse)}
+                                onChange={(e) => {
+                                  const next = parseYn(e.target.value);
+                                  updateOveruseRow(row.key, next === true ? { overuse: next } : { overuse: next, category: '', reason: '', documentationGap: null, auditorComment: '', physicianReply: '' });
+                                }}
+                              >
+                                <option value="">-- Select --</option>
+                                {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                              </select>
+                            </td>
+                            <td style={{ minWidth: 150 }}>
+                              <select className="oa-fc" disabled={!isYes} value={row.category} onChange={(e) => updateOveruseRow(row.key, { category: e.target.value })}>
+                                <option value="">-- Select --</option>
+                                {enumToOptions(Cpg_overusescpg_overusecategory).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                              </select>
+                            </td>
+                            <td style={{ minWidth: 150 }}>
+                              <select className="oa-fc" disabled={!isYes} value={row.reason} onChange={(e) => updateOveruseRow(row.key, { reason: e.target.value })}>
+                                <option value="">-- Select --</option>
+                                {enumToOptions(Cpg_overusescpg_overusereason).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                              </select>
+                            </td>
+                            <td style={{ minWidth: 90 }}>
+                              <select className="oa-fc" disabled={!isYes} value={ynValue(row.documentationGap)} onChange={(e) => updateOveruseRow(row.key, { documentationGap: parseYn(e.target.value) })}>
+                                <option value="">-- Select --</option>
+                                {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                              </select>
+                            </td>
+                            <td style={{ minWidth: 160 }}>
+                              <textarea className="oa-fc oa-fc-grow" rows={1} disabled={!isYes} value={row.auditorComment} onChange={(e) => updateOveruseRow(row.key, { auditorComment: e.target.value })} />
+                            </td>
+                            <td style={{ minWidth: 160 }}>
+                              <textarea className="oa-fc oa-fc-grow" rows={1} disabled={!isYes} value={row.physicianReply} onChange={(e) => updateOveruseRow(row.key, { physicianReply: e.target.value })} />
+                            </td>
+                            <td>
+                              <button className="oa-dr" title="Remove" onClick={() => removeOveruseRow(row.key)}>✕</button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <button className="oa-arb" onClick={addOveruseRow}>+ Add Overuse Record</button>
             </div>
           )}
         </div>

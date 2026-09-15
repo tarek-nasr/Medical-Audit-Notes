@@ -118,38 +118,41 @@
 
 /* Modal */
 .oa-overlay { position: fixed; inset: 0; background: rgba(33,28,30,.55); backdrop-filter: blur(3px); display: flex; align-items: flex-start; justify-content: center; z-index: 1000; padding: 20px; overflow-y: auto; }
-.oa-modal { background: var(--surface); border-radius: var(--r-xl); width: 100%; max-width: 1080px; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); margin: auto; border: 1px solid var(--border); }
+/* Modal is capped to the viewport height so it never forces the page/overlay itself to scroll —
+   only .oa-mbody (flex:1, min-height:0) scrolls internally, with the header/info bar/tabs/footer
+   pinned in place via flex-shrink:0. */
+.oa-modal { background: var(--surface); border-radius: var(--r-xl); width: 100%; max-width: 1360px; max-height: calc(100vh - 40px); display: flex; flex-direction: column; box-shadow: var(--shadow-lg); margin: auto; border: 1px solid var(--border); overflow: hidden; }
 .oa-modal-sm { max-width: 480px; }
-.oa-mhd { padding: 16px 22px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; background: var(--grad-gold); border-radius: var(--r-xl) var(--r-xl) 0 0; }
+.oa-mhd { flex-shrink: 0; padding: 16px 22px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; background: var(--grad-gold); border-radius: var(--r-xl) var(--r-xl) 0 0; }
 .oa-mht { font: 700 15px var(--sans); color: #fff; }
 .oa-mhs { font-size: 11px; color: rgba(255,255,255,.8); margin-top: 3px; font-family: var(--mono); }
 .oa-mcl { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35); cursor: pointer; font-size: 15px; color: #fff; padding: 3px 9px; border-radius: var(--r-sm); line-height: 1; }
 .oa-mcl:hover { background: rgba(255,255,255,.3); }
-.oa-vbar { background: var(--canvas); border-bottom: 3px solid var(--gold-dark); padding: 12px 22px; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.oa-vbar { flex-shrink: 0; background: var(--canvas); border-bottom: 3px solid var(--gold-dark); padding: 12px 22px; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
 .oa-vbl { font: 700 9.5px var(--sans); color: var(--dim); text-transform: uppercase; letter-spacing: .5px; }
 .oa-vbv { font: 600 12.5px var(--sans); margin-top: 3px; color: var(--text-primary); }
 .oa-vbv.mo { font-family: var(--mono); color: var(--gold-dark); }
-.oa-mts { display: flex; border-bottom: 2px solid var(--border); background: var(--canvas); padding: 0 22px; }
-.oa-mt { padding: 9px 14px; background: none; border: none; font: 600 12px var(--sans); color: var(--dim); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; display: flex; align-items: center; gap: 6px; }
+.oa-mts { flex-shrink: 0; display: flex; border-bottom: 2px solid var(--border); background: var(--canvas); padding: 0 22px; }
+.oa-mt { padding: 7px 14px; background: none; border: none; font: 600 12px var(--sans); color: var(--dim); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; display: flex; align-items: center; gap: 6px; }
 .oa-mt.active { color: var(--gold-dark); border-bottom-color: var(--gold-dark); }
 .oa-mt:hover:not(.active) { color: var(--text-primary); }
 .oa-tc { background: var(--s3, var(--neutral-200)); color: var(--text-body); font-family: var(--mono); font-size: 10px; padding: 1px 7px; border-radius: 10px; font-weight: 700; }
 .oa-mt.active .oa-tc { background: var(--gold-soft); color: var(--gold-dark); }
-.oa-mbody { overflow-y: auto; max-height: 58vh; }
-.oa-tp { display: none; padding: 18px 22px; }
+.oa-mbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.oa-tp { display: none; padding: 16px 22px; }
 .oa-tp.active { display: block; }
-.oa-fs { margin-bottom: 20px; }
-.oa-fst { font: 700 10px var(--sans); text-transform: uppercase; letter-spacing: .6px; color: var(--gold-dark); margin-bottom: 11px; padding-bottom: 6px; border-bottom: 2px solid var(--border); }
-.oa-fg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.oa-fg { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.oa-fs { margin-bottom: 14px; }
+.oa-fst { font: 700 10px var(--sans); text-transform: uppercase; letter-spacing: .6px; color: var(--gold-dark); margin-bottom: 8px; padding-bottom: 5px; border-bottom: 2px solid var(--border); }
+.oa-fg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 12px; }
+.oa-fg { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .oa-fg.s2 { grid-column: span 2; }
 .oa-fg.s3 { grid-column: span 3; }
 .oa-fl { font: 600 11px var(--sans); color: var(--text-body); }
 .oa-fl .req { color: var(--danger); font-weight: 600; }
-.oa-fc { padding: 7px 11px; border: 1.5px solid var(--border); border-radius: var(--r-sm); font: 500 12px var(--body); color: var(--text-primary); background: var(--surface); outline: none; width: 100%; }
+.oa-fc { padding: 6px 10px; border: 1.5px solid var(--border); border-radius: var(--r-sm); font: 500 12px var(--body); color: var(--text-primary); background: var(--surface); outline: none; width: 100%; }
 .oa-fc:focus { border-color: var(--gold-dark); box-shadow: 0 0 0 3px var(--gold-soft); }
 .oa-fc:disabled { background: var(--canvas); color: var(--dim); cursor: not-allowed; }
-textarea.oa-fc { resize: vertical; min-height: 62px; }
+textarea.oa-fc { resize: vertical; min-height: 52px; }
 .oa-fc-err { color: var(--danger); font-size: 11px; margin-top: 3px; }
 
 @media (max-width: 900px) { .oa-fg3 { grid-template-columns: repeat(2, 1fr); } .oa-fg3 .oa-fg.s3, .oa-fg3 .oa-fg.s2 { grid-column: span 2; } }
@@ -161,6 +164,10 @@ textarea.oa-fc { resize: vertical; min-height: 62px; }
 .oa-sg td { padding: 7px 11px; font-size: 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 .oa-sg tr:last-child td { border-bottom: none; }
 .oa-sg tbody tr:hover td { background: var(--surface-hover); }
+/* Grid-cell text areas (Lost Opportunities/Overuses comments): match the row's other single-line
+   controls by default, and expand in place once focused so longer text stays easy to edit. */
+.oa-sg textarea.oa-fc, textarea.oa-fc-grow { min-height: 0; height: 30px; resize: none; overflow-y: hidden; transition: height .15s ease; }
+.oa-sg textarea.oa-fc:focus, textarea.oa-fc-grow:focus { height: 78px; overflow-y: auto; }
 .oa-dr { background: none; border: none; cursor: pointer; color: var(--dim); font-size: 13px; padding: 4px 7px; border-radius: var(--r-sm); }
 .oa-dr:hover { background: var(--danger-soft); color: var(--danger); }
 .oa-arb { display: flex; align-items: center; gap: 7px; padding: 9px 16px; border: 2px dashed var(--border2, var(--border-hover)); border-radius: var(--r-sm); background: none; cursor: pointer; font: 600 12px var(--sans); color: var(--text-body); width: 100%; justify-content: center; margin-top: 12px; }

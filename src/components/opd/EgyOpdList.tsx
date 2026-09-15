@@ -132,8 +132,8 @@ interface FilterState {
   search: string;
   auditStatusFilter: string;
   paymentTypeFilter: string;
-  ownerFilter: string;
-  auditorFilter: string;
+  owners: Set<string>;
+  auditors: Set<string>;
   specialties: Set<string>;
   doctors: Set<string>;
   accounts: Set<string>;
@@ -161,8 +161,8 @@ function buildODataFilter(f: FilterState): string {
   if (f.auditStatusFilter === 'yes') parts.push("(cpg_auditdate ne null or contains(cpg_filereviewed,'Yes'))");
   else if (f.auditStatusFilter === 'no') parts.push("(cpg_auditdate eq null and not contains(cpg_filereviewed,'Yes'))");
   if (f.paymentTypeFilter) parts.push(`cpg_paymenttype eq '${odEsc(f.paymentTypeFilter)}'`);
-  if (f.ownerFilter) parts.push(`_ownerid_value eq '${odEsc(f.ownerFilter)}'`);
-  if (f.auditorFilter) parts.push(`_cpg_auditorname_value eq '${odEsc(f.auditorFilter)}'`);
+  if (f.owners.size) parts.push(`(${Array.from(f.owners).map((x) => `_ownerid_value eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.auditors.size) parts.push(`(${Array.from(f.auditors).map((x) => `_cpg_auditorname_value eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `cpg_specialtydotcare eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.doctors.size) parts.push(`(${Array.from(f.doctors).map((x) => `cpg_doctornamedotcare eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.accounts.size) parts.push(`(${Array.from(f.accounts).map((x) => `cpg_accounts eq '${odEsc(x)}'`).join(' or ')})`);
@@ -207,8 +207,8 @@ export function EgyOpdList() {
   const [search, setSearch] = useState('');
   const [auditStatusFilter, setAuditStatusFilter] = useState('');
   const [paymentTypeFilter, setPaymentTypeFilter] = useState('');
-  const [ownerFilter, setOwnerFilter] = useState('');
-  const [auditorFilter, setAuditorFilter] = useState('');
+  const [owners, setOwners] = useState<Set<string>>(new Set());
+  const [auditors, setAuditors] = useState<Set<string>>(new Set());
   const [examDateFrom, setExamDateFrom] = useState('');
   const [examDateTo, setExamDateTo] = useState('');
   const [auditDateFrom, setAuditDateFrom] = useState('');
@@ -272,8 +272,8 @@ export function EgyOpdList() {
         const businessUnitNameById = new Map(businessUnitsResult.map((b) => [b.businessunitid, b.name]));
 
         const paymentTypes = new Set<string>();
-        const owners = new Map<string, string>();
-        const auditors = new Map<string, string>();
+        const ownerMap = new Map<string, string>();
+        const auditorMap = new Map<string, string>();
         const specialtySet = new Set<string>();
         const doctorSet = new Set<string>();
         const accountSet = new Set<string>();
@@ -286,8 +286,8 @@ export function EgyOpdList() {
           if (r.cpg_accounts) accountSet.add(r.cpg_accounts);
           if (r.cpg_doctornamedotcare) doctorSet.add(r.cpg_doctornamedotcare.trim());
           const ownerId = (r as WithOwnerLookup)._ownerid_value;
-          if (ownerId) owners.set(ownerId, userNameById.get(ownerId) || ownerId);
-          if (r._cpg_auditorname_value) auditors.set(r._cpg_auditorname_value, userNameById.get(r._cpg_auditorname_value) || r._cpg_auditorname_value);
+          if (ownerId) ownerMap.set(ownerId, userNameById.get(ownerId) || ownerId);
+          if (r._cpg_auditorname_value) auditorMap.set(r._cpg_auditorname_value, userNameById.get(r._cpg_auditorname_value) || r._cpg_auditorname_value);
           if (r._cpg_businessunit_value) businessUnitMap.set(r._cpg_businessunit_value, businessUnitNameById.get(r._cpg_businessunit_value) || r._cpg_businessunit_value);
           if (r.cpg_diagnosis2) {
             r.cpg_diagnosis2.split(',').forEach((seg) => {
@@ -303,8 +303,8 @@ export function EgyOpdList() {
 
         setOptions({
           paymentTypes: Array.from(paymentTypes).sort(),
-          owners: Array.from(owners.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
-          auditors: Array.from(auditors.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
+          owners: Array.from(ownerMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
+          auditors: Array.from(auditorMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
           specialties: Array.from(specialtySet).sort().map((v) => ({ value: v, label: v })),
           doctors: Array.from(doctorSet).sort().map((v) => ({ value: v, label: v })),
           accounts: Array.from(accountSet).sort().map((v) => ({ value: v, label: v })),
@@ -332,8 +332,8 @@ export function EgyOpdList() {
         search,
         auditStatusFilter,
         paymentTypeFilter,
-        ownerFilter,
-        auditorFilter,
+        owners,
+        auditors,
         specialties,
         doctors,
         accounts,
@@ -344,7 +344,7 @@ export function EgyOpdList() {
         auditDateFrom,
         auditDateTo,
       }),
-    [search, auditStatusFilter, paymentTypeFilter, ownerFilter, auditorFilter, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo],
+    [search, auditStatusFilter, paymentTypeFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo],
   );
 
   useEffect(() => {
@@ -402,8 +402,8 @@ export function EgyOpdList() {
       const audit = isAudited(r);
       const matchesAudit = !auditStatusFilter || (auditStatusFilter === 'yes' ? audit : !audit);
       const matchesPayment = !paymentTypeFilter || r.cpg_paymenttype === paymentTypeFilter;
-      const matchesOwner = !ownerFilter || (r as WithOwnerLookup)._ownerid_value === ownerFilter;
-      const matchesAuditor = !auditorFilter || r._cpg_auditorname_value === auditorFilter;
+      const matchesOwner = owners.size === 0 || owners.has((r as WithOwnerLookup)._ownerid_value || '');
+      const matchesAuditor = auditors.size === 0 || auditors.has(r._cpg_auditorname_value || '');
       const matchesSpecialty = specialties.size === 0 || specialties.has(r.cpg_specialtydotcare || '');
       const matchesDoctor = doctors.size === 0 || (!!r.cpg_doctornamedotcare && doctors.has(r.cpg_doctornamedotcare.trim()));
       const matchesAccount = accounts.size === 0 || accounts.has(r.cpg_accounts || '');
@@ -431,7 +431,7 @@ export function EgyOpdList() {
       return ok;
     });
     return { rows: result, audited, pending };
-  }, [sourceRows, search, auditStatusFilter, paymentTypeFilter, ownerFilter, auditorFilter, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo]);
+  }, [sourceRows, search, auditStatusFilter, paymentTypeFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo]);
 
   const sorted = useMemo(() => {
     const accessor = SORT_ACCESSORS[sortKey];
@@ -450,8 +450,8 @@ export function EgyOpdList() {
     setSearch('');
     setAuditStatusFilter('');
     setPaymentTypeFilter('');
-    setOwnerFilter('');
-    setAuditorFilter('');
+    setOwners(new Set());
+    setAuditors(new Set());
     setExamDateFrom('');
     setExamDateTo('');
     setAuditDateFrom('');
@@ -554,17 +554,11 @@ export function EgyOpdList() {
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Owner</label>
-            <select className="oa-sel" value={ownerFilter} onChange={(e) => { setOwnerFilter(e.target.value); setPage(1); }}>
-              <option value="">All Owners</option>
-              {options.owners.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
+            <MultiCheckFilter options={options.owners} selected={owners} onChange={(s) => { setOwners(s); setPage(1); }} placeholder="All Owners" />
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Auditor Name</label>
-            <select className="oa-sel" value={auditorFilter} onChange={(e) => { setAuditorFilter(e.target.value); setPage(1); }}>
-              <option value="">All Auditors</option>
-              {options.auditors.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
+            <MultiCheckFilter options={options.auditors} selected={auditors} onChange={(s) => { setAuditors(s); setPage(1); }} placeholder="All Auditors" />
           </div>
           <div className="oa-f-col range">
             <label className="oa-f-lbl">Examination Date Range</label>

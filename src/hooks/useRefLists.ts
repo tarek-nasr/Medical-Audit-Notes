@@ -6,6 +6,8 @@ import { Crd04_specialtiesesService } from '../generated/services/Crd04_specialt
 import { Cpg_egy_clvsService } from '../generated/services/Cpg_egy_clvsService';
 import { Cpg_egy_cmpsService } from '../generated/services/Cpg_egy_cmpsService';
 import { SystemusersService } from '../generated/services/SystemusersService';
+import { BusinessunitsService } from '../generated/services/BusinessunitsService';
+import { fetchAllPages } from '../utils/dataverse';
 import type { SelectOption } from '../components/common/SearchableSelect';
 
 export interface RefLists {
@@ -36,7 +38,13 @@ export function useRefLists(): RefLists {
         Cpg_riskfactorsService.getAll({ select: ['cpg_riskfactorid', 'cpg_name'], orderBy: ['cpg_name asc'] }),
         Cpg_screeningprogramsService.getAll({ select: ['cpg_screeningprogramid', 'cpg_name'], orderBy: ['cpg_name asc'] }),
         Cpg_coesService.getAll({ select: ['cpg_coeid', 'cpg_name'], orderBy: ['cpg_name asc'], filter: 'statecode eq 0' }),
-        Crd04_specialtiesesService.getAll({ select: ['crd04_specialtiesid', 'crd04_title', 'cpg_code'], orderBy: ['crd04_title asc'], filter: 'statecode eq 0' }),
+        Crd04_specialtiesesService.getAll({
+          select: ['crd04_specialtiesid', 'crd04_title', 'cpg_code'],
+          orderBy: ['crd04_title asc'],
+          // cr18c_tag is a multi-select choice; membership is tested via the ContainValues
+          // function rather than eq/contains. 769380001 = "Medical Audit Notes".
+          filter: "statecode eq 0 and Microsoft.Dynamics.CRM.ContainValues(PropertyName='cr18c_tag',PropertyValues=['769380001'])",
+        }),
         Cpg_egy_clvsService.getAll({ select: ['cpg_egy_clvid', 'cpg_name', 'cpg_price'], orderBy: ['cpg_name asc'], top: 500 }),
         Cpg_egy_cmpsService.getAll({ select: ['cpg_egy_cmpid', 'cpg_name'], orderBy: ['cpg_name asc'], top: 500 }),
       ]);
@@ -59,14 +67,35 @@ export function useRefLists(): RefLists {
   return state;
 }
 
+// Cached for the life of the session — reused across every keystroke of every doctor/user
+// search instead of re-fetching the (rarely-changing) business unit list each time.
+let businessUnitsByIdPromise: Promise<Map<string, string>> | null = null;
+function getBusinessUnitsById(): Promise<Map<string, string>> {
+  if (!businessUnitsByIdPromise) {
+    businessUnitsByIdPromise = fetchAllPages((skipToken) =>
+      BusinessunitsService.getAll({ select: ['businessunitid', 'name'], maxPageSize: 5000, skipToken }),
+    ).then((units) => new Map(units.map((u) => [u.businessunitid, u.name])));
+  }
+  return businessUnitsByIdPromise;
+}
+
 export async function searchDoctors(query: string): Promise<SelectOption[]> {
   const filter = query.trim() ? `isdisabled eq false and contains(fullname,'${query.trim().replace(/'/g, "''")}')` : 'isdisabled eq false';
-  const result = await SystemusersService.getAll({
-    select: ['systemuserid', 'fullname'],
-    filter,
-    orderBy: ['fullname asc'],
-    top: 15,
-  });
+  const [result, businessUnitsById] = await Promise.all([
+    SystemusersService.getAll({
+      select: ['systemuserid', 'fullname', 'internalemailaddress', 'title', '_businessunitid_value'],
+      filter,
+      orderBy: ['fullname asc'],
+      top: 15,
+    }),
+    getBusinessUnitsById(),
+  ]);
   if (!result.success) return [];
-  return result.data.filter((u) => u.fullname).map((u) => ({ id: u.systemuserid, label: u.fullname! }));
+  return result.data
+    .filter((u) => u.fullname)
+    .map((u) => {
+      const businessUnit = u._businessunitid_value ? businessUnitsById.get(u._businessunitid_value) : undefined;
+      const details = [u.title, businessUnit].filter((d): d is string => !!d);
+      return { id: u.systemuserid, label: u.fullname!, sublabel: u.internalemailaddress || undefined, details: details.length ? details : undefined };
+    });
 }

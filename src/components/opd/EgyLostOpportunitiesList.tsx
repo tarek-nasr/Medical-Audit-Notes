@@ -77,9 +77,12 @@ const LO_SELECT_FIELDS = [
   '_cpg_patient_value',
 ];
 
+// Default view: only opportunities linked to a patient, on active records, newest first.
+const LO_BASE_FILTER = '_cpg_patient_value ne null and statecode eq 0';
+
 export function EgyLostOpportunitiesList() {
   const { rows, loading, error, reload } = useEntityList((skipToken) =>
-    Cpg_egy_lostopportunitiesService.getAll({ select: LO_SELECT_FIELDS, orderBy: ['createdon desc'], maxPageSize: 5000, skipToken }),
+    Cpg_egy_lostopportunitiesService.getAll({ select: LO_SELECT_FIELDS, filter: LO_BASE_FILTER, orderBy: ['createdon desc'], maxPageSize: 5000, skipToken }),
   );
   const [search, setSearch] = useState('');
   const [patientMap, setPatientMap] = useState<Map<string, PatientInfo>>(new Map());

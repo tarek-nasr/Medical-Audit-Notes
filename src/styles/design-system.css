@@ -348,7 +348,7 @@ input, select, textarea { font-family: var(--body); }
 /* ==========================================================================
    4.9 Toast
    ========================================================================== */
-.toast-rack { position: fixed; bottom: 68px; right: 20px; display: flex; flex-direction: column; gap: 7px; z-index: 600; }
+.toast-rack { position: fixed; bottom: 68px; right: 20px; display: flex; flex-direction: column; gap: 7px; z-index: 2000; }
 .toast { background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--brand-gold); border-radius: var(--r-md); padding: 11px 14px; box-shadow: 0 4px 16px rgba(0,0,0,.10); display: flex; align-items: flex-start; gap: 9px; min-width: 270px; max-width: 380px; animation: toastIn .24s cubic-bezier(0.22,1,0.36,1); }
 @keyframes toastIn { from{transform:translateX(100%);opacity:0} to{transform:translateX(0);opacity:1} }
 .toast-success { border-left-color: var(--brand-green); }

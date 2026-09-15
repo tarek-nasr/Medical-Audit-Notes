@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface SelectOption {
   id: string;
   label: string;
   sublabel?: string;
+  /** Extra values (e.g. Title, Business Unit) shown only once the row is expanded via its chevron. */
+  details?: string[];
 }
 
 interface SearchableSelectProps {
@@ -29,16 +32,39 @@ export function SearchableSelect({ value, onChange, search, placeholder, disable
   const [query, setQuery] = useState('');
   const [options, setOptions] = useState<SelectOption[]>([]);
   const [loading, setLoading] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [menuRect, setMenuRect] = useState<{ top: number; left: number; width: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     if (!open) return;
     function onDocClick(e: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (rootRef.current && !rootRef.current.contains(target) && menuRef.current && !menuRef.current.contains(target)) setOpen(false);
     }
     document.addEventListener('mousedown', onDocClick);
     return () => document.removeEventListener('mousedown', onDocClick);
+  }, [open]);
+
+  // The menu is portaled to <body> (position: fixed) so it always floats above the field's
+  // container instead of being clipped by an ancestor's overflow — e.g. the Lost Opportunities
+  // / Overuses grid, whose horizontal-scroll wrapper otherwise cut the dropdown off.
+  useEffect(() => {
+    if (!open) return;
+    function updateRect() {
+      if (!rootRef.current) return;
+      const r = rootRef.current.getBoundingClientRect();
+      setMenuRect({ top: r.bottom + 6, left: r.left, width: r.width });
+    }
+    updateRect();
+    window.addEventListener('scroll', updateRect, true);
+    window.addEventListener('resize', updateRect);
+    return () => {
+      window.removeEventListener('scroll', updateRect, true);
+      window.removeEventListener('resize', updateRect);
+    };
   }, [open]);
 
   useEffect(() => {
@@ -49,6 +75,7 @@ export function SearchableSelect({ value, onChange, search, placeholder, disable
     debounceRef.current = setTimeout(async () => {
       const result = await search(query);
       setOptions(result);
+      setExpandedId(null);
       setLoading(false);
     }, 200);
     return () => clearTimeout(debounceRef.current);
@@ -84,33 +111,66 @@ export function SearchableSelect({ value, onChange, search, placeholder, disable
         )}
         <span className="oa-lu-arr" />
       </div>
-      {open && (
-        <div className="oa-lu-menu">
-          <div className="oa-lu-srch-wrap">
-            <input
-              className="oa-lu-srch"
-              autoFocus
-              placeholder="Search…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </div>
-          <div className="oa-lu-list">
-            {loading && <div className="oa-lu-empty">Searching…</div>}
-            {!loading && options.length === 0 && <div className="oa-lu-empty">No results found</div>}
-            {!loading &&
-              options.map((opt) => (
-                <div key={opt.id} className={`oa-lu-item${value?.id === opt.id ? ' selected' : ''}`} onClick={() => select(opt)}>
-                  <div className="oa-lu-av">{initials(opt.label)}</div>
-                  <div style={{ flex: 1, minWidth: 0, lineHeight: 1.3 }}>
-                    <div>{opt.label}</div>
-                    {opt.sublabel && <div style={{ fontSize: 10, color: 'var(--muted)', fontWeight: 400 }}>{opt.sublabel}</div>}
-                  </div>
-                </div>
-              ))}
-          </div>
-        </div>
-      )}
+      {open &&
+        menuRect &&
+        createPortal(
+          <div
+            className="oa-lu-menu"
+            ref={menuRef}
+            style={{ position: 'fixed', top: menuRect.top, left: menuRect.left, width: menuRect.width, zIndex: 1500 }}
+          >
+            <div className="oa-lu-srch-wrap">
+              <input
+                className="oa-lu-srch"
+                autoFocus
+                placeholder="Search…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+            <div className="oa-lu-list">
+              {loading && <div className="oa-lu-empty">Searching…</div>}
+              {!loading && options.length === 0 && <div className="oa-lu-empty">No results found</div>}
+              {!loading &&
+                options.map((opt) => {
+                  const expanded = expandedId === opt.id;
+                  return (
+                    <div key={opt.id} className={`oa-lu-item${value?.id === opt.id ? ' selected' : ''}`} style={{ display: 'block' }}>
+                      <div style={{ display: 'flex', alignItems: 'center' }} onClick={() => select(opt)}>
+                        <div className="oa-lu-av">{initials(opt.label)}</div>
+                        <div style={{ flex: 1, minWidth: 0, lineHeight: 1.3 }}>
+                          <div>{opt.label}</div>
+                          {opt.sublabel && <div style={{ fontSize: 10, color: 'var(--muted)', fontWeight: 400 }}>{opt.sublabel}</div>}
+                        </div>
+                        {!!opt.details?.length && (
+                          <span
+                            className="oa-lu-chevron"
+                            style={{ padding: '4px 8px', color: 'var(--muted)', fontSize: 11, cursor: 'pointer' }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setExpandedId(expanded ? null : opt.id);
+                            }}
+                          >
+                            {expanded ? '▲' : '▼'}
+                          </span>
+                        )}
+                      </div>
+                      {expanded && !!opt.details?.length && (
+                        <div style={{ padding: '4px 10px 8px 40px', lineHeight: 1.5 }}>
+                          {opt.details.map((d, i) => (
+                            <div key={i} style={{ fontSize: 11, color: 'var(--muted)' }}>
+                              {d}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
