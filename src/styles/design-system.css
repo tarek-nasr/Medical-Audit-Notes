@@ -406,6 +406,10 @@ input, select, textarea { font-family: var(--body); }
 .empty-title  { font-size: 14px; font-weight: 700; color: var(--brand-black); margin-bottom: 5px; font-family: var(--sans); }
 .empty-sub    { font-size: 11px; color: var(--dim); max-width: 240px; line-height: 1.5; margin-bottom: 14px; }
 
+@keyframes loaderSpin { to { transform: rotate(360deg); } }
+.loader-spin   { animation: loaderSpin 0.8s linear infinite; }
+.loader-inline { display: inline-flex; align-items: center; gap: 6px; }
+
 .workspace-placeholder {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: calc(100vh - 64px);

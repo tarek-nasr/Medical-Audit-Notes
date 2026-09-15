@@ -183,3 +183,11 @@ textarea.oa-fc { resize: vertical; min-height: 62px; }
 
 .oa-icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 .oa-icon-sm { width: 14px; height: 14px; }
+
+.oa-chk-cell { width: 36px; text-align: center; }
+.oa-chk-inp { width: 15px; height: 15px; accent-color: var(--gold-dark); cursor: pointer; }
+.oa-table tbody tr.selected td { background: var(--gold-soft) !important; }
+
+.oa-bulk-bar { background: var(--brand-green); color: #fff; padding: 10px 20px; border-radius: var(--r-sm); margin-bottom: 12px; display: flex; align-items: center; gap: 16px; }
+.oa-bulk-bar .oa-obtn.light { background: #fff; color: var(--brand-green); }
+.oa-bulk-bar .oa-obtn.ghost { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.35); }

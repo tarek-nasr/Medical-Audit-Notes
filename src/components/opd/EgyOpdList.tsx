@@ -1,16 +1,181 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Cpg_egy_medicationauditnotesService } from '../../generated/services/Cpg_egy_medicationauditnotesService';
-import type { Cpg_egy_medicationauditnotes } from '../../generated/models/Cpg_egy_medicationauditnotesModel';
+import type { Cpg_egy_medicationauditnotes, Cpg_egy_medicationauditnotesBase } from '../../generated/models/Cpg_egy_medicationauditnotesModel';
+import { SystemusersService } from '../../generated/services/SystemusersService';
+import { BusinessunitsService } from '../../generated/services/BusinessunitsService';
 import { useEntityList } from '../../hooks/useEntityList';
+import { fetchAllPages } from '../../utils/dataverse';
 import { MultiCheckFilter } from '../common/MultiCheckFilter';
 import { Pager } from '../tables/Pager';
 import { EgyOpdAuditModal } from './EgyOpdAuditModal';
+import { AssignUserModal } from './AssignUserModal';
+import { exportOpdToExcel } from './exportOpdExcel';
+import { Loader } from '../common/Loader';
+import { useToast } from '../Toast';
 import { formatDate } from '../../utils/format';
 import '../../styles/opd-audit.css';
 
 const BASE_FILTER = "cpg_diagnosis2 ne null and cpg_diagnosis2 ne '' and statecode eq 0";
 
-type SortKey = 'cpg_patientname' | 'cpg_filenumberpatientid' | 'cpg_date' | 'auditStatus';
+// Narrows the payload to only what the list, its filters, the audit modal, and the Excel
+// export actually read — with no $select, Dataverse returns every column on the table for
+// every row across every page, which is by far the biggest cost once paging is unbounded.
+const SELECT_FIELDS = [
+  'cpg_egy_medicationauditnoteid',
+  'cpg_patientname',
+  'cpg_filenumberpatientid',
+  'cpg_mobilenumber',
+  'cpg_agerange',
+  'cpg_gendername',
+  'cpg_date',
+  'cpg_doctornamedotcare',
+  'cpg_specialtydotcare',
+  'cpg_accounts',
+  'cpg_subaccounts',
+  'cpg_paymenttype',
+  'cpg_filereviewed',
+  'cpg_auditdate',
+  'cpg_episodekey',
+  'cpg_diagnosis2',
+  'cpg_doctoremail',
+  'cpg_specialtycode',
+  'cpg_clvcount',
+  'cpg_clvvalue',
+  'cpg_cmpcount',
+  '_cpg_auditorname_value',
+  '_cpg_businessunit_value',
+  '_cpg_doctorname_value',
+  '_cpg_specialties_value',
+  '_ownerid_value',
+  '_cpg_riskfactor1_value',
+  '_cpg_riskfactor2_value',
+  '_cpg_screeningprograms_value',
+  '_cpg_medicalteamscoe_value',
+  '_createdby_value',
+  'createdon',
+  'cpg_finaldiagnosis',
+  'cpg_nddiagnosis',
+  'cpg_diagnosis',
+  'cpg_visitstatus',
+  'cpg_diseasestatus',
+  'cpg_ttpstatus',
+  'cpg_followuprequests',
+  'cpg_comorbidities',
+  'cpg_labfinding',
+  'cpg_radfinding',
+  'cpg_chiefcomplain',
+  'cpg_riskfactor3',
+  'cpg_accuratefile',
+  'cpg_chiefcomplain2',
+  'cpg_treatmentplanplanofcare',
+  'cpg_allergy',
+  'cpg_clinicalexamination',
+  'cpg_history',
+  'cpg_ttplane',
+  'cpg_ttpleadsdatetocall',
+  'cpg_recommendationforleakage',
+  'cpg_leakagedatetocall',
+  'cpg_servicesrequested',
+  'cpg_servicesrequired',
+  'cpg_servicesdone',
+  'cpg_recommendationforcomprehensiveness',
+  'cpg_comprehensivenessdatetocall',
+  'cpg_recommendationforclinicalvariance',
+  'cpg_clinicalvariancedatetocall',
+  'cpg_opportunity',
+  'cpg_wellness',
+  'cpg_wellleadsdate',
+  'cpg_serviceunjustified',
+  'cpg_calltoaction',
+  'cpg_auditnote',
+];
+
+// Independent of the current row set (which is capped at TOP_ROWS by default) — used only to
+// build the filter-dropdown option lists from every matching record in the table, not just
+// whichever ones happen to be loaded.
+const OPTION_SELECT_FIELDS = [
+  'cpg_egy_medicationauditnoteid',
+  'cpg_paymenttype',
+  'cpg_specialtydotcare',
+  'cpg_accounts',
+  'cpg_doctornamedotcare',
+  'cpg_diagnosis2',
+  '_ownerid_value',
+  '_cpg_auditorname_value',
+  '_cpg_businessunit_value',
+];
+
+const TOP_ROWS = 5000;
+const FILTER_DEBOUNCE_MS = 300;
+
+// The generated model exposes the Owner column as `ownerid` (no underscore), but that's a
+// navigation-property name — $select silently drops it (no data, no error) since Web API only
+// returns navigation properties via $expand. The real scalar foreign-key property is
+// `_ownerid_value`, same convention as every other lookup; matches the legacy web resource.
+type WithOwnerLookup = { _ownerid_value?: string };
+
+function odEsc(v: string): string {
+  return v.replace(/'/g, "''");
+}
+
+// Mirrors dateInRange's semantics for the server-side OData filter: only From set → exact date
+// only; only To set → exact date only; both set → inclusive range. Uses "ge dayT00:00:00Z and
+// le dayT23:59:59Z" per day, matching the legacy web resource's proven-correct convention.
+function buildDateRangeFilter(field: string, fromV: string, toV: string): string {
+  if (!fromV && !toV) return '';
+  const lower = fromV && toV ? fromV : fromV || toV;
+  const upper = fromV && toV ? toV : fromV || toV;
+  return `(${field} ge ${lower}T00:00:00Z and ${field} le ${upper}T23:59:59Z)`;
+}
+
+interface FilterState {
+  search: string;
+  auditStatusFilter: string;
+  paymentTypeFilter: string;
+  ownerFilter: string;
+  auditorFilter: string;
+  specialties: Set<string>;
+  doctors: Set<string>;
+  accounts: Set<string>;
+  diagnoses: Set<string>;
+  businessUnits: Set<string>;
+  examDateFrom: string;
+  examDateTo: string;
+  auditDateFrom: string;
+  auditDateTo: string;
+}
+
+// Builds the extra (non-base) OData $filter clause from the current filter selections, so
+// filtering can run against the complete matching table on the server — not just the
+// TOP_ROWS default snapshot held in memory. Mirrors the legacy web resource's
+// buildODataFilter()/applyFiltersLocal() predicates field-for-field.
+function buildODataFilter(f: FilterState): string {
+  const parts: string[] = [];
+  const q = f.search.trim();
+  if (q) {
+    const qq = odEsc(q);
+    parts.push(
+      `(contains(cpg_patientname,'${qq}') or contains(cpg_mobilenumber,'${qq}') or contains(cpg_doctornamedotcare,'${qq}') or contains(cpg_specialtydotcare,'${qq}') or contains(cpg_diagnosis2,'${qq}') or contains(cpg_accounts,'${qq}'))`,
+    );
+  }
+  if (f.auditStatusFilter === 'yes') parts.push("(cpg_auditdate ne null or contains(cpg_filereviewed,'Yes'))");
+  else if (f.auditStatusFilter === 'no') parts.push("(cpg_auditdate eq null and not contains(cpg_filereviewed,'Yes'))");
+  if (f.paymentTypeFilter) parts.push(`cpg_paymenttype eq '${odEsc(f.paymentTypeFilter)}'`);
+  if (f.ownerFilter) parts.push(`_ownerid_value eq '${odEsc(f.ownerFilter)}'`);
+  if (f.auditorFilter) parts.push(`_cpg_auditorname_value eq '${odEsc(f.auditorFilter)}'`);
+  if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `cpg_specialtydotcare eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.doctors.size) parts.push(`(${Array.from(f.doctors).map((x) => `cpg_doctornamedotcare eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.accounts.size) parts.push(`(${Array.from(f.accounts).map((x) => `cpg_accounts eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.diagnoses.size) parts.push(`(${Array.from(f.diagnoses).map((x) => `contains(cpg_diagnosis2,'${odEsc(x)}')`).join(' or ')})`);
+  if (f.businessUnits.size) parts.push(`(${Array.from(f.businessUnits).map((x) => `_cpg_businessunit_value eq '${odEsc(x)}'`).join(' or ')})`);
+  const examRange = buildDateRangeFilter('cpg_date', f.examDateFrom, f.examDateTo);
+  if (examRange) parts.push(examRange);
+  const auditRange = buildDateRangeFilter('cpg_auditdate', f.auditDateFrom, f.auditDateTo);
+  if (auditRange) parts.push(auditRange);
+  return parts.join(' and ');
+}
+
+type SortKey = 'cpg_patientname' | 'cpg_filenumberpatientid' | 'cpg_doctornamedotcare' | 'cpg_specialtydotcare' | 'cpg_date' | 'auditStatus';
 
 function isAudited(r: Cpg_egy_medicationauditnotes): boolean {
   return !!(r.cpg_auditdate || (r.cpg_filereviewed && r.cpg_filereviewed.includes('Yes')));
@@ -26,13 +191,17 @@ function dateInRange(d: string, from: string, to: string): boolean {
 const SORT_ACCESSORS: Record<SortKey, (r: Cpg_egy_medicationauditnotes) => string> = {
   cpg_patientname: (r) => r.cpg_patientname || '',
   cpg_filenumberpatientid: (r) => r.cpg_filenumberpatientid || '',
+  cpg_doctornamedotcare: (r) => r.cpg_doctornamedotcare || '',
+  cpg_specialtydotcare: (r) => r.cpg_specialtydotcare || '',
   cpg_date: (r) => r.cpg_date || '',
   auditStatus: (r) => (isAudited(r) ? '1' : '0'),
 };
 
 export function EgyOpdList() {
-  const { rows, loading, error, reload } = useEntityList(() =>
-    Cpg_egy_medicationauditnotesService.getAll({ filter: BASE_FILTER, orderBy: ['cpg_date desc'], top: 5000 }),
+  // Default view: the latest TOP_ROWS records only (fast, single request). Filters, once any
+  // are active, run instead against the complete matching table via serverFilteredRows below.
+  const { rows, loading, error, reload } = useEntityList((skipToken) =>
+    Cpg_egy_medicationauditnotesService.getAll({ select: SELECT_FIELDS, filter: BASE_FILTER, orderBy: ['cpg_date desc'], top: TOP_ROWS, skipToken }),
   );
 
   const [search, setSearch] = useState('');
@@ -55,56 +224,176 @@ export function EgyOpdList() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
+  const toast = useToast();
 
   const today = new Date().toISOString().split('T')[0];
 
-  const options = useMemo(() => {
-    const paymentTypes = new Set<string>();
-    const owners = new Map<string, string>();
-    const auditors = new Map<string, string>();
-    const specialtySet = new Set<string>();
-    const doctorSet = new Set<string>();
-    const accountSet = new Set<string>();
-    const diagnosisMap = new Map<string, string>();
-    const businessUnitMap = new Map<string, string>();
+  // Filter-dropdown option lists: always computed from every matching record in the table
+  // (via an independent, narrow-select, fully paginated fetch), not just the TOP_ROWS default
+  // snapshot — otherwise older records outside that snapshot would silently vanish from the
+  // dropdowns as soon as the table grows past TOP_ROWS.
+  const [options, setOptions] = useState({
+    paymentTypes: [] as string[],
+    owners: [] as { value: string; label: string }[],
+    auditors: [] as { value: string; label: string }[],
+    specialties: [] as { value: string; label: string }[],
+    doctors: [] as { value: string; label: string }[],
+    accounts: [] as { value: string; label: string }[],
+    diagnoses: [] as { value: string; label: string }[],
+    businessUnits: [] as { value: string; label: string }[],
+  });
 
-    rows.forEach((r) => {
-      if (r.cpg_paymenttype) paymentTypes.add(r.cpg_paymenttype);
-      if (r.cpg_specialtydotcare) specialtySet.add(r.cpg_specialtydotcare);
-      if (r.cpg_accounts) accountSet.add(r.cpg_accounts);
-      if (r.cpg_doctornamedotcare) doctorSet.add(r.cpg_doctornamedotcare.trim());
-      if (r.ownerid && r.owneridname) owners.set(r.ownerid, r.owneridname);
-      if (r._cpg_auditorname_value && r.cpg_auditornamename) auditors.set(r._cpg_auditorname_value, r.cpg_auditornamename);
-      if (r._cpg_businessunit_value) businessUnitMap.set(r._cpg_businessunit_value, r.cpg_businessunitname || r._cpg_businessunit_value);
-      if (r.cpg_diagnosis2) {
-        r.cpg_diagnosis2.split(',').forEach((seg) => {
-          const code = seg.trim();
-          if (code && !diagnosisMap.has(code)) {
-            const parts = code.split(' - ');
-            const label = parts.length > 1 ? `${parts[0].trim()} — ${parts.slice(1).join(' - ').trim()}` : code;
-            diagnosisMap.set(code, label);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        // The SDK never resolves OData FormattedValue annotations onto the generated "xxxname"
+        // companion properties for this entity (some, like cpg_auditornamename/owneridname, aren't
+        // even selectable and error the request outright) — so owner/auditor/business-unit display
+        // names are resolved via small client-side joins against their own referenced tables instead.
+        const [optionRows, usersResult, businessUnitsResult] = await Promise.all([
+          fetchAllPages<Cpg_egy_medicationauditnotes>((skipToken) =>
+            Cpg_egy_medicationauditnotesService.getAll({ select: OPTION_SELECT_FIELDS, filter: BASE_FILTER, maxPageSize: 5000, skipToken }),
+          ),
+          fetchAllPages((skipToken) =>
+            SystemusersService.getAll({ select: ['systemuserid', 'fullname'], maxPageSize: 5000, skipToken }),
+          ),
+          fetchAllPages((skipToken) =>
+            BusinessunitsService.getAll({ select: ['businessunitid', 'name'], maxPageSize: 5000, skipToken }),
+          ),
+        ]);
+        if (cancelled) return;
+
+        const userNameById = new Map(usersResult.filter((u) => u.fullname).map((u) => [u.systemuserid, u.fullname!]));
+        const businessUnitNameById = new Map(businessUnitsResult.map((b) => [b.businessunitid, b.name]));
+
+        const paymentTypes = new Set<string>();
+        const owners = new Map<string, string>();
+        const auditors = new Map<string, string>();
+        const specialtySet = new Set<string>();
+        const doctorSet = new Set<string>();
+        const accountSet = new Set<string>();
+        const diagnosisMap = new Map<string, string>();
+        const businessUnitMap = new Map<string, string>();
+
+        optionRows.forEach((r) => {
+          if (r.cpg_paymenttype) paymentTypes.add(r.cpg_paymenttype);
+          if (r.cpg_specialtydotcare) specialtySet.add(r.cpg_specialtydotcare);
+          if (r.cpg_accounts) accountSet.add(r.cpg_accounts);
+          if (r.cpg_doctornamedotcare) doctorSet.add(r.cpg_doctornamedotcare.trim());
+          const ownerId = (r as WithOwnerLookup)._ownerid_value;
+          if (ownerId) owners.set(ownerId, userNameById.get(ownerId) || ownerId);
+          if (r._cpg_auditorname_value) auditors.set(r._cpg_auditorname_value, userNameById.get(r._cpg_auditorname_value) || r._cpg_auditorname_value);
+          if (r._cpg_businessunit_value) businessUnitMap.set(r._cpg_businessunit_value, businessUnitNameById.get(r._cpg_businessunit_value) || r._cpg_businessunit_value);
+          if (r.cpg_diagnosis2) {
+            r.cpg_diagnosis2.split(',').forEach((seg) => {
+              const code = seg.trim();
+              if (code && !diagnosisMap.has(code)) {
+                const parts = code.split(' - ');
+                const label = parts.length > 1 ? `${parts[0].trim()} — ${parts.slice(1).join(' - ').trim()}` : code;
+                diagnosisMap.set(code, label);
+              }
+            });
           }
         });
-      }
-    });
 
-    return {
-      paymentTypes: Array.from(paymentTypes).sort(),
-      owners: Array.from(owners.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
-      auditors: Array.from(auditors.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
-      specialties: Array.from(specialtySet).sort().map((v) => ({ value: v, label: v })),
-      doctors: Array.from(doctorSet).sort().map((v) => ({ value: v, label: v })),
-      accounts: Array.from(accountSet).sort().map((v) => ({ value: v, label: v })),
-      diagnoses: Array.from(diagnosisMap.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([value, label]) => ({ value, label })),
-      businessUnits: Array.from(businessUnitMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
+        setOptions({
+          paymentTypes: Array.from(paymentTypes).sort(),
+          owners: Array.from(owners.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
+          auditors: Array.from(auditors.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
+          specialties: Array.from(specialtySet).sort().map((v) => ({ value: v, label: v })),
+          doctors: Array.from(doctorSet).sort().map((v) => ({ value: v, label: v })),
+          accounts: Array.from(accountSet).sort().map((v) => ({ value: v, label: v })),
+          diagnoses: Array.from(diagnosisMap.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([value, label]) => ({ value, label })),
+          businessUnits: Array.from(businessUnitMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
+        });
+      } catch (err) {
+        if (!cancelled) toast('Load failed', err instanceof Error ? err.message : 'Could not load filter options.', 'alert');
+      }
+    })();
+    return () => {
+      cancelled = true;
     };
-  }, [rows]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshTick]);
+
+  // Once any filter is active, re-fetch the complete matching set from the server (not just
+  // TOP_ROWS) so filtering, sorting, and the summary counts reflect the whole table.
+  const [serverFilteredRows, setServerFilteredRows] = useState<Cpg_egy_medicationauditnotes[] | null>(null);
+  const [filtering, setFiltering] = useState(false);
+
+  const oDataExtraFilter = useMemo(
+    () =>
+      buildODataFilter({
+        search,
+        auditStatusFilter,
+        paymentTypeFilter,
+        ownerFilter,
+        auditorFilter,
+        specialties,
+        doctors,
+        accounts,
+        diagnoses,
+        businessUnits,
+        examDateFrom,
+        examDateTo,
+        auditDateFrom,
+        auditDateTo,
+      }),
+    [search, auditStatusFilter, paymentTypeFilter, ownerFilter, auditorFilter, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo],
+  );
+
+  useEffect(() => {
+    if (!oDataExtraFilter) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setServerFilteredRows(null);
+      setFiltering(false);
+      return;
+    }
+    let cancelled = false;
+    setFiltering(true);
+    const handle = setTimeout(async () => {
+      try {
+        const combinedFilter = `${BASE_FILTER} and ${oDataExtraFilter}`;
+        const result = await fetchAllPages<Cpg_egy_medicationauditnotes>((skipToken) =>
+          Cpg_egy_medicationauditnotesService.getAll({ select: SELECT_FIELDS, filter: combinedFilter, orderBy: ['cpg_date desc'], maxPageSize: 5000, skipToken }),
+        );
+        if (!cancelled) setServerFilteredRows(result);
+      } catch (err) {
+        if (!cancelled) {
+          toast('Filter fetch failed', err instanceof Error ? err.message : 'Unknown error', 'alert');
+          setServerFilteredRows(null);
+        }
+      } finally {
+        if (!cancelled) setFiltering(false);
+      }
+    }, FILTER_DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(handle);
+    };
+  }, [oDataExtraFilter, refreshTick, toast]);
+
+  // The complete server-filtered set once any filter is active; the TOP_ROWS default snapshot
+  // otherwise. The existing client-side predicates below still re-apply on top of this (cheap,
+  // and keeps behavior identical whichever source is active).
+  const sourceRows = serverFilteredRows ?? rows;
+  const dataLoading = loading || filtering;
+
+  function handleRefresh() {
+    reload();
+    setRefreshTick((t) => t + 1);
+  }
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     let audited = 0;
     let pending = 0;
-    const result = rows.filter((r) => {
+    const result = sourceRows.filter((r) => {
       const matchesSearch =
         !q ||
         [r.cpg_patientname, r.cpg_mobilenumber, r.cpg_doctornamedotcare, r.cpg_specialtydotcare, r.cpg_diagnosis2, r.cpg_accounts]
@@ -113,7 +402,7 @@ export function EgyOpdList() {
       const audit = isAudited(r);
       const matchesAudit = !auditStatusFilter || (auditStatusFilter === 'yes' ? audit : !audit);
       const matchesPayment = !paymentTypeFilter || r.cpg_paymenttype === paymentTypeFilter;
-      const matchesOwner = !ownerFilter || r.ownerid === ownerFilter;
+      const matchesOwner = !ownerFilter || (r as WithOwnerLookup)._ownerid_value === ownerFilter;
       const matchesAuditor = !auditorFilter || r._cpg_auditorname_value === auditorFilter;
       const matchesSpecialty = specialties.size === 0 || specialties.has(r.cpg_specialtydotcare || '');
       const matchesDoctor = doctors.size === 0 || (!!r.cpg_doctornamedotcare && doctors.has(r.cpg_doctornamedotcare.trim()));
@@ -142,7 +431,7 @@ export function EgyOpdList() {
       return ok;
     });
     return { rows: result, audited, pending };
-  }, [rows, search, auditStatusFilter, paymentTypeFilter, ownerFilter, auditorFilter, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo]);
+  }, [sourceRows, search, auditStatusFilter, paymentTypeFilter, ownerFilter, auditorFilter, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo]);
 
   const sorted = useMemo(() => {
     const accessor = SORT_ACCESSORS[sortKey];
@@ -183,7 +472,57 @@ export function EgyOpdList() {
     }
   }
 
-  const selectedRecord = selectedId ? rows.find((r) => r.cpg_egy_medicationauditnoteid === selectedId) || null : null;
+  const selectedRecord = selectedId ? sourceRows.find((r) => r.cpg_egy_medicationauditnoteid === selectedId) || null : null;
+
+  function toggleRowSelected(id: string, checked: boolean) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  function toggleAllOnPage(checked: boolean) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      pageRows.forEach((r) => {
+        if (checked) next.add(r.cpg_egy_medicationauditnoteid);
+        else next.delete(r.cpg_egy_medicationauditnoteid);
+      });
+      return next;
+    });
+  }
+
+  async function handleAssign(user: { id: string; label: string }) {
+    const ids = Array.from(selectedIds);
+    const results = await Promise.all(
+      ids.map((id) =>
+        Cpg_egy_medicationauditnotesService.update(
+          id,
+          { 'ownerid@odata.bind': `/systemusers(${user.id})` } as unknown as Partial<Omit<Cpg_egy_medicationauditnotesBase, 'cpg_egy_medicationauditnoteid'>>,
+        ),
+      ),
+    );
+    const success = results.filter((r) => r.success).length;
+    const fail = results.length - success;
+    toast('Assigned', `Assigned ${success} record${success === 1 ? '' : 's'} to ${user.label}.${fail ? ` (${fail} failed)` : ''}`, fail ? 'alert' : 'success');
+    setAssignModalOpen(false);
+    setSelectedIds(new Set());
+    handleRefresh();
+  }
+
+  async function handleExport() {
+    setExporting(true);
+    try {
+      const count = await exportOpdToExcel(sorted);
+      toast('Exported', `Exported ${count.toLocaleString()} records.`, 'success');
+    } catch (err) {
+      toast('Export failed', err instanceof Error ? err.message : 'Unknown error', 'alert');
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <div className="oa-page">
@@ -277,7 +616,12 @@ export function EgyOpdList() {
         <div className="oa-toolbar">
           <div className="oa-toolbar-left">
             Visit List
-            <button className="oa-refresh-btn" onClick={reload} disabled={loading}>{loading ? 'Refreshing…' : '↻ Refresh Data'}</button>
+            <button className="oa-refresh-btn" onClick={handleRefresh} disabled={dataLoading}>
+              {dataLoading ? <Loader inline size="small" label="Refreshing…" /> : '↻ Refresh Data'}
+            </button>
+            <button className="oa-refresh-btn" onClick={handleExport} disabled={exporting} title="Export all currently filtered records and their Lost Opportunities to a single Excel sheet">
+              {exporting ? <Loader inline size="small" label="Exporting…" /> : '⭳ Export to Excel'}
+            </button>
           </div>
           <div className="oa-toolbar-right">
             <div className="oa-rows-pp">
@@ -293,6 +637,14 @@ export function EgyOpdList() {
           </div>
         </div>
 
+        {selectedIds.size > 0 && (
+          <div className="oa-bulk-bar">
+            <span style={{ fontWeight: 600 }}>{selectedIds.size} item{selectedIds.size === 1 ? '' : 's'} selected</span>
+            <button className="oa-obtn light" onClick={() => setAssignModalOpen(true)}>Assign to User</button>
+            <button className="oa-obtn ghost" onClick={() => setSelectedIds(new Set())}>Clear</button>
+          </div>
+        )}
+
         {error && <div className="alert-banner ab-warn"><span>⚠️</span><span>{error}</span></div>}
 
         {!error && (
@@ -300,10 +652,18 @@ export function EgyOpdList() {
             <table className="oa-table">
               <thead>
                 <tr>
+                  <th className="oa-chk-cell">
+                    <input
+                      type="checkbox"
+                      className="oa-chk-inp"
+                      checked={pageRows.length > 0 && pageRows.every((r) => selectedIds.has(r.cpg_egy_medicationauditnoteid))}
+                      onChange={(e) => toggleAllOnPage(e.target.checked)}
+                    />
+                  </th>
                   <th className="sortable" onClick={() => toggleSort('cpg_patientname')}>Patient ↕</th>
                   <th className="sortable" onClick={() => toggleSort('cpg_filenumberpatientid')}>File No. ↕</th>
-                  <th>Doctor</th>
-                  <th>Specialty</th>
+                  <th className="sortable" onClick={() => toggleSort('cpg_doctornamedotcare')}>Doctor ↕</th>
+                  <th className="sortable" onClick={() => toggleSort('cpg_specialtydotcare')}>Specialty ↕</th>
                   <th className="sortable" onClick={() => toggleSort('cpg_date')}>Examination Date ↕</th>
                   <th>Account</th>
                   <th>Sub-Account</th>
@@ -314,17 +674,26 @@ export function EgyOpdList() {
                 </tr>
               </thead>
               <tbody>
-                {loading && (
-                  <tr><td colSpan={11} style={{ textAlign: 'center', padding: 40, color: 'var(--dim)' }}>Loading records…</td></tr>
+                {dataLoading && (
+                  <tr><td colSpan={12}><Loader label="Loading records…" /></td></tr>
                 )}
-                {!loading && pageRows.length === 0 && (
-                  <tr><td colSpan={11} style={{ textAlign: 'center', padding: 40, color: 'var(--dim)' }}>No records found.</td></tr>
+                {!dataLoading && pageRows.length === 0 && (
+                  <tr><td colSpan={12} style={{ textAlign: 'center', padding: 40, color: 'var(--dim)' }}>No records found.</td></tr>
                 )}
-                {!loading &&
+                {!dataLoading &&
                   pageRows.map((r) => {
                     const audited = isAudited(r);
+                    const isSelected = selectedIds.has(r.cpg_egy_medicationauditnoteid);
                     return (
-                      <tr key={r.cpg_egy_medicationauditnoteid}>
+                      <tr key={r.cpg_egy_medicationauditnoteid} className={isSelected ? 'selected' : undefined}>
+                        <td className="oa-chk-cell">
+                          <input
+                            type="checkbox"
+                            className="oa-chk-inp"
+                            checked={isSelected}
+                            onChange={(e) => toggleRowSelected(r.cpg_egy_medicationauditnoteid, e.target.checked)}
+                          />
+                        </td>
                         <td style={{ fontWeight: 600 }}>{r.cpg_patientname || '–'}</td>
                         <td style={{ fontFamily: 'var(--mono)', color: 'var(--gold-dark)' }}>{r.cpg_filenumberpatientid || '–'}</td>
                         <td>{r.cpg_doctornamedotcare || '–'}</td>
@@ -363,13 +732,17 @@ export function EgyOpdList() {
           onClose={() => setSelectedId(null)}
           onSaved={() => {
             setSelectedId(null);
-            reload();
+            handleRefresh();
           }}
           onDeactivated={() => {
             setSelectedId(null);
-            reload();
+            handleRefresh();
           }}
         />
+      )}
+
+      {assignModalOpen && (
+        <AssignUserModal count={selectedIds.size} onClose={() => setAssignModalOpen(false)} onConfirm={handleAssign} />
       )}
     </div>
   );

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Loader } from '../common/Loader';
 
 export interface DataTableColumn<T> {
   key: string;
@@ -18,16 +19,7 @@ interface DataTableProps<T> {
 
 export function DataTable<T>({ columns, rows, keyField, loading, error, emptyMessage }: DataTableProps<T>) {
   if (loading) {
-    return (
-      <div className="empty-state">
-        <div className="empty-icon">
-          <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-          </svg>
-        </div>
-        <div className="empty-title">Loading records…</div>
-      </div>
-    );
+    return <Loader label="Loading records…" />;
   }
 
   if (error) {

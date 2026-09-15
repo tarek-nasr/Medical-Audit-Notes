@@ -1,3 +1,5 @@
+import { Loader } from '../common/Loader';
+
 interface ListPageHeaderProps {
   breadcrumb: string;
   title: string;
@@ -38,7 +40,7 @@ export function ListPageHeader({
             onChange={(e) => onSearchChange(e.target.value)}
           />
           <button className="btn btn-outline" onClick={onRefresh} disabled={refreshing}>
-            {refreshing ? 'Refreshing…' : 'Refresh'}
+            {refreshing ? <Loader inline size="small" label="Refreshing…" /> : 'Refresh'}
           </button>
         </div>
       </div>

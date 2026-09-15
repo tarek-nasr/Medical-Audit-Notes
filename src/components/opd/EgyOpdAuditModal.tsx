@@ -18,6 +18,7 @@ import type { Cpg_egy_lostopportunities } from '../../generated/models/Cpg_egy_l
 import { SearchableSelect, type SelectOption } from '../common/SearchableSelect';
 import { useRefLists, searchDoctors } from '../../hooks/useRefLists';
 import { useToast } from '../Toast';
+import { Loader } from '../common/Loader';
 import { enumToOptions, YES_NO_OPTIONS } from './enumOptions';
 import { formatDate } from '../../utils/format';
 
@@ -738,7 +739,7 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
           {tab === 'lo' && (
             <div className="oa-tp active">
               {loLoading ? (
-                <div className="oa-empty-grid">Loading lost opportunities…</div>
+                <div className="oa-empty-grid"><Loader label="Loading lost opportunities…" /></div>
               ) : loRows.length === 0 ? (
                 <div className="oa-empty-grid">No lost opportunities linked to this record.</div>
               ) : (
@@ -816,11 +817,11 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
           <span className="oa-sm"></span>
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="oa-obtn danger" onClick={handleDeactivate} disabled={deactivating}>
-              {deactivating ? 'Deactivating…' : 'Deactivate'}
+              {deactivating ? <Loader inline size="small" label="Deactivating…" /> : 'Deactivate'}
             </button>
             <button className="oa-cnb" onClick={onClose}>Cancel</button>
             <button className="oa-svb" onClick={handleSave} disabled={saving}>
-              {saving ? 'Saving…' : 'Save Audit'}
+              {saving ? <Loader inline size="small" label="Saving…" /> : 'Save Audit'}
             </button>
           </div>
         </div>
