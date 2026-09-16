@@ -6,6 +6,9 @@ import { ToastProvider } from './components/Toast';
 import { EgyOpdList } from './components/opd/EgyOpdList';
 import { EgyLostOpportunitiesList } from './components/opd/EgyLostOpportunitiesList';
 import { EgyOverusesList } from './components/opd/EgyOverusesList';
+import { KsaOpdList } from './components/opd/KsaOpdList';
+import { KsaLostOpportunitiesList } from './components/opd/KsaLostOpportunitiesList';
+import { KsaOverusesList } from './components/opd/KsaOverusesList';
 
 function WorkspacePlaceholder({ groupLabel, itemLabel }: { groupLabel: string; itemLabel: string }) {
   return (
@@ -35,6 +38,9 @@ function App() {
     if (activeGroup === 'opd' && activeItem === 'egy-opd') return <EgyOpdList />;
     if (activeGroup === 'opd' && activeItem === 'egy-lost') return <EgyLostOpportunitiesList />;
     if (activeGroup === 'opd' && activeItem === 'egy-overuse') return <EgyOverusesList />;
+    if (activeGroup === 'opd' && activeItem === 'ksa-opd') return <KsaOpdList />;
+    if (activeGroup === 'opd' && activeItem === 'ksa-lost') return <KsaLostOpportunitiesList />;
+    if (activeGroup === 'opd' && activeItem === 'ksa-overuse') return <KsaOverusesList />;
     return <WorkspacePlaceholder groupLabel={group?.label ?? ''} itemLabel={item?.label ?? ''} />;
   }
 

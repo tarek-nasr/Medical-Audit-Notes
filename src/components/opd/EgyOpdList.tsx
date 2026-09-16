@@ -118,6 +118,14 @@ function odEsc(v: string): string {
   return v.replace(/'/g, "''");
 }
 
+// Free-text choice fields (Payment Type, Specialty, Doctor, Account) sometimes hold the same
+// value typed with different casing (e.g. "Cash" vs "cash") — collapses them into one option,
+// keyed by lowercase so both the option list and its filter matching treat them as identical.
+function dedupeCaseInsensitive(map: Map<string, string>, raw: string) {
+  const key = raw.trim().toLowerCase();
+  if (key && !map.has(key)) map.set(key, raw.trim());
+}
+
 // Mirrors dateInRange's semantics for the server-side OData filter: only From set → exact date
 // only; only To set → exact date only; both set → inclusive range. Uses "ge dayT00:00:00Z and
 // le dayT23:59:59Z" per day, matching the legacy web resource's proven-correct convention.
@@ -160,12 +168,16 @@ function buildODataFilter(f: FilterState): string {
   }
   if (f.auditStatusFilter === 'yes') parts.push("(cpg_auditdate ne null or contains(cpg_filereviewed,'Yes'))");
   else if (f.auditStatusFilter === 'no') parts.push("(cpg_auditdate eq null and not contains(cpg_filereviewed,'Yes'))");
-  if (f.paymentTypeFilter) parts.push(`cpg_paymenttype eq '${odEsc(f.paymentTypeFilter)}'`);
+  // Payment Type/Specialty/Doctor/Account values are free text and often the same choice
+  // entered with different casing (e.g. "Cash" and "cash") — options are deduplicated
+  // case-insensitively (see the dedupeCaseInsensitive() option-building below), so the filter
+  // values here are already lowercased and must be matched via tolower() rather than eq.
+  if (f.paymentTypeFilter) parts.push(`tolower(cpg_paymenttype) eq '${odEsc(f.paymentTypeFilter)}'`);
   if (f.owners.size) parts.push(`(${Array.from(f.owners).map((x) => `_ownerid_value eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.auditors.size) parts.push(`(${Array.from(f.auditors).map((x) => `_cpg_auditorname_value eq '${odEsc(x)}'`).join(' or ')})`);
-  if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `cpg_specialtydotcare eq '${odEsc(x)}'`).join(' or ')})`);
-  if (f.doctors.size) parts.push(`(${Array.from(f.doctors).map((x) => `cpg_doctornamedotcare eq '${odEsc(x)}'`).join(' or ')})`);
-  if (f.accounts.size) parts.push(`(${Array.from(f.accounts).map((x) => `cpg_accounts eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `tolower(cpg_specialtydotcare) eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.doctors.size) parts.push(`(${Array.from(f.doctors).map((x) => `tolower(cpg_doctornamedotcare) eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.accounts.size) parts.push(`(${Array.from(f.accounts).map((x) => `tolower(cpg_accounts) eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.diagnoses.size) parts.push(`(${Array.from(f.diagnoses).map((x) => `contains(cpg_diagnosis2,'${odEsc(x)}')`).join(' or ')})`);
   if (f.businessUnits.size) parts.push(`(${Array.from(f.businessUnits).map((x) => `_cpg_businessunit_value eq '${odEsc(x)}'`).join(' or ')})`);
   const examRange = buildDateRangeFilter('cpg_date', f.examDateFrom, f.examDateTo);
@@ -237,7 +249,7 @@ export function EgyOpdList() {
   // snapshot — otherwise older records outside that snapshot would silently vanish from the
   // dropdowns as soon as the table grows past TOP_ROWS.
   const [options, setOptions] = useState({
-    paymentTypes: [] as string[],
+    paymentTypes: [] as { value: string; label: string }[],
     owners: [] as { value: string; label: string }[],
     auditors: [] as { value: string; label: string }[],
     specialties: [] as { value: string; label: string }[],
@@ -271,20 +283,20 @@ export function EgyOpdList() {
         const userNameById = new Map(usersResult.filter((u) => u.fullname).map((u) => [u.systemuserid, u.fullname!]));
         const businessUnitNameById = new Map(businessUnitsResult.map((b) => [b.businessunitid, b.name]));
 
-        const paymentTypes = new Set<string>();
+        const paymentTypeMap = new Map<string, string>();
         const ownerMap = new Map<string, string>();
         const auditorMap = new Map<string, string>();
-        const specialtySet = new Set<string>();
-        const doctorSet = new Set<string>();
-        const accountSet = new Set<string>();
+        const specialtyMap = new Map<string, string>();
+        const doctorMap = new Map<string, string>();
+        const accountMap = new Map<string, string>();
         const diagnosisMap = new Map<string, string>();
         const businessUnitMap = new Map<string, string>();
 
         optionRows.forEach((r) => {
-          if (r.cpg_paymenttype) paymentTypes.add(r.cpg_paymenttype);
-          if (r.cpg_specialtydotcare) specialtySet.add(r.cpg_specialtydotcare);
-          if (r.cpg_accounts) accountSet.add(r.cpg_accounts);
-          if (r.cpg_doctornamedotcare) doctorSet.add(r.cpg_doctornamedotcare.trim());
+          if (r.cpg_paymenttype) dedupeCaseInsensitive(paymentTypeMap, r.cpg_paymenttype);
+          if (r.cpg_specialtydotcare) dedupeCaseInsensitive(specialtyMap, r.cpg_specialtydotcare);
+          if (r.cpg_accounts) dedupeCaseInsensitive(accountMap, r.cpg_accounts);
+          if (r.cpg_doctornamedotcare) dedupeCaseInsensitive(doctorMap, r.cpg_doctornamedotcare);
           const ownerId = (r as WithOwnerLookup)._ownerid_value;
           if (ownerId) ownerMap.set(ownerId, userNameById.get(ownerId) || ownerId);
           if (r._cpg_auditorname_value) auditorMap.set(r._cpg_auditorname_value, userNameById.get(r._cpg_auditorname_value) || r._cpg_auditorname_value);
@@ -302,12 +314,12 @@ export function EgyOpdList() {
         });
 
         setOptions({
-          paymentTypes: Array.from(paymentTypes).sort(),
+          paymentTypes: Array.from(paymentTypeMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
           owners: Array.from(ownerMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
           auditors: Array.from(auditorMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
-          specialties: Array.from(specialtySet).sort().map((v) => ({ value: v, label: v })),
-          doctors: Array.from(doctorSet).sort().map((v) => ({ value: v, label: v })),
-          accounts: Array.from(accountSet).sort().map((v) => ({ value: v, label: v })),
+          specialties: Array.from(specialtyMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
+          doctors: Array.from(doctorMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
+          accounts: Array.from(accountMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
           diagnoses: Array.from(diagnosisMap.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([value, label]) => ({ value, label })),
           businessUnits: Array.from(businessUnitMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
         });
@@ -401,12 +413,12 @@ export function EgyOpdList() {
           .some((v) => v!.toLowerCase().includes(q));
       const audit = isAudited(r);
       const matchesAudit = !auditStatusFilter || (auditStatusFilter === 'yes' ? audit : !audit);
-      const matchesPayment = !paymentTypeFilter || r.cpg_paymenttype === paymentTypeFilter;
+      const matchesPayment = !paymentTypeFilter || (r.cpg_paymenttype || '').toLowerCase() === paymentTypeFilter;
       const matchesOwner = owners.size === 0 || owners.has((r as WithOwnerLookup)._ownerid_value || '');
       const matchesAuditor = auditors.size === 0 || auditors.has(r._cpg_auditorname_value || '');
-      const matchesSpecialty = specialties.size === 0 || specialties.has(r.cpg_specialtydotcare || '');
-      const matchesDoctor = doctors.size === 0 || (!!r.cpg_doctornamedotcare && doctors.has(r.cpg_doctornamedotcare.trim()));
-      const matchesAccount = accounts.size === 0 || accounts.has(r.cpg_accounts || '');
+      const matchesSpecialty = specialties.size === 0 || specialties.has((r.cpg_specialtydotcare || '').toLowerCase());
+      const matchesDoctor = doctors.size === 0 || (!!r.cpg_doctornamedotcare && doctors.has(r.cpg_doctornamedotcare.trim().toLowerCase()));
+      const matchesAccount = accounts.size === 0 || accounts.has((r.cpg_accounts || '').toLowerCase());
       const matchesDiagnosis = diagnoses.size === 0 || Array.from(diagnoses).some((code) => r.cpg_diagnosis2?.includes(code));
       const matchesBusinessUnit = businessUnits.size === 0 || businessUnits.has(r._cpg_businessunit_value || '');
       const matchesExamDate = !(examDateFrom || examDateTo) || (!!r.cpg_date && dateInRange(r.cpg_date.substring(0, 10), examDateFrom, examDateTo));
@@ -549,7 +561,7 @@ export function EgyOpdList() {
             <label className="oa-f-lbl">Payment Type</label>
             <select className="oa-sel" value={paymentTypeFilter} onChange={(e) => { setPaymentTypeFilter(e.target.value); setPage(1); }}>
               <option value="">All</option>
-              {options.paymentTypes.map((p) => <option key={p} value={p}>{p}</option>)}
+              {options.paymentTypes.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
             </select>
           </div>
           <div className="oa-f-col">

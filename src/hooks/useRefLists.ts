@@ -5,6 +5,8 @@ import { Cpg_coesService } from '../generated/services/Cpg_coesService';
 import { Crd04_specialtiesesService } from '../generated/services/Crd04_specialtiesesService';
 import { Cpg_egy_clvsService } from '../generated/services/Cpg_egy_clvsService';
 import { Cpg_egy_cmpsService } from '../generated/services/Cpg_egy_cmpsService';
+import { Cpg_ksaclvsService } from '../generated/services/Cpg_ksaclvsService';
+import { Cpg_cmpksasService } from '../generated/services/Cpg_cmpksasService';
 import { SystemusersService } from '../generated/services/SystemusersService';
 import { BusinessunitsService } from '../generated/services/BusinessunitsService';
 import { fetchAllPages } from '../utils/dataverse';
@@ -17,6 +19,8 @@ export interface RefLists {
   specialties: SelectOption[];
   clvs: (SelectOption & { price?: number })[];
   cmps: SelectOption[];
+  ksaClvs: (SelectOption & { price?: number })[];
+  ksaCmps: SelectOption[];
   loading: boolean;
 }
 
@@ -28,13 +32,15 @@ export function useRefLists(): RefLists {
     specialties: [],
     clvs: [],
     cmps: [],
+    ksaClvs: [],
+    ksaCmps: [],
     loading: true,
   });
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [rf, sp, coe, spec, clv, cmp] = await Promise.all([
+      const [rf, sp, coe, spec, clv, cmp, ksaClv, ksaCmp] = await Promise.all([
         Cpg_riskfactorsService.getAll({ select: ['cpg_riskfactorid', 'cpg_name'], orderBy: ['cpg_name asc'] }),
         Cpg_screeningprogramsService.getAll({ select: ['cpg_screeningprogramid', 'cpg_name'], orderBy: ['cpg_name asc'] }),
         Cpg_coesService.getAll({ select: ['cpg_coeid', 'cpg_name'], orderBy: ['cpg_name asc'], filter: 'statecode eq 0' }),
@@ -47,6 +53,9 @@ export function useRefLists(): RefLists {
         }),
         Cpg_egy_clvsService.getAll({ select: ['cpg_egy_clvid', 'cpg_name', 'cpg_price'], orderBy: ['cpg_name asc'], top: 500 }),
         Cpg_egy_cmpsService.getAll({ select: ['cpg_egy_cmpid', 'cpg_name'], orderBy: ['cpg_name asc'], top: 500 }),
+        // KSA's CLV/CMP are separate entities from EGY's, with different id/display-name fields.
+        Cpg_ksaclvsService.getAll({ select: ['cpg_ksaclvid', 'cpg_servicename', 'cpg_price'], orderBy: ['cpg_servicename asc'], top: 500 }),
+        Cpg_cmpksasService.getAll({ select: ['cpg_cmpksaid', 'cpg_name'], orderBy: ['cpg_name asc'], top: 500 }),
       ]);
       if (cancelled) return;
       setState({
@@ -56,6 +65,8 @@ export function useRefLists(): RefLists {
         specialties: spec.success ? spec.data.map((r) => ({ id: r.crd04_specialtiesid, label: r.crd04_title, sublabel: r.cpg_code })) : [],
         clvs: clv.success ? clv.data.map((r) => ({ id: r.cpg_egy_clvid, label: r.cpg_name, price: r.cpg_price })) : [],
         cmps: cmp.success ? cmp.data.map((r) => ({ id: r.cpg_egy_cmpid, label: r.cpg_name })) : [],
+        ksaClvs: ksaClv.success ? ksaClv.data.map((r) => ({ id: r.cpg_ksaclvid, label: r.cpg_servicename, price: r.cpg_price })) : [],
+        ksaCmps: ksaCmp.success ? ksaCmp.data.map((r) => ({ id: r.cpg_cmpksaid, label: r.cpg_name })) : [],
         loading: false,
       });
     })();
