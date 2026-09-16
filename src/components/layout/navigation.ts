@@ -5,11 +5,21 @@ export interface NavSubItem {
   label: string;
 }
 
+export interface NavDivider {
+  type: 'divider';
+}
+
+export type NavEntry = NavSubItem | NavDivider;
+
+export function isNavSubItem(entry: NavEntry): entry is NavSubItem {
+  return 'id' in entry;
+}
+
 export interface NavGroup {
   id: string;
   label: string;
   icon: NavIcon;
-  items: NavSubItem[];
+  items: NavEntry[];
 }
 
 export const NAV_GROUPS: NavGroup[] = [
@@ -20,8 +30,11 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'egy-opd', label: 'EGY OPD' },
       { id: 'egy-lost', label: 'EGY Lost Opportunities' },
+      { id: 'egy-overuse', label: 'EGY Overuses' },
+      { type: 'divider' },
       { id: 'ksa-opd', label: 'KSA OPD' },
       { id: 'ksa-lost', label: 'KSA Lost Opportunities' },
+      { id: 'ksa-overuse', label: 'KSA Overuses' },
     ],
   },
   {
@@ -31,8 +44,11 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'egy-er', label: 'EGY ER' },
       { id: 'egy-er-lost', label: 'EGY Lost Opportunities' },
+      { id: 'egy-er-overuse', label: 'EGY Overuses' },
+      { type: 'divider' },
       { id: 'ksa-er', label: 'KSA ER' },
       { id: 'ksa-er-lost', label: 'KSA Lost Opportunities' },
+      { id: 'ksa-er-overuse', label: 'KSA Overuses' },
     ],
   },
   {
@@ -41,7 +57,10 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: 'file',
     items: [
       { id: 'egy-ipd', label: 'EGY IPD' },
+      { id: 'egy-ipd-overuse', label: 'EGY Overuses' },
+      { type: 'divider' },
       { id: 'ksa-ipd', label: 'KSA IPD' },
+      { id: 'ksa-ipd-overuse', label: 'KSA Overuses' },
     ],
   },
   {

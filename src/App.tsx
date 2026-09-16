@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navbar } from './components/layout/Navbar';
 import { Sidebar } from './components/layout/Sidebar';
-import { NAV_GROUPS } from './components/layout/navigation';
+import { NAV_GROUPS, isNavSubItem, type NavSubItem } from './components/layout/navigation';
 import { ToastProvider } from './components/Toast';
 import { EgyOpdList } from './components/opd/EgyOpdList';
 import { EgyLostOpportunitiesList } from './components/opd/EgyLostOpportunitiesList';
@@ -27,7 +27,7 @@ function App() {
   const [activeItem, setActiveItem] = useState('egy-opd');
 
   const group = NAV_GROUPS.find((g) => g.id === activeGroup);
-  const item = group?.items.find((i) => i.id === activeItem);
+  const item = group?.items.find((i): i is NavSubItem => isNavSubItem(i) && i.id === activeItem);
 
   function renderWorkspace() {
     if (activeGroup === 'opd' && activeItem === 'egy-opd') return <EgyOpdList />;

@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { NAV_GROUPS, type NavIcon } from './navigation';
+import { NAV_GROUPS, isNavSubItem, type NavIcon } from './navigation';
 
 const ICON_PATHS: Record<NavIcon, ReactElement> = {
   clipboard: (
@@ -65,16 +65,17 @@ export function Sidebar({ activeGroup, activeItem, onSelect }: SidebarProps) {
               </div>
               {isExpanded && (
                 <div className="nav-subitem-list">
-                  {group.items.map((item) => {
-                    const isActive = activeGroup === group.id && activeItem === item.id;
+                  {group.items.map((entry, i) => {
+                    if (!isNavSubItem(entry)) return <div className="nav-subitem-divider" key={`divider-${i}`} />;
+                    const isActive = activeGroup === group.id && activeItem === entry.id;
                     return (
                       <div
-                        key={item.id}
+                        key={entry.id}
                         className={`nav-subitem${isActive ? ' active' : ''}`}
-                        onClick={() => onSelect(group.id, item.id)}
+                        onClick={() => onSelect(group.id, entry.id)}
                       >
                         <span className="nav-subitem-dot" />
-                        <span>{item.label}</span>
+                        <span>{entry.label}</span>
                       </div>
                     );
                   })}

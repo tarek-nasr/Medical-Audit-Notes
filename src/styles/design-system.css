@@ -498,6 +498,7 @@ svg.icon-lg { width: 16px; height: 16px; }
 .nav-subitem.active { background: var(--green-soft); color: var(--brand-green-700); font-weight: 700; }
 .nav-subitem-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--dim); flex-shrink: 0; }
 .nav-subitem.active .nav-subitem-dot { background: var(--brand-green); }
+.nav-subitem-divider { height: 1px; margin: 6px 12px 6px 34px; background: var(--border); }
 
 /* ==========================================================================
    4.18 Data Table
