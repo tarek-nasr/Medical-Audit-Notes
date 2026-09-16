@@ -8,8 +8,16 @@ import { useEntityList } from '../../hooks/useEntityList';
 import { useRefLists } from '../../hooks/useRefLists';
 import { DataTable, type DataTableColumn } from '../tables/DataTable';
 import { ListPageHeader } from '../tables/ListPageHeader';
+import { enumToOptions } from './enumOptions';
 import { formatText, formatNumber, formatDate } from '../../utils/format';
 import { fetchAllPages } from '../../utils/dataverse';
+
+function dateInRange(d: string, from: string, to: string): boolean {
+  if (!from && !to) return true;
+  if (from && to) return d >= from && d <= to;
+  const only = from || to;
+  return d === only;
+}
 
 function StatusBadge({ status }: { status?: string }) {
   const cls = status === 'Approved' ? 'b-approved' : status === 'Rejected' ? 'b-changes' : 'b-submitted';
@@ -75,6 +83,7 @@ const LO_SELECT_FIELDS = [
   '_cpg_clv_value',
   '_cpg_cmp_value',
   '_cpg_patient_value',
+  'createdon',
 ];
 
 // Default view: only opportunities linked to a patient, on active records, newest first.
@@ -85,8 +94,12 @@ export function EgyLostOpportunitiesList() {
     Cpg_egy_lostopportunitiesService.getAll({ select: LO_SELECT_FIELDS, filter: LO_BASE_FILTER, orderBy: ['createdon desc'], maxPageSize: 5000, skipToken }),
   );
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [createdFrom, setCreatedFrom] = useState('');
+  const [createdTo, setCreatedTo] = useState('');
   const [patientMap, setPatientMap] = useState<Map<string, PatientInfo>>(new Map());
   const [businessUnitMap, setBusinessUnitMap] = useState<Map<string, string>>(new Map());
+  const today = new Date().toISOString().split('T')[0];
   const refLists = useRefLists();
 
   const clvMap = useMemo(() => new Map(refLists.clvs.map((c) => [c.id, c.label])), [refLists.clvs]);
@@ -153,35 +166,60 @@ export function EgyLostOpportunitiesList() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return rows;
     return rows.filter((r) => {
-      const patient = patientMap.get(r._cpg_patient_value || '');
-      return [
-        patient?.cpg_patientname,
-        clvMap.get(r._cpg_clv_value || ''),
-        cmpMap.get(r._cpg_cmp_value || ''),
-        r.cpg_medicalauditcomment,
-        r.cpg_physicianscomment,
-        patient?.cpg_filenumberpatientid,
-        patient?.cpg_diagnosis2,
-        patient?.cpg_doctornamedotcare,
-      ]
-        .filter(Boolean)
-        .some((v) => v!.toLowerCase().includes(q));
+      const matchesSearch =
+        !q ||
+        [
+          patientMap.get(r._cpg_patient_value || '')?.cpg_patientname,
+          clvMap.get(r._cpg_clv_value || ''),
+          cmpMap.get(r._cpg_cmp_value || ''),
+          r.cpg_medicalauditcomment,
+          r.cpg_physicianscomment,
+          patientMap.get(r._cpg_patient_value || '')?.cpg_filenumberpatientid,
+          patientMap.get(r._cpg_patient_value || '')?.cpg_diagnosis2,
+          patientMap.get(r._cpg_patient_value || '')?.cpg_doctornamedotcare,
+        ]
+          .filter(Boolean)
+          .some((v) => v!.toLowerCase().includes(q));
+      const matchesStatus = !statusFilter || String(r.cpg_status) === statusFilter;
+      const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(r.createdon.substring(0, 10), createdFrom, createdTo));
+      return matchesSearch && matchesStatus && matchesCreated;
     });
-  }, [rows, search, patientMap, clvMap, cmpMap]);
+  }, [rows, search, statusFilter, createdFrom, createdTo, patientMap, clvMap, cmpMap]);
 
   return (
     <div>
       <ListPageHeader
         breadcrumb="Medical OPD / EGY"
         title="EGY Lost Opportunities"
-        subtitle="Lost CLV/CMP opportunities linked to patients, awaiting or under review."
+        subtitle="Lost CLV/CMP opportunities linked to patients"
         count={filtered.length}
         search={search}
         onSearchChange={setSearch}
         onRefresh={reload}
         refreshing={loading}
+        filters={
+          <>
+            <select className="header-filter-sel" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <option value="">All Statuses</option>
+              {enumToOptions(Cpg_egy_lostopportunitiescpg_status).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+            <input type="date" className="header-filter-date" title="Created from" max={today} value={createdFrom} onChange={(e) => setCreatedFrom(e.target.value)} />
+            <input type="date" className="header-filter-date" title="Created to" min={createdFrom || undefined} max={today} disabled={!createdFrom} value={createdTo} onChange={(e) => setCreatedTo(e.target.value)} />
+            {(statusFilter || createdFrom || createdTo) && (
+              <button
+                className="header-filter-reset"
+                onClick={() => {
+                  setStatusFilter('');
+                  setCreatedFrom('');
+                  setCreatedTo('');
+                }}
+              >
+                ✕ Reset
+              </button>
+            )}
+          </>
+        }
       />
       <div className="page-body">
         <DataTable

@@ -32,14 +32,15 @@ function GroupIcon({ name }: { name: NavIcon }) {
 interface SidebarProps {
   activeGroup: string;
   activeItem: string;
+  open: boolean;
   onSelect: (groupId: string, itemId: string) => void;
 }
 
-export function Sidebar({ activeGroup, activeItem, onSelect }: SidebarProps) {
+export function Sidebar({ activeGroup, activeItem, open, onSelect }: SidebarProps) {
   const [expanded, setExpanded] = useState(activeGroup);
 
   return (
-    <div className="sidebar">
+    <div className={`sidebar${open ? '' : ' collapsed'}`}>
       <div className="sidebar-nav">
         {NAV_GROUPS.map((group) => {
           const isExpanded = expanded === group.id;

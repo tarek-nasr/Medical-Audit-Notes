@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Loader } from '../common/Loader';
 
 interface ListPageHeaderProps {
@@ -9,6 +10,8 @@ interface ListPageHeaderProps {
   onSearchChange: (value: string) => void;
   onRefresh: () => void;
   refreshing: boolean;
+  /** Extra filter controls rendered inline with the search box, before it. */
+  filters?: ReactNode;
 }
 
 export function ListPageHeader({
@@ -20,6 +23,7 @@ export function ListPageHeader({
   onSearchChange,
   onRefresh,
   refreshing,
+  filters,
 }: ListPageHeaderProps) {
   return (
     <div className="page-header">
@@ -32,6 +36,7 @@ export function ListPageHeader({
           <div className="page-subtitle">{subtitle}</div>
         </div>
         <div className="header-actions">
+          {filters}
           <input
             className="field-input list-search-input"
             type="text"

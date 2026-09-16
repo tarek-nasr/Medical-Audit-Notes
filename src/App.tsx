@@ -5,6 +5,7 @@ import { NAV_GROUPS, isNavSubItem, type NavSubItem } from './components/layout/n
 import { ToastProvider } from './components/Toast';
 import { EgyOpdList } from './components/opd/EgyOpdList';
 import { EgyLostOpportunitiesList } from './components/opd/EgyLostOpportunitiesList';
+import { EgyOverusesList } from './components/opd/EgyOverusesList';
 
 function WorkspacePlaceholder({ groupLabel, itemLabel }: { groupLabel: string; itemLabel: string }) {
   return (
@@ -25,6 +26,7 @@ function WorkspacePlaceholder({ groupLabel, itemLabel }: { groupLabel: string; i
 function App() {
   const [activeGroup, setActiveGroup] = useState('opd');
   const [activeItem, setActiveItem] = useState('egy-opd');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const group = NAV_GROUPS.find((g) => g.id === activeGroup);
   const item = group?.items.find((i): i is NavSubItem => isNavSubItem(i) && i.id === activeItem);
@@ -32,22 +34,24 @@ function App() {
   function renderWorkspace() {
     if (activeGroup === 'opd' && activeItem === 'egy-opd') return <EgyOpdList />;
     if (activeGroup === 'opd' && activeItem === 'egy-lost') return <EgyLostOpportunitiesList />;
+    if (activeGroup === 'opd' && activeItem === 'egy-overuse') return <EgyOverusesList />;
     return <WorkspacePlaceholder groupLabel={group?.label ?? ''} itemLabel={item?.label ?? ''} />;
   }
 
   return (
     <ToastProvider>
       <div className="app-shell">
-        <Navbar />
+        <Navbar sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((o) => !o)} />
         <Sidebar
           activeGroup={activeGroup}
           activeItem={activeItem}
+          open={sidebarOpen}
           onSelect={(groupId, itemId) => {
             setActiveGroup(groupId);
             setActiveItem(itemId);
           }}
         />
-        <div className="main-content">{renderWorkspace()}</div>
+        <div className={`main-content${sidebarOpen ? '' : ' full'}`}>{renderWorkspace()}</div>
       </div>
     </ToastProvider>
   );

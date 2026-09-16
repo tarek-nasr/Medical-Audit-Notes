@@ -165,17 +165,22 @@ input, select, textarea { font-family: var(--body); }
   z-index: 150;
   display: flex;
   flex-direction: column;
+  transition: transform .22s cubic-bezier(0.22,1,0.36,1);
 }
+.sidebar.collapsed { transform: translateX(-100%); }
 .sidebar-nav {
   flex: 1;
   overflow-y: auto;
   padding: 14px 10px;
 }
+.sidebar-toggle { flex-shrink: 0; }
 
 .main-content {
   margin-left: 268px;
   min-height: calc(100vh - 64px);
+  transition: margin-left .22s cubic-bezier(0.22,1,0.36,1);
 }
+.main-content.full { margin-left: 0; }
 
 .page-header {
   background: linear-gradient(180deg, #fff 0%, var(--brand-gold-100) 100%);
@@ -183,10 +188,14 @@ input, select, textarea { font-family: var(--body); }
   padding: 16px 22px 0;
 }
 .page-header .breadcrumb { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-.page-header .header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 14px; }
+.page-header .header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 14px; flex-wrap: wrap; }
 .page-header .page-title { font: 700 22px var(--sans); letter-spacing: -0.4px; color: var(--text-primary); }
 .page-header .page-subtitle { font: 400 13px var(--body); color: var(--text-body); margin-top: 3px; }
-.page-header .header-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.page-header .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.header-filter-sel { height: 36px; padding: 0 10px; border: 1px solid var(--neutral-400); border-radius: var(--r-md); font: 400 12px var(--sans); color: var(--text-primary); background: #fff; outline: none; cursor: pointer; }
+.header-filter-date { height: 36px; padding: 0 10px; border: 1px solid var(--neutral-400); border-radius: var(--r-md); font: 400 12px var(--sans); color: var(--text-primary); background: #fff; outline: none; width: 138px; }
+.header-filter-reset { height: 36px; padding: 0 12px; border-radius: var(--r-md); font: 700 11px var(--sans); cursor: pointer; background: var(--s3, var(--neutral-200)); color: var(--text-body); border: 1px solid var(--neutral-400); }
+.header-filter-reset:hover { background: var(--border); color: var(--text-primary); }
 
 .page-tabs { display: flex; gap: 4px; }
 .page-tab {
