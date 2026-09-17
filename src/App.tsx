@@ -15,6 +15,9 @@ import { EgyErOverusesList } from './components/er/EgyErOverusesList';
 import { KsaErList } from './components/er/KsaErList';
 import { KsaErLostOpportunitiesList } from './components/er/KsaErLostOpportunitiesList';
 import { KsaErOverusesList } from './components/er/KsaErOverusesList';
+import { IpdList } from './components/ipd/IpdList';
+import { IpdClinicalFindingsList } from './components/ipd/IpdClinicalFindingsList';
+import { IpdOverusesList } from './components/ipd/IpdOverusesList';
 
 function WorkspacePlaceholder({ groupLabel, itemLabel }: { groupLabel: string; itemLabel: string }) {
   return (
@@ -53,6 +56,9 @@ function App() {
     if (activeGroup === 'er' && activeItem === 'ksa-er') return <KsaErList />;
     if (activeGroup === 'er' && activeItem === 'ksa-er-lost') return <KsaErLostOpportunitiesList />;
     if (activeGroup === 'er' && activeItem === 'ksa-er-overuse') return <KsaErOverusesList />;
+    if (activeGroup === 'ipd' && activeItem === 'ipd-audit') return <IpdList />;
+    if (activeGroup === 'ipd' && activeItem === 'ipd-clinical-finding') return <IpdClinicalFindingsList />;
+    if (activeGroup === 'ipd' && activeItem === 'ipd-overuse') return <IpdOverusesList />;
     return <WorkspacePlaceholder groupLabel={group?.label ?? ''} itemLabel={item?.label ?? ''} />;
   }
 

@@ -56,11 +56,9 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Medical IPD',
     icon: 'file',
     items: [
-      { id: 'egy-ipd', label: 'EGY IPD' },
-      { id: 'egy-ipd-overuse', label: 'EGY Overuses' },
-      { type: 'divider' },
-      { id: 'ksa-ipd', label: 'KSA IPD' },
-      { id: 'ksa-ipd-overuse', label: 'KSA Overuses' },
+      { id: 'ipd-audit', label: 'IPD Medical Audit' },
+      { id: 'ipd-clinical-finding', label: 'Clinical Finding' },
+      { id: 'ipd-overuse', label: 'Overuses' },
     ],
   },
   {

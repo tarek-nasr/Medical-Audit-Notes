@@ -197,4 +197,16 @@ textarea.oa-fc { resize: vertical; min-height: 52px; }
 
 .oa-bulk-bar { background: var(--brand-green); color: #fff; padding: 10px 20px; border-radius: var(--r-sm); margin-bottom: 12px; display: flex; align-items: center; gap: 16px; }
 .oa-bulk-bar .oa-obtn.light { background: #fff; color: var(--brand-green); }
+
+/* Toggle-button group (e.g. IPD Audit Team) */
+.oa-yn-btn { height: 34px; padding: 0 16px; border-radius: var(--r-sm); border: 1.5px solid var(--border); background: var(--surface); color: var(--text-body); font: 600 12px var(--sans); cursor: pointer; flex: 1; }
+.oa-yn-btn:hover:not(:disabled) { border-color: var(--gold-light); }
+.oa-yn-btn.on { background: var(--gold-dark); color: #fff; border-color: var(--gold-dark); }
+.oa-yn-btn:disabled { cursor: not-allowed; opacity: .85; }
+
+/* Multi-select checklist (e.g. Morbidity Trigger Types, Comprehensive Opportunity) */
+.oa-chk-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 14px; max-height: 220px; overflow-y: auto; padding: 8px; border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--canvas); }
+.oa-chk-opt { display: flex; align-items: flex-start; gap: 6px; font: 500 12px var(--body); color: var(--text-body); cursor: pointer; }
+.oa-chk-opt input[type="checkbox"] { width: 14px; height: 14px; margin-top: 2px; accent-color: var(--gold-dark); cursor: pointer; flex-shrink: 0; }
+@media (max-width: 560px) { .oa-chk-grid { grid-template-columns: 1fr; } }
 .oa-bulk-bar .oa-obtn.ghost { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.35); }
