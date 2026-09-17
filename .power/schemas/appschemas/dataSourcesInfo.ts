@@ -187,6 +187,13 @@ export const dataSourcesInfo = {
     "dataSourceType": "Dataverse",
     "apis": {}
   },
+  "cpg_ttpfups": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cpg_ttpfupid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "crd04_specialtieses": {
     "tableId": "",
     "version": "",

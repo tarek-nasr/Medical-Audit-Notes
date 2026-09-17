@@ -1,0 +1,707 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Cpg_ksa_ermedicalauditnotesService } from '../../generated/services/Cpg_ksa_ermedicalauditnotesService';
+import type { Cpg_ksa_ermedicalauditnotes, Cpg_ksa_ermedicalauditnotesBase } from '../../generated/models/Cpg_ksa_ermedicalauditnotesModel';
+import { Cpg_ksa_ermedicalauditnotescpg_gender } from '../../generated/models/Cpg_ksa_ermedicalauditnotesModel';
+import { SystemusersService } from '../../generated/services/SystemusersService';
+import { BusinessunitsService } from '../../generated/services/BusinessunitsService';
+import { useEntityList } from '../../hooks/useEntityList';
+import { fetchAllPages } from '../../utils/dataverse';
+import { MultiCheckFilter } from '../common/MultiCheckFilter';
+import { Pager } from '../tables/Pager';
+import { KsaErAuditModal } from './KsaErAuditModal';
+import { AssignUserModal } from '../opd/AssignUserModal';
+import { Loader } from '../common/Loader';
+import { useToast } from '../Toast';
+import { formatDate } from '../../utils/format';
+import '../../styles/opd-audit.css';
+
+// The ER note has no equivalent of OPD's cpg_diagnosis2 — its diagnosis field is cpg_diagnosis
+// directly, so the base view filter matches on that column instead.
+const BASE_FILTER = "cpg_diagnosis ne null and cpg_diagnosis ne '' and statecode eq 0";
+
+const SELECT_FIELDS = [
+  'cpg_ksa_ermedicalauditnoteid',
+  'cpg_patientname',
+  'cpg_filenumberpatientid',
+  'cpg_mobilenumber',
+  'cpg_age',
+  'cpg_gender',
+  'cpg_date',
+  'cpg_doctornamedotcare',
+  'cpg_specialtydotcare',
+  'cpg_accounts',
+  'cpg_subaccounts',
+  'cpg_paymenttype',
+  'cpg_filereviewed',
+  'cpg_auditdate',
+  'cpg_episodekey',
+  'cpg_diagnosis',
+  'cpg_doctoremail',
+  'cpg_specialtycode',
+  'cpg_clvcount',
+  'cpg_clvvalue',
+  'cpg_cmpcount',
+  '_cpg_auditorname_value',
+  '_cpg_bu_value',
+  '_cpg_doctorname_value',
+  '_cpg_specialties_value',
+  '_ownerid_value',
+  '_cpg_riskfactor1_value',
+  '_cpg_riskfactor2_value',
+  '_cpg_recommendationforttpfup_value',
+  '_createdby_value',
+  'createdon',
+  'cpg_finaldiagnosis',
+  'cpg_nddiagnosis',
+  'cpg_diseasestatus',
+  'cpg_ttpstatus',
+  'cpg_followuprequests',
+  'cpg_comorbidities',
+  'cpg_labfinding',
+  'cpg_radfinding',
+  'cpg_chiefcomplain',
+  'cpg_riskfactor3',
+  'cpg_chiefcomplain2',
+  'cpg_treatmentplanplanofcare',
+  'cpg_allergy',
+  'cpg_clinicalexamination',
+  'cpg_history',
+  'cpg_icd10diagnosisaccuracy',
+  'cpg_diagnosisvalue',
+  'cpg_recommendationforleakage',
+  'cpg_leakagedatetocall',
+  'cpg_servicesrequested',
+  'cpg_servicesrequired',
+  'cpg_servicesdone',
+  'cpg_recommendationforcomprehensiveness',
+  'cpg_comprehensivenessdatetocall',
+  'cpg_recommendationforclinicalvariance',
+  'cpg_clinicalvariancedatetocall',
+  'cpg_opportunity',
+  'cpg_serviceunjustified',
+  'cpg_calltoaction',
+  'cpg_auditnotes',
+  'cpg_indicationforer',
+  'cpg_consultationrequest',
+  'cpg_eroutcome',
+  'cpg_damareason',
+];
+
+// Independent of the current row set — used only to build the filter-dropdown option lists
+// from every matching record in the table, not just whichever ones happen to be loaded.
+const OPTION_SELECT_FIELDS = [
+  'cpg_ksa_ermedicalauditnoteid',
+  'cpg_paymenttype',
+  'cpg_specialtydotcare',
+  'cpg_accounts',
+  'cpg_doctornamedotcare',
+  'cpg_diagnosis',
+  '_ownerid_value',
+  '_cpg_auditorname_value',
+  '_cpg_bu_value',
+];
+
+const TOP_ROWS = 5000;
+const FILTER_DEBOUNCE_MS = 300;
+
+type WithOwnerLookup = { _ownerid_value?: string };
+
+function odEsc(v: string): string {
+  return v.replace(/'/g, "''");
+}
+
+// Mirrors dateInRange's semantics for the server-side OData filter: only From set → exact date
+// only; only To set → exact date only; both set → inclusive range.
+function buildDateRangeFilter(field: string, fromV: string, toV: string): string {
+  if (!fromV && !toV) return '';
+  const lower = fromV && toV ? fromV : fromV || toV;
+  const upper = fromV && toV ? toV : fromV || toV;
+  return `(${field} ge ${lower}T00:00:00Z and ${field} le ${upper}T23:59:59Z)`;
+}
+
+interface FilterState {
+  search: string;
+  auditStatusFilter: string;
+  paymentTypeFilter: string;
+  owners: Set<string>;
+  auditors: Set<string>;
+  specialties: Set<string>;
+  doctors: Set<string>;
+  accounts: Set<string>;
+  diagnoses: Set<string>;
+  businessUnits: Set<string>;
+  examDateFrom: string;
+  examDateTo: string;
+  auditDateFrom: string;
+  auditDateTo: string;
+}
+
+// Builds the extra (non-base) OData $filter clause from the current filter selections. Unlike
+// EgyOpdList, the ER table's free-text choice fields (Payment Type/Specialty/Doctor/Account)
+// are matched with plain eq — not tolower() — matching the legacy ER web resource's filter,
+// which never case-folded these values.
+function buildODataFilter(f: FilterState): string {
+  const parts: string[] = [];
+  const q = f.search.trim();
+  if (q) {
+    const qq = odEsc(q);
+    parts.push(
+      `(contains(cpg_patientname,'${qq}') or contains(cpg_mobilenumber,'${qq}') or contains(cpg_doctornamedotcare,'${qq}') or contains(cpg_specialtydotcare,'${qq}') or contains(cpg_diagnosis,'${qq}') or contains(cpg_accounts,'${qq}'))`,
+    );
+  }
+  if (f.auditStatusFilter === 'yes') parts.push("(cpg_auditdate ne null or contains(cpg_filereviewed,'Yes'))");
+  else if (f.auditStatusFilter === 'no') parts.push("(cpg_auditdate eq null and not contains(cpg_filereviewed,'Yes'))");
+  if (f.paymentTypeFilter) parts.push(`cpg_paymenttype eq '${odEsc(f.paymentTypeFilter)}'`);
+  if (f.owners.size) parts.push(`(${Array.from(f.owners).map((x) => `_ownerid_value eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.auditors.size) parts.push(`(${Array.from(f.auditors).map((x) => `_cpg_auditorname_value eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `cpg_specialtydotcare eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.doctors.size) parts.push(`(${Array.from(f.doctors).map((x) => `cpg_doctornamedotcare eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.accounts.size) parts.push(`(${Array.from(f.accounts).map((x) => `cpg_accounts eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.diagnoses.size) parts.push(`(${Array.from(f.diagnoses).map((x) => `contains(cpg_diagnosis,'${odEsc(x)}')`).join(' or ')})`);
+  if (f.businessUnits.size) parts.push(`(${Array.from(f.businessUnits).map((x) => `_cpg_bu_value eq '${odEsc(x)}'`).join(' or ')})`);
+  const examRange = buildDateRangeFilter('cpg_date', f.examDateFrom, f.examDateTo);
+  if (examRange) parts.push(examRange);
+  const auditRange = buildDateRangeFilter('cpg_auditdate', f.auditDateFrom, f.auditDateTo);
+  if (auditRange) parts.push(auditRange);
+  return parts.join(' and ');
+}
+
+type SortKey = 'cpg_patientname' | 'cpg_filenumberpatientid' | 'cpg_doctornamedotcare' | 'cpg_specialtydotcare' | 'cpg_date' | 'auditStatus';
+
+function isAudited(r: Cpg_ksa_ermedicalauditnotes): boolean {
+  return !!(r.cpg_auditdate || (r.cpg_filereviewed && r.cpg_filereviewed.includes('Yes')));
+}
+
+function dateInRange(d: string, from: string, to: string): boolean {
+  if (!from && !to) return true;
+  if (from && to) return d >= from && d <= to;
+  const only = from || to;
+  return d === only;
+}
+
+const SORT_ACCESSORS: Record<SortKey, (r: Cpg_ksa_ermedicalauditnotes) => string> = {
+  cpg_patientname: (r) => r.cpg_patientname || '',
+  cpg_filenumberpatientid: (r) => r.cpg_filenumberpatientid || '',
+  cpg_doctornamedotcare: (r) => r.cpg_doctornamedotcare || '',
+  cpg_specialtydotcare: (r) => r.cpg_specialtydotcare || '',
+  cpg_date: (r) => r.cpg_date || '',
+  auditStatus: (r) => (isAudited(r) ? '1' : '0'),
+};
+
+export function KsaErList() {
+  const { rows, loading, error, reload } = useEntityList((skipToken) =>
+    Cpg_ksa_ermedicalauditnotesService.getAll({ select: SELECT_FIELDS, filter: BASE_FILTER, orderBy: ['cpg_date desc'], top: TOP_ROWS, skipToken }),
+  );
+
+  const [search, setSearch] = useState('');
+  const [auditStatusFilter, setAuditStatusFilter] = useState('');
+  const [paymentTypeFilter, setPaymentTypeFilter] = useState('');
+  const [owners, setOwners] = useState<Set<string>>(new Set());
+  const [auditors, setAuditors] = useState<Set<string>>(new Set());
+  const [examDateFrom, setExamDateFrom] = useState('');
+  const [examDateTo, setExamDateTo] = useState('');
+  const [auditDateFrom, setAuditDateFrom] = useState('');
+  const [auditDateTo, setAuditDateTo] = useState('');
+  const [specialties, setSpecialties] = useState<Set<string>>(new Set());
+  const [doctors, setDoctors] = useState<Set<string>>(new Set());
+  const [accounts, setAccounts] = useState<Set<string>>(new Set());
+  const [diagnoses, setDiagnoses] = useState<Set<string>>(new Set());
+  const [businessUnits, setBusinessUnits] = useState<Set<string>>(new Set());
+
+  const [sortKey, setSortKey] = useState<SortKey>('cpg_date');
+  const [sortDir, setSortDir] = useState<1 | -1>(-1);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
+  const toast = useToast();
+
+  const today = new Date().toISOString().split('T')[0];
+
+  const [options, setOptions] = useState({
+    paymentTypes: [] as { value: string; label: string }[],
+    owners: [] as { value: string; label: string }[],
+    auditors: [] as { value: string; label: string }[],
+    specialties: [] as { value: string; label: string }[],
+    doctors: [] as { value: string; label: string }[],
+    accounts: [] as { value: string; label: string }[],
+    diagnoses: [] as { value: string; label: string }[],
+    businessUnits: [] as { value: string; label: string }[],
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [optionRows, usersResult, businessUnitsResult] = await Promise.all([
+          fetchAllPages<Cpg_ksa_ermedicalauditnotes>((skipToken) =>
+            Cpg_ksa_ermedicalauditnotesService.getAll({ select: OPTION_SELECT_FIELDS, filter: BASE_FILTER, maxPageSize: 5000, skipToken }),
+          ),
+          fetchAllPages((skipToken) =>
+            SystemusersService.getAll({ select: ['systemuserid', 'fullname'], maxPageSize: 5000, skipToken }),
+          ),
+          fetchAllPages((skipToken) =>
+            BusinessunitsService.getAll({ select: ['businessunitid', 'name'], maxPageSize: 5000, skipToken }),
+          ),
+        ]);
+        if (cancelled) return;
+
+        const userNameById = new Map(usersResult.filter((u) => u.fullname).map((u) => [u.systemuserid, u.fullname!]));
+        const businessUnitNameById = new Map(businessUnitsResult.map((b) => [b.businessunitid, b.name]));
+
+        const paymentTypeSet = new Set<string>();
+        const specialtySet = new Set<string>();
+        const accountSet = new Set<string>();
+        const doctorSet = new Set<string>();
+        const ownerMap = new Map<string, string>();
+        const auditorMap = new Map<string, string>();
+        const businessUnitMap = new Map<string, string>();
+        const diagnosisMap = new Map<string, string>();
+
+        optionRows.forEach((r) => {
+          if (r.cpg_paymenttype) paymentTypeSet.add(r.cpg_paymenttype);
+          if (r.cpg_specialtydotcare) specialtySet.add(r.cpg_specialtydotcare);
+          if (r.cpg_accounts) accountSet.add(r.cpg_accounts);
+          if (r.cpg_doctornamedotcare) doctorSet.add(r.cpg_doctornamedotcare.trim());
+          const ownerId = (r as WithOwnerLookup)._ownerid_value;
+          if (ownerId) ownerMap.set(ownerId, userNameById.get(ownerId) || ownerId);
+          if (r._cpg_auditorname_value) auditorMap.set(r._cpg_auditorname_value, userNameById.get(r._cpg_auditorname_value) || r._cpg_auditorname_value);
+          if (r._cpg_bu_value) businessUnitMap.set(r._cpg_bu_value, businessUnitNameById.get(r._cpg_bu_value) || r._cpg_bu_value);
+          if (r.cpg_diagnosis) {
+            const seen = new Set<string>();
+            r.cpg_diagnosis.split(r.cpg_diagnosis.includes(', ') ? ', ' : ',').forEach((seg) => {
+              const code = seg.trim();
+              if (!code) return;
+              const key = code.toLowerCase();
+              if (seen.has(key)) return;
+              seen.add(key);
+              if (!diagnosisMap.has(code)) {
+                const parts = code.split(' - ');
+                const label = parts.length > 1 ? `${parts[0].trim()} — ${parts.slice(1).join(' - ').trim()}` : code;
+                diagnosisMap.set(code, label);
+              }
+            });
+          }
+        });
+
+        setOptions({
+          paymentTypes: Array.from(paymentTypeSet).sort().map((v) => ({ value: v, label: v })),
+          owners: Array.from(ownerMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
+          auditors: Array.from(auditorMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
+          specialties: Array.from(specialtySet).sort().map((v) => ({ value: v, label: v })),
+          doctors: Array.from(doctorSet).sort().map((v) => ({ value: v, label: v })),
+          accounts: Array.from(accountSet).sort().map((v) => ({ value: v, label: v })),
+          diagnoses: Array.from(diagnosisMap.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([value, label]) => ({ value, label })),
+          businessUnits: Array.from(businessUnitMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
+        });
+      } catch (err) {
+        if (!cancelled) toast('Load failed', err instanceof Error ? err.message : 'Could not load filter options.', 'alert');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshTick]);
+
+  const [serverFilteredRows, setServerFilteredRows] = useState<Cpg_ksa_ermedicalauditnotes[] | null>(null);
+  const [filtering, setFiltering] = useState(false);
+
+  const oDataExtraFilter = useMemo(
+    () =>
+      buildODataFilter({
+        search,
+        auditStatusFilter,
+        paymentTypeFilter,
+        owners,
+        auditors,
+        specialties,
+        doctors,
+        accounts,
+        diagnoses,
+        businessUnits,
+        examDateFrom,
+        examDateTo,
+        auditDateFrom,
+        auditDateTo,
+      }),
+    [search, auditStatusFilter, paymentTypeFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo],
+  );
+
+  useEffect(() => {
+    if (!oDataExtraFilter) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setServerFilteredRows(null);
+      setFiltering(false);
+      return;
+    }
+    let cancelled = false;
+    setFiltering(true);
+    const handle = setTimeout(async () => {
+      try {
+        const combinedFilter = `${BASE_FILTER} and ${oDataExtraFilter}`;
+        const result = await fetchAllPages<Cpg_ksa_ermedicalauditnotes>((skipToken) =>
+          Cpg_ksa_ermedicalauditnotesService.getAll({ select: SELECT_FIELDS, filter: combinedFilter, orderBy: ['cpg_date desc'], maxPageSize: 5000, skipToken }),
+        );
+        if (!cancelled) setServerFilteredRows(result);
+      } catch (err) {
+        if (!cancelled) {
+          toast('Filter fetch failed', err instanceof Error ? err.message : 'Unknown error', 'alert');
+          setServerFilteredRows(null);
+        }
+      } finally {
+        if (!cancelled) setFiltering(false);
+      }
+    }, FILTER_DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(handle);
+    };
+  }, [oDataExtraFilter, refreshTick, toast]);
+
+  const sourceRows = serverFilteredRows ?? rows;
+  const dataLoading = loading || filtering;
+
+  function handleRefresh() {
+    reload();
+    setRefreshTick((t) => t + 1);
+  }
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    let audited = 0;
+    let pending = 0;
+    const result = sourceRows.filter((r) => {
+      const matchesSearch =
+        !q ||
+        [r.cpg_patientname, r.cpg_mobilenumber, r.cpg_doctornamedotcare, r.cpg_specialtydotcare, r.cpg_diagnosis, r.cpg_accounts]
+          .filter(Boolean)
+          .some((v) => v!.toLowerCase().includes(q));
+      const audit = isAudited(r);
+      const matchesAudit = !auditStatusFilter || (auditStatusFilter === 'yes' ? audit : !audit);
+      const matchesPayment = !paymentTypeFilter || r.cpg_paymenttype === paymentTypeFilter;
+      const matchesOwner = owners.size === 0 || owners.has((r as WithOwnerLookup)._ownerid_value || '');
+      const matchesAuditor = auditors.size === 0 || auditors.has(r._cpg_auditorname_value || '');
+      const matchesSpecialty = specialties.size === 0 || specialties.has(r.cpg_specialtydotcare || '');
+      const matchesDoctor = doctors.size === 0 || (!!r.cpg_doctornamedotcare && doctors.has(r.cpg_doctornamedotcare.trim()));
+      const matchesAccount = accounts.size === 0 || accounts.has(r.cpg_accounts || '');
+      const matchesDiagnosis = diagnoses.size === 0 || Array.from(diagnoses).some((code) => r.cpg_diagnosis?.includes(code));
+      const matchesBusinessUnit = businessUnits.size === 0 || businessUnits.has(r._cpg_bu_value || '');
+      const matchesExamDate = !(examDateFrom || examDateTo) || (!!r.cpg_date && dateInRange(r.cpg_date.substring(0, 10), examDateFrom, examDateTo));
+      const matchesAuditDate = !(auditDateFrom || auditDateTo) || (!!r.cpg_auditdate && dateInRange(r.cpg_auditdate.substring(0, 10), auditDateFrom, auditDateTo));
+      const ok =
+        matchesSearch &&
+        matchesAudit &&
+        matchesPayment &&
+        matchesOwner &&
+        matchesAuditor &&
+        matchesSpecialty &&
+        matchesDoctor &&
+        matchesAccount &&
+        matchesDiagnosis &&
+        matchesBusinessUnit &&
+        matchesExamDate &&
+        matchesAuditDate;
+      if (ok) {
+        if (audit) audited++;
+        else pending++;
+      }
+      return ok;
+    });
+    return { rows: result, audited, pending };
+  }, [sourceRows, search, auditStatusFilter, paymentTypeFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo]);
+
+  const sorted = useMemo(() => {
+    const accessor = SORT_ACCESSORS[sortKey];
+    return filtered.rows.slice().sort((a, b) => {
+      const va = accessor(a);
+      const vb = accessor(b);
+      return va < vb ? -sortDir : va > vb ? sortDir : 0;
+    });
+  }, [filtered.rows, sortKey, sortDir]);
+
+  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageRows = sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  function resetFilters() {
+    setSearch('');
+    setAuditStatusFilter('');
+    setPaymentTypeFilter('');
+    setOwners(new Set());
+    setAuditors(new Set());
+    setExamDateFrom('');
+    setExamDateTo('');
+    setAuditDateFrom('');
+    setAuditDateTo('');
+    setSpecialties(new Set());
+    setDoctors(new Set());
+    setAccounts(new Set());
+    setDiagnoses(new Set());
+    setBusinessUnits(new Set());
+    setPage(1);
+  }
+
+  function toggleSort(key: SortKey) {
+    if (sortKey === key) setSortDir((d) => (d === 1 ? -1 : 1));
+    else {
+      setSortKey(key);
+      setSortDir(1);
+    }
+  }
+
+  const selectedRecord = selectedId ? sourceRows.find((r) => r.cpg_ksa_ermedicalauditnoteid === selectedId) || null : null;
+
+  function toggleRowSelected(id: string, checked: boolean) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  function toggleAllOnPage(checked: boolean) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      pageRows.forEach((r) => {
+        if (checked) next.add(r.cpg_ksa_ermedicalauditnoteid);
+        else next.delete(r.cpg_ksa_ermedicalauditnoteid);
+      });
+      return next;
+    });
+  }
+
+  async function handleAssign(user: { id: string; label: string }) {
+    const ids = Array.from(selectedIds);
+    const results = await Promise.all(
+      ids.map((id) =>
+        Cpg_ksa_ermedicalauditnotesService.update(
+          id,
+          { 'ownerid@odata.bind': `/systemusers(${user.id})` } as unknown as Partial<Omit<Cpg_ksa_ermedicalauditnotesBase, 'cpg_ksa_ermedicalauditnoteid'>>,
+        ),
+      ),
+    );
+    const success = results.filter((r) => r.success).length;
+    const fail = results.length - success;
+    toast('Assigned', `Assigned ${success} record${success === 1 ? '' : 's'} to ${user.label}.${fail ? ` (${fail} failed)` : ''}`, fail ? 'alert' : 'success');
+    setAssignModalOpen(false);
+    setSelectedIds(new Set());
+    handleRefresh();
+  }
+
+  return (
+    <div className="oa-page">
+      <div className="oa-card">
+        <div className="oa-card-head">
+          <span>Filter &amp; Search</span>
+          <span className="oa-count-tag">{filtered.rows.length.toLocaleString()} records</span>
+          <button className="oa-rst-btn" onClick={resetFilters}>✕ Reset Filters</button>
+        </div>
+        <div className="oa-filters-grid">
+          <div className="oa-f-col srch">
+            <label className="oa-f-lbl">Search</label>
+            <input className="oa-inp" placeholder="Patient, mobile, doctor, specialty, diagnosis, account…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+          </div>
+          <div className="oa-f-col">
+            <label className="oa-f-lbl">Audit Status</label>
+            <select className="oa-sel" value={auditStatusFilter} onChange={(e) => { setAuditStatusFilter(e.target.value); setPage(1); }}>
+              <option value="">All</option>
+              <option value="yes">✓ Audited</option>
+              <option value="no">⏳ Pending</option>
+            </select>
+          </div>
+          <div className="oa-f-col">
+            <label className="oa-f-lbl">Payment Type</label>
+            <select className="oa-sel" value={paymentTypeFilter} onChange={(e) => { setPaymentTypeFilter(e.target.value); setPage(1); }}>
+              <option value="">All</option>
+              {options.paymentTypes.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+            </select>
+          </div>
+          <div className="oa-f-col">
+            <label className="oa-f-lbl">Owner</label>
+            <MultiCheckFilter options={options.owners} selected={owners} onChange={(s) => { setOwners(s); setPage(1); }} placeholder="All Owners" />
+          </div>
+          <div className="oa-f-col">
+            <label className="oa-f-lbl">Auditor Name</label>
+            <MultiCheckFilter options={options.auditors} selected={auditors} onChange={(s) => { setAuditors(s); setPage(1); }} placeholder="All Auditors" />
+          </div>
+          <div className="oa-f-col range">
+            <label className="oa-f-lbl">Examination Date Range</label>
+            <div className="oa-date-range">
+              <input type="date" className="oa-inp" max={today} value={examDateFrom} onChange={(e) => { setExamDateFrom(e.target.value); setPage(1); }} />
+              <input type="date" className="oa-inp" min={examDateFrom || undefined} max={today} disabled={!examDateFrom} value={examDateTo} onChange={(e) => { setExamDateTo(e.target.value); setPage(1); }} />
+            </div>
+          </div>
+          <div className="oa-f-col range">
+            <label className="oa-f-lbl">Audit Date Range</label>
+            <div className="oa-date-range">
+              <input type="date" className="oa-inp" max={today} value={auditDateFrom} onChange={(e) => { setAuditDateFrom(e.target.value); setPage(1); }} />
+              <input type="date" className="oa-inp" min={auditDateFrom || undefined} max={today} disabled={!auditDateFrom} value={auditDateTo} onChange={(e) => { setAuditDateTo(e.target.value); setPage(1); }} />
+            </div>
+          </div>
+          <div className="oa-f-col">
+            <label className="oa-f-lbl">Specialty</label>
+            <MultiCheckFilter options={options.specialties} selected={specialties} onChange={(s) => { setSpecialties(s); setPage(1); }} placeholder="All Specialties" />
+          </div>
+          <div className="oa-f-col">
+            <label className="oa-f-lbl">Doctor Name</label>
+            <MultiCheckFilter options={options.doctors} selected={doctors} onChange={(s) => { setDoctors(s); setPage(1); }} placeholder="All Doctors" />
+          </div>
+          <div className="oa-f-col">
+            <label className="oa-f-lbl">Account</label>
+            <MultiCheckFilter options={options.accounts} selected={accounts} onChange={(s) => { setAccounts(s); setPage(1); }} placeholder="All Accounts" />
+          </div>
+          <div className="oa-f-col">
+            <label className="oa-f-lbl">Diagnosis</label>
+            <MultiCheckFilter options={options.diagnoses} selected={diagnoses} onChange={(s) => { setDiagnoses(s); setPage(1); }} placeholder="All Diagnoses" />
+          </div>
+          <div className="oa-f-col">
+            <label className="oa-f-lbl">Business Unit</label>
+            <MultiCheckFilter options={options.businessUnits} selected={businessUnits} onChange={(s) => { setBusinessUnits(s); setPage(1); }} placeholder="All Units" />
+          </div>
+        </div>
+      </div>
+
+      <div className="oa-card">
+        <div className="oa-card-head" style={{ marginBottom: 12 }}>Summary</div>
+        <div className="oa-summary-row">
+          <div className="oa-stat total"><div className="sv">{filtered.rows.length.toLocaleString()}</div><div className="sl">Total</div></div>
+          <div className="oa-stat audited"><div className="sv">{filtered.audited.toLocaleString()}</div><div className="sl">Audited</div></div>
+          <div className="oa-stat pending"><div className="sv">{filtered.pending.toLocaleString()}</div><div className="sl">Pending</div></div>
+        </div>
+      </div>
+
+      <div className="oa-card">
+        <div className="oa-toolbar">
+          <div className="oa-toolbar-left">
+            Visit List
+            <button className="oa-refresh-btn" onClick={handleRefresh} disabled={dataLoading}>
+              {dataLoading ? <Loader inline size="small" label="Refreshing…" /> : '↻ Refresh Data'}
+            </button>
+          </div>
+          <div className="oa-toolbar-right">
+            <div className="oa-rows-pp">
+              <label className="oa-f-lbl">Rows per page:</label>
+              <select className="oa-sel" value={pageSize} onChange={(e) => { setPageSize(parseInt(e.target.value, 10)); setPage(1); }} style={{ width: 74 }}>
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </div>
+            <Pager page={currentPage} totalPages={totalPages} onChange={setPage} />
+          </div>
+        </div>
+
+        {selectedIds.size > 0 && (
+          <div className="oa-bulk-bar">
+            <span style={{ fontWeight: 600 }}>{selectedIds.size} item{selectedIds.size === 1 ? '' : 's'} selected</span>
+            <button className="oa-obtn light" onClick={() => setAssignModalOpen(true)}>Assign to User</button>
+            <button className="oa-obtn ghost" onClick={() => setSelectedIds(new Set())}>Clear</button>
+          </div>
+        )}
+
+        {error && <div className="alert-banner ab-warn"><span>⚠️</span><span>{error}</span></div>}
+
+        {!error && (
+          <div className="oa-table-wrap">
+            <table className="oa-table">
+              <thead>
+                <tr>
+                  <th className="oa-chk-cell">
+                    <input
+                      type="checkbox"
+                      className="oa-chk-inp"
+                      checked={pageRows.length > 0 && pageRows.every((r) => selectedIds.has(r.cpg_ksa_ermedicalauditnoteid))}
+                      onChange={(e) => toggleAllOnPage(e.target.checked)}
+                    />
+                  </th>
+                  <th className="sortable" onClick={() => toggleSort('cpg_patientname')}>Patient ↕</th>
+                  <th className="sortable" onClick={() => toggleSort('cpg_filenumberpatientid')}>File No. ↕</th>
+                  <th className="sortable" onClick={() => toggleSort('cpg_doctornamedotcare')}>Doctor ↕</th>
+                  <th className="sortable" onClick={() => toggleSort('cpg_specialtydotcare')}>Specialty ↕</th>
+                  <th className="sortable" onClick={() => toggleSort('cpg_date')}>Examination Date ↕</th>
+                  <th>Account</th>
+                  <th>Age / Gender</th>
+                  <th>Mobile</th>
+                  <th className="sortable" onClick={() => toggleSort('auditStatus')}>Audit Status ↕</th>
+                  <th style={{ width: 90, textAlign: 'center' }}>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dataLoading && (
+                  <tr><td colSpan={11}><Loader label="Loading records…" /></td></tr>
+                )}
+                {!dataLoading && pageRows.length === 0 && (
+                  <tr><td colSpan={11} style={{ textAlign: 'center', padding: 40, color: 'var(--dim)' }}>No records found.</td></tr>
+                )}
+                {!dataLoading &&
+                  pageRows.map((r) => {
+                    const audited = isAudited(r);
+                    const isSelected = selectedIds.has(r.cpg_ksa_ermedicalauditnoteid);
+                    const genderLabel = r.cpg_gender != null ? Cpg_ksa_ermedicalauditnotescpg_gender[r.cpg_gender] : undefined;
+                    return (
+                      <tr key={r.cpg_ksa_ermedicalauditnoteid} className={isSelected ? 'selected' : undefined}>
+                        <td className="oa-chk-cell">
+                          <input
+                            type="checkbox"
+                            className="oa-chk-inp"
+                            checked={isSelected}
+                            onChange={(e) => toggleRowSelected(r.cpg_ksa_ermedicalauditnoteid, e.target.checked)}
+                          />
+                        </td>
+                        <td style={{ fontWeight: 600 }}>{r.cpg_patientname || '–'}</td>
+                        <td style={{ fontFamily: 'var(--mono)', color: 'var(--gold-dark)' }}>{r.cpg_filenumberpatientid || '–'}</td>
+                        <td>{r.cpg_doctornamedotcare || '–'}</td>
+                        <td><span className="oa-badge blue">{r.cpg_specialtydotcare || '–'}</span></td>
+                        <td style={{ fontFamily: 'var(--mono)' }}>{formatDate(r.cpg_date)}</td>
+                        <td><div className="oa-diag" title={r.cpg_accounts || ''}>{r.cpg_accounts || '–'}</div></td>
+                        <td>
+                          <div style={{ fontSize: 12 }}>{r.cpg_age != null ? `${r.cpg_age} yrs` : '–'}</div>
+                          <div style={{ fontSize: 10, color: 'var(--muted)' }}>{genderLabel || '–'}</div>
+                        </td>
+                        <td style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{r.cpg_mobilenumber || '–'}</td>
+                        <td>
+                          {audited ? <span className="oa-badge green">✓ Audited</span> : <span className="oa-badge gray">⏳ Pending</span>}
+                        </td>
+                        <td style={{ textAlign: 'center' }}>
+                          <button className={`oa-obtn${audited ? ' edit' : ''}`} onClick={() => setSelectedId(r.cpg_ksa_ermedicalauditnoteid)}>
+                            {audited ? 'Edit' : 'Audit'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end' }}>
+          <Pager page={currentPage} totalPages={totalPages} onChange={setPage} />
+        </div>
+      </div>
+
+      {selectedRecord && (
+        <KsaErAuditModal
+          record={selectedRecord}
+          onClose={() => setSelectedId(null)}
+          onSaved={() => {
+            setSelectedId(null);
+            handleRefresh();
+          }}
+          onDeactivated={() => {
+            setSelectedId(null);
+            handleRefresh();
+          }}
+        />
+      )}
+
+      {assignModalOpen && (
+        <AssignUserModal count={selectedIds.size} onClose={() => setAssignModalOpen(false)} onConfirm={handleAssign} />
+      )}
+    </div>
+  );
+}

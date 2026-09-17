@@ -9,6 +9,12 @@ import { EgyOverusesList } from './components/opd/EgyOverusesList';
 import { KsaOpdList } from './components/opd/KsaOpdList';
 import { KsaLostOpportunitiesList } from './components/opd/KsaLostOpportunitiesList';
 import { KsaOverusesList } from './components/opd/KsaOverusesList';
+import { EgyErList } from './components/er/EgyErList';
+import { EgyErLostOpportunitiesList } from './components/er/EgyErLostOpportunitiesList';
+import { EgyErOverusesList } from './components/er/EgyErOverusesList';
+import { KsaErList } from './components/er/KsaErList';
+import { KsaErLostOpportunitiesList } from './components/er/KsaErLostOpportunitiesList';
+import { KsaErOverusesList } from './components/er/KsaErOverusesList';
 
 function WorkspacePlaceholder({ groupLabel, itemLabel }: { groupLabel: string; itemLabel: string }) {
   return (
@@ -41,6 +47,12 @@ function App() {
     if (activeGroup === 'opd' && activeItem === 'ksa-opd') return <KsaOpdList />;
     if (activeGroup === 'opd' && activeItem === 'ksa-lost') return <KsaLostOpportunitiesList />;
     if (activeGroup === 'opd' && activeItem === 'ksa-overuse') return <KsaOverusesList />;
+    if (activeGroup === 'er' && activeItem === 'egy-er') return <EgyErList />;
+    if (activeGroup === 'er' && activeItem === 'egy-er-lost') return <EgyErLostOpportunitiesList />;
+    if (activeGroup === 'er' && activeItem === 'egy-er-overuse') return <EgyErOverusesList />;
+    if (activeGroup === 'er' && activeItem === 'ksa-er') return <KsaErList />;
+    if (activeGroup === 'er' && activeItem === 'ksa-er-lost') return <KsaErLostOpportunitiesList />;
+    if (activeGroup === 'er' && activeItem === 'ksa-er-overuse') return <KsaErOverusesList />;
     return <WorkspacePlaceholder groupLabel={group?.label ?? ''} itemLabel={item?.label ?? ''} />;
   }
 

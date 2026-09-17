@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Cpg_riskfactorsService } from '../generated/services/Cpg_riskfactorsService';
+import { Cpg_ttpfupsService } from '../generated/services/Cpg_ttpfupsService';
 import { Cpg_screeningprogramsService } from '../generated/services/Cpg_screeningprogramsService';
 import { Cpg_coesService } from '../generated/services/Cpg_coesService';
 import { Crd04_specialtiesesService } from '../generated/services/Crd04_specialtiesesService';
@@ -14,6 +15,7 @@ import type { SelectOption } from '../components/common/SearchableSelect';
 
 export interface RefLists {
   riskFactors: SelectOption[];
+  ttpFups: SelectOption[];
   screeningPrograms: SelectOption[];
   coes: SelectOption[];
   specialties: SelectOption[];
@@ -27,6 +29,7 @@ export interface RefLists {
 export function useRefLists(): RefLists {
   const [state, setState] = useState<RefLists>({
     riskFactors: [],
+    ttpFups: [],
     screeningPrograms: [],
     coes: [],
     specialties: [],
@@ -40,8 +43,9 @@ export function useRefLists(): RefLists {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [rf, sp, coe, spec, clv, cmp, ksaClv, ksaCmp] = await Promise.all([
+      const [rf, ttpfup, sp, coe, spec, clv, cmp, ksaClv, ksaCmp] = await Promise.all([
         Cpg_riskfactorsService.getAll({ select: ['cpg_riskfactorid', 'cpg_name'], orderBy: ['cpg_name asc'] }),
+        Cpg_ttpfupsService.getAll({ select: ['cpg_ttpfupid', 'cpg_name'], orderBy: ['cpg_name asc'], top: 500 }),
         Cpg_screeningprogramsService.getAll({ select: ['cpg_screeningprogramid', 'cpg_name'], orderBy: ['cpg_name asc'] }),
         Cpg_coesService.getAll({ select: ['cpg_coeid', 'cpg_name'], orderBy: ['cpg_name asc'], filter: 'statecode eq 0' }),
         Crd04_specialtiesesService.getAll({
@@ -60,6 +64,7 @@ export function useRefLists(): RefLists {
       if (cancelled) return;
       setState({
         riskFactors: rf.success ? rf.data.map((r) => ({ id: r.cpg_riskfactorid, label: r.cpg_name })) : [],
+        ttpFups: ttpfup.success ? ttpfup.data.map((r) => ({ id: r.cpg_ttpfupid, label: r.cpg_name })) : [],
         screeningPrograms: sp.success ? sp.data.map((r) => ({ id: r.cpg_screeningprogramid, label: r.cpg_name })) : [],
         coes: coe.success ? coe.data.map((r) => ({ id: r.cpg_coeid, label: r.cpg_name })) : [],
         specialties: spec.success ? spec.data.map((r) => ({ id: r.crd04_specialtiesid, label: r.crd04_title, sublabel: r.cpg_code })) : [],

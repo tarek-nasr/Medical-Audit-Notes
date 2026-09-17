@@ -163,6 +163,11 @@
           "entitySetName": "systemusers",
           "logicalName": "systemuser",
           "isHidden": false
+        },
+        "ttp_fups": {
+          "entitySetName": "cpg_ttpfups",
+          "logicalName": "cpg_ttpfup",
+          "isHidden": false
         }
       },
       "environmentVariableName": ""

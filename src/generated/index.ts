@@ -31,6 +31,7 @@ export * as Cpg_medicalauditnotesModel from './models/Cpg_medicalauditnotesModel
 export * as Cpg_overusesModel from './models/Cpg_overusesModel';
 export * as Cpg_riskfactorsModel from './models/Cpg_riskfactorsModel';
 export * as Cpg_screeningprogramsModel from './models/Cpg_screeningprogramsModel';
+export * as Cpg_ttpfupsModel from './models/Cpg_ttpfupsModel';
 export * as Crd04_specialtiesesModel from './models/Crd04_specialtiesesModel';
 export * as Ipd_patientsModel from './models/Ipd_patientsModel';
 export * as Ipd_visitsModel from './models/Ipd_visitsModel';
@@ -63,6 +64,7 @@ export * from './services/Cpg_medicalauditnotesService';
 export * from './services/Cpg_overusesService';
 export * from './services/Cpg_riskfactorsService';
 export * from './services/Cpg_screeningprogramsService';
+export * from './services/Cpg_ttpfupsService';
 export * from './services/Crd04_specialtiesesService';
 export * from './services/Ipd_patientsService';
 export * from './services/Ipd_visitsService';
