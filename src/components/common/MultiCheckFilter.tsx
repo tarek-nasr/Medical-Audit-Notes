@@ -10,9 +10,10 @@ interface MultiCheckFilterProps {
   selected: Set<string>;
   onChange: (next: Set<string>) => void;
   placeholder: string;
+  disabled?: boolean;
 }
 
-export function MultiCheckFilter({ options, selected, onChange, placeholder }: MultiCheckFilterProps) {
+export function MultiCheckFilter({ options, selected, onChange, placeholder, disabled }: MultiCheckFilterProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const rootRef = useRef<HTMLDivElement>(null);
@@ -37,12 +38,12 @@ export function MultiCheckFilter({ options, selected, onChange, placeholder }: M
   const filtered = query ? options.filter((o) => o.label.toLowerCase().includes(query.toLowerCase())) : options;
 
   return (
-    <div className={`oa-ms${open ? ' open' : ''}`} ref={rootRef}>
-      <div className="oa-ms-trig" onClick={() => setOpen((o) => !o)}>
+    <div className={`oa-ms${open ? ' open' : ''}${disabled ? ' disabled' : ''}`} ref={rootRef}>
+      <div className="oa-ms-trig" onClick={() => !disabled && setOpen((o) => !o)}>
         <span className="oa-ms-val">{label}</span>
         <span className="oa-ms-arr" />
       </div>
-      {open && (
+      {open && !disabled && (
         <div className="oa-ms-menu">
           <div className="oa-ms-srch-wrap">
             <input className="oa-ms-srch" autoFocus placeholder="Search..." value={query} onChange={(e) => setQuery(e.target.value)} />

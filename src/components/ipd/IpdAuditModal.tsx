@@ -30,6 +30,7 @@ import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '
 import { Cpg_clinicalfindingsService } from '../../generated/services/Cpg_clinicalfindingsService';
 import { Cpg_clinicalfindingscpg_findingcategory, Cpg_clinicalfindingscpg_findingseverity } from '../../generated/models/Cpg_clinicalfindingsModel';
 import { SearchableSelect, type SelectOption } from '../common/SearchableSelect';
+import { MultiCheckFilter } from '../common/MultiCheckFilter';
 import { searchDoctors } from '../../hooks/useRefLists';
 import { SystemusersService } from '../../generated/services/SystemusersService';
 import { useToast } from '../Toast';
@@ -197,29 +198,6 @@ function initialForm(a: Cpg_egy_ipdmedicalaudits | null): FormState {
   };
 }
 
-function MultiSelectChecklist({ options, selected, onChange, disabled }: { options: { value: string; label: string }[]; selected: Set<string>; onChange: (next: Set<string>) => void; disabled?: boolean }) {
-  return (
-    <div className="oa-chk-grid">
-      {options.map((o) => (
-        <label key={o.value} className="oa-chk-opt">
-          <input
-            type="checkbox"
-            checked={selected.has(o.value)}
-            disabled={disabled}
-            onChange={(e) => {
-              const next = new Set(selected);
-              if (e.target.checked) next.add(o.value);
-              else next.delete(o.value);
-              onChange(next);
-            }}
-          />
-          {o.label}
-        </label>
-      ))}
-    </div>
-  );
-}
-
 export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }: IpdAuditModalProps) {
   const toast = useToast();
   const [tab, setTab] = useState<'audit' | 'overuse' | 'finding'>('audit');
@@ -339,6 +317,18 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
 
   function setField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function setComprehensiveOpportunity(next: Set<string>) {
+    setForm((prev) => {
+      if (next.size > 0) {
+        if (prev.comprehensiveCallToAction) return { ...prev, comprehensiveOpportunity: next };
+        const d = new Date();
+        d.setDate(d.getDate() + 1);
+        return { ...prev, comprehensiveOpportunity: next, comprehensiveCallToAction: d.toISOString().substring(0, 10) };
+      }
+      return { ...prev, comprehensiveOpportunity: next, comprehensiveCallToAction: '' };
+    });
   }
 
   function addOveruseRow() {
@@ -644,7 +634,7 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
             <div className="oa-tp active">
               <div className="oa-fs">
                 <div className="oa-fst">Audit Team <span className="req">* Required</span></div>
-                <div className="oa-fg" style={{ display: 'flex', gap: 8, maxWidth: 400 }}>
+                <div className="oa-yn-wrap" style={{ maxWidth: 400 }}>
                   <button type="button" className={`oa-yn-btn${form.auditTeam === '769380000' ? ' on' : ''}`} disabled={isAudited} onClick={() => setField('auditTeam', '769380000')}>
                     Risk Management
                   </button>
@@ -835,8 +825,8 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
                   </div>
                   {showMorbidityDetail && (
                     <div className="oa-fg" style={{ marginTop: 12 }}>
-                      <label className="oa-fl">Morbidity Trigger Types</label>
-                      <MultiSelectChecklist options={morbidityTypeOptions} selected={form.morbidityTriggerTypes} onChange={(s) => setField('morbidityTriggerTypes', s)} />
+                      <label className="oa-fl">Morbidity Trigger Types <span className="oa-fl-hint">(select multiple)</span></label>
+                      <MultiCheckFilter options={morbidityTypeOptions} selected={form.morbidityTriggerTypes} onChange={(s) => setField('morbidityTriggerTypes', s)} placeholder="Select Types..." />
                     </div>
                   )}
                 </div>
@@ -844,8 +834,8 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
                 <div className="oa-fs" style={{ flex: 1 }}>
                   <div className="oa-fst">Comprehensive Opportunity</div>
                   <div className="oa-fg">
-                    <label className="oa-fl">Comprehensive Opportunity</label>
-                    <MultiSelectChecklist options={comprehensiveOpportunityOptions} selected={form.comprehensiveOpportunity} onChange={(s) => setField('comprehensiveOpportunity', s)} disabled={comprehensiveLocked} />
+                    <label className="oa-fl">Comprehensive Opportunity <span className="oa-fl-hint">(select multiple)</span></label>
+                    <MultiCheckFilter options={comprehensiveOpportunityOptions} selected={form.comprehensiveOpportunity} onChange={setComprehensiveOpportunity} disabled={comprehensiveLocked} placeholder="Select Opportunities..." />
                   </div>
                   <div className="oa-fg" style={{ marginTop: 12 }}>
                     <label className="oa-fl">Call to Action Date</label>
