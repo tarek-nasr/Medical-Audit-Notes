@@ -144,6 +144,7 @@
 .oa-tp.active { display: block; }
 .oa-fs { margin-bottom: 14px; }
 .oa-fst { font: 700 10px var(--sans); text-transform: uppercase; letter-spacing: .6px; color: var(--gold-dark); margin-bottom: 8px; padding-bottom: 5px; border-bottom: 2px solid var(--border); }
+.oa-fg2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 12px; }
 .oa-fg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 12px; }
 .oa-fg { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .oa-fg.s2 { grid-column: span 2; }
@@ -151,14 +152,14 @@
 .oa-fl { font: 600 11px var(--sans); color: var(--text-body); }
 .oa-fl .req { color: var(--danger); font-weight: 600; }
 .oa-fl-hint { color: var(--muted); font-weight: 400; }
-.oa-fc { padding: 6px 10px; border: 1.5px solid var(--border); border-radius: var(--r-sm); font: 500 12px var(--body); color: var(--text-primary); background: var(--surface); outline: none; width: 100%; }
+.oa-fc { height: 36px; padding: 6px 10px; border: 1.5px solid var(--border); border-radius: var(--r-sm); font: 500 12px var(--body); color: var(--text-primary); background: var(--surface); outline: none; width: 100%; }
 .oa-fc:focus { border-color: var(--gold-dark); box-shadow: 0 0 0 3px var(--gold-soft); }
 .oa-fc:disabled { background: var(--canvas); color: var(--dim); cursor: not-allowed; }
-textarea.oa-fc { resize: vertical; min-height: 52px; }
+textarea.oa-fc { height: auto; resize: vertical; min-height: 52px; }
 .oa-fc-err { color: var(--danger); font-size: 11px; margin-top: 3px; }
 
 @media (max-width: 900px) { .oa-fg3 { grid-template-columns: repeat(2, 1fr); } .oa-fg3 .oa-fg.s3, .oa-fg3 .oa-fg.s2 { grid-column: span 2; } }
-@media (max-width: 560px) { .oa-fg3 { grid-template-columns: 1fr; } .oa-fg3 .oa-fg.s3, .oa-fg3 .oa-fg.s2 { grid-column: span 1; } .oa-vbar { grid-template-columns: repeat(2, 1fr); } .oa-modal { max-width: 100%; } }
+@media (max-width: 560px) { .oa-fg2, .oa-fg3 { grid-template-columns: 1fr; } .oa-fg3 .oa-fg.s3, .oa-fg3 .oa-fg.s2 { grid-column: span 1; } .oa-vbar { grid-template-columns: repeat(2, 1fr); } .oa-modal { max-width: 100%; } }
 
 .oa-sg { width: 100%; border-collapse: separate; border-spacing: 0; }
 .oa-sg-wrap { border-radius: var(--r-sm); border: 1px solid var(--border); overflow-x: auto; }

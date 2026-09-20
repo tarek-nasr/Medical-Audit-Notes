@@ -18,6 +18,10 @@ import { KsaErOverusesList } from './components/er/KsaErOverusesList';
 import { IpdList } from './components/ipd/IpdList';
 import { IpdClinicalFindingsList } from './components/ipd/IpdClinicalFindingsList';
 import { IpdOverusesList } from './components/ipd/IpdOverusesList';
+import { EgyDentalList } from './components/dental/EgyDentalList';
+import { EgyDentalLostOpportunitiesList } from './components/dental/EgyDentalLostOpportunitiesList';
+import { KsaDentalList } from './components/dental/KsaDentalList';
+import { KsaDentalLostOpportunitiesList } from './components/dental/KsaDentalLostOpportunitiesList';
 
 function WorkspacePlaceholder({ groupLabel, itemLabel }: { groupLabel: string; itemLabel: string }) {
   return (
@@ -59,6 +63,10 @@ function App() {
     if (activeGroup === 'ipd' && activeItem === 'ipd-audit') return <IpdList />;
     if (activeGroup === 'ipd' && activeItem === 'ipd-clinical-finding') return <IpdClinicalFindingsList />;
     if (activeGroup === 'ipd' && activeItem === 'ipd-overuse') return <IpdOverusesList />;
+    if (activeGroup === 'dental' && activeItem === 'egy-dental') return <EgyDentalList />;
+    if (activeGroup === 'dental' && activeItem === 'egy-dental-lost') return <EgyDentalLostOpportunitiesList />;
+    if (activeGroup === 'dental' && activeItem === 'ksa-dental') return <KsaDentalList />;
+    if (activeGroup === 'dental' && activeItem === 'ksa-dental-lost') return <KsaDentalLostOpportunitiesList />;
     return <WorkspacePlaceholder groupLabel={group?.label ?? ''} itemLabel={item?.label ?? ''} />;
   }
 

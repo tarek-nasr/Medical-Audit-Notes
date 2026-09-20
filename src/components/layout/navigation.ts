@@ -67,7 +67,10 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: 'tooth',
     items: [
       { id: 'egy-dental', label: 'EGY Dental' },
+      { id: 'egy-dental-lost', label: 'EGY Dental Lost Opportunities' },
+      { type: 'divider' },
       { id: 'ksa-dental', label: 'KSA Dental' },
+      { id: 'ksa-dental-lost', label: 'KSA Dental Lost Opportunities' },
     ],
   },
 ];

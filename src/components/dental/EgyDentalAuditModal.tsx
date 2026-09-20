@@ -1,0 +1,486 @@
+import { useEffect, useState } from 'react';
+import type { Cpg_egy_dentalauditnoteses, Cpg_egy_dentalauditnotesesBase } from '../../generated/models/Cpg_egy_dentalauditnotesesModel';
+import { Cpg_egy_dentalauditnotesescpg_calltoaction } from '../../generated/models/Cpg_egy_dentalauditnotesesModel';
+import { Cpg_egy_dentalauditnotesesService } from '../../generated/services/Cpg_egy_dentalauditnotesesService';
+import { Cpg_egy_dentallostopportunitiesService } from '../../generated/services/Cpg_egy_dentallostopportunitiesService';
+import type { Cpg_egy_dentallostopportunities } from '../../generated/models/Cpg_egy_dentallostopportunitiesModel';
+import { Cpg_egy_dentallostopportunitiescpg_status } from '../../generated/models/Cpg_egy_dentallostopportunitiesModel';
+import { Cpg_egy_clvdentalsService } from '../../generated/services/Cpg_egy_clvdentalsService';
+import { Cpg_egy_ttp_dentalsService } from '../../generated/services/Cpg_egy_ttp_dentalsService';
+import { SystemusersService } from '../../generated/services/SystemusersService';
+import { SearchableSelect, type SelectOption } from '../common/SearchableSelect';
+import { searchDoctors } from '../../hooks/useRefLists';
+import { useToast } from '../Toast';
+import { Loader } from '../common/Loader';
+import { enumToOptions, YES_NO_OPTIONS } from '../opd/enumOptions';
+import { formatDate } from '../../utils/format';
+
+interface EgyDentalAuditModalProps {
+  record: Cpg_egy_dentalauditnoteses;
+  onClose: () => void;
+  onSaved: (updated: Cpg_egy_dentalauditnoteses) => void;
+  onDeactivated: (id: string) => void;
+}
+
+type YesNo = boolean | null;
+
+interface FormState {
+  doctor: SelectOption | null;
+  reviewedDr: string;
+  documentationCompliance: YesNo;
+  ttpCompliance: YesNo;
+  callToAction: string;
+  auditNotes: string;
+}
+
+const LO_TYPE_TTP = 769380000;
+const LO_TYPE_CLV = 769380001;
+const LO_STATUS_PENDING = 769380000;
+
+interface LoRow {
+  key: string;
+  id?: string;
+  isNew: boolean;
+  type: number;
+  status: number;
+  dentistComment: string;
+  auditComment: string;
+  clv: SelectOption | null;
+  ttp: SelectOption | null;
+}
+
+function ynValue(v: YesNo): string {
+  return v === true ? 'true' : v === false ? 'false' : '';
+}
+function parseYn(v: string): YesNo {
+  return v === '' ? null : v === 'true';
+}
+
+// This SDK never resolves OData FormattedValue annotations onto "xxxname" companion properties,
+// so a lookup's saved value can't be shown from `record`/the LO row alone — only its raw id
+// comes back. lookupOption() renders the field as "selected" immediately with the id as a
+// placeholder label; a reconciliation effect below swaps in the real display name once fetched.
+function lookupOption(id?: string): SelectOption | null {
+  return id ? { id, label: id } : null;
+}
+
+function initialForm(r: Cpg_egy_dentalauditnoteses): FormState {
+  return {
+    doctor: lookupOption(r._cpg_doctorname_value),
+    reviewedDr: r.cpg_revieweddr || '',
+    documentationCompliance: r.cpg_documentationcompliance ?? null,
+    ttpCompliance: r.cpg_ttpcompliance ?? null,
+    callToAction: r.cpg_calltoaction != null ? String(r.cpg_calltoaction) : '',
+    auditNotes: r.cpg_auditnotes || '',
+  };
+}
+
+async function searchEgyClv(query: string): Promise<SelectOption[]> {
+  const filter = query.trim() ? `contains(cpg_clvservicename,'${query.trim().replace(/'/g, "''")}')` : undefined;
+  const result = await Cpg_egy_clvdentalsService.getAll({ select: ['cpg_egy_clvdentalid', 'cpg_clvservicename', 'cpg_clvprice'], filter, orderBy: ['cpg_clvservicename asc'], top: 30 });
+  if (!result.success) return [];
+  return result.data.filter((c) => c.cpg_clvservicename).map((c) => ({ id: c.cpg_egy_clvdentalid, label: c.cpg_clvservicename, sublabel: c.cpg_clvprice != null ? `Price: ${c.cpg_clvprice}` : undefined }));
+}
+
+async function searchEgyTtp(query: string): Promise<SelectOption[]> {
+  const filter = query.trim() ? `contains(cpg_ttpservicename,'${query.trim().replace(/'/g, "''")}')` : undefined;
+  const result = await Cpg_egy_ttp_dentalsService.getAll({ select: ['cpg_egy_ttp_dentalid', 'cpg_ttpservicename', 'cpg_ttpprice'], filter, orderBy: ['cpg_ttpservicename asc'], top: 30 });
+  if (!result.success) return [];
+  return result.data.filter((t) => t.cpg_ttpservicename).map((t) => ({ id: t.cpg_egy_ttp_dentalid, label: t.cpg_ttpservicename, sublabel: t.cpg_ttpprice != null ? `Price: ${t.cpg_ttpprice}` : undefined }));
+}
+
+const MAX_TEXT_LEN = 2000;
+
+export function EgyDentalAuditModal({ record, onClose, onSaved, onDeactivated }: EgyDentalAuditModalProps) {
+  const toast = useToast();
+  const [tab, setTab] = useState<'audit' | 'lo'>('audit');
+  const [form, setForm] = useState<FormState>(() => initialForm(record));
+  const [loRows, setLoRows] = useState<LoRow[]>([]);
+  const [deletedLoIds, setDeletedLoIds] = useState<string[]>([]);
+  const [loLoading, setLoLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [deactivating, setDeactivating] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const isAudited = !!(record.cpg_auditdate || (record.cpg_filereviewed && record.cpg_filereviewed.includes('Yes')));
+
+  useEffect(() => {
+    // Reset the whole modal's local state when a different record is opened.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setForm(initialForm(record));
+    setTab('audit');
+    setErrors({});
+    let cancelled = false;
+    setLoLoading(true);
+    Cpg_egy_dentallostopportunitiesService.getAll({
+      select: ['cpg_egy_dentallostopportunityid', 'cpg_type', 'cpg_status', 'cpg_dentistscomment', 'cpg_dentalauditcomment', '_cpg_clv_value', '_cpg_ttp_value'],
+      filter: `_cpg_patient_value eq '${record.cpg_egy_dentalauditnotesid}'`,
+    }).then((res) => {
+      if (cancelled) return;
+      const rows: LoRow[] = res.success
+        ? res.data.map((lo: Cpg_egy_dentallostopportunities) => ({
+            key: lo.cpg_egy_dentallostopportunityid,
+            id: lo.cpg_egy_dentallostopportunityid,
+            isNew: false,
+            type: (lo.cpg_type as unknown as number) ?? LO_TYPE_TTP,
+            status: (lo.cpg_status as unknown as number) ?? LO_STATUS_PENDING,
+            dentistComment: lo.cpg_dentistscomment || '',
+            auditComment: lo.cpg_dentalauditcomment || '',
+            clv: lookupOption(lo._cpg_clv_value),
+            ttp: lookupOption(lo._cpg_ttp_value),
+          }))
+        : [];
+      setLoRows(rows);
+      setDeletedLoIds([]);
+      setLoLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [record]);
+
+  // Reconcile the CLV/TTP placeholders (id-only labels) against their real service names, since
+  // this SDK never resolves the "...name" FormattedValue companions on the LO record itself.
+  useEffect(() => {
+    if (!loRows.some((r) => (r.clv && r.clv.label === r.clv.id) || (r.ttp && r.ttp.label === r.ttp.id))) return;
+    let cancelled = false;
+    (async () => {
+      const clvIds = Array.from(new Set(loRows.filter((r) => r.clv && r.clv.label === r.clv.id).map((r) => r.clv!.id)));
+      const ttpIds = Array.from(new Set(loRows.filter((r) => r.ttp && r.ttp.label === r.ttp.id).map((r) => r.ttp!.id)));
+      const [clvResults, ttpResults] = await Promise.all([
+        Promise.all(clvIds.map((id) => Cpg_egy_clvdentalsService.get(id, { select: ['cpg_egy_clvdentalid', 'cpg_clvservicename'] }))),
+        Promise.all(ttpIds.map((id) => Cpg_egy_ttp_dentalsService.get(id, { select: ['cpg_egy_ttp_dentalid', 'cpg_ttpservicename'] }))),
+      ]);
+      if (cancelled) return;
+      const clvNameById = new Map(clvResults.filter((r) => r.success).map((r) => [r.data.cpg_egy_clvdentalid, r.data.cpg_clvservicename]));
+      const ttpNameById = new Map(ttpResults.filter((r) => r.success).map((r) => [r.data.cpg_egy_ttp_dentalid, r.data.cpg_ttpservicename]));
+      setLoRows((prev) =>
+        prev.map((r) => ({
+          ...r,
+          clv: r.clv && clvNameById.has(r.clv.id) ? { ...r.clv, label: clvNameById.get(r.clv.id)! } : r.clv,
+          ttp: r.ttp && ttpNameById.has(r.ttp.id) ? { ...r.ttp, label: ttpNameById.get(r.ttp.id)! } : r.ttp,
+        })),
+      );
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loRows.length]);
+
+  // Doctor Name has no preloaded reference list (systemusers is searched on demand), so its
+  // placeholder is reconciled with a single targeted lookup instead.
+  useEffect(() => {
+    const doctorId = record._cpg_doctorname_value;
+    if (!doctorId) return;
+    let cancelled = false;
+    SystemusersService.get(doctorId, { select: ['systemuserid', 'fullname'] }).then((res) => {
+      if (cancelled || !res.success || !res.data.fullname) return;
+      setForm((prev) => (prev.doctor && prev.doctor.id === doctorId && prev.doctor.label === doctorId ? { ...prev, doctor: { id: doctorId, label: res.data.fullname! } } : prev));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [record]);
+
+  const [auditorName, setAuditorName] = useState<string | null>(null);
+  useEffect(() => {
+    setAuditorName(null);
+    const auditorId = record._cpg_auditorname_value;
+    if (!auditorId) return;
+    let cancelled = false;
+    SystemusersService.get(auditorId, { select: ['systemuserid', 'fullname'] }).then((res) => {
+      if (!cancelled && res.success && res.data.fullname) setAuditorName(res.data.fullname);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [record]);
+
+  function setField<K extends keyof FormState>(key: K, value: FormState[K]) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function addLoRow() {
+    setLoRows((prev) => [
+      ...prev,
+      { key: `new-${Date.now()}-${prev.length}`, isNew: true, type: LO_TYPE_TTP, status: LO_STATUS_PENDING, dentistComment: '', auditComment: '', clv: null, ttp: null },
+    ]);
+  }
+  function removeLoRow(key: string) {
+    setLoRows((prev) => {
+      const row = prev.find((r) => r.key === key);
+      if (row && !row.isNew && row.id) setDeletedLoIds((ids) => [...ids, row.id!]);
+      return prev.filter((r) => r.key !== key);
+    });
+  }
+  function updateLoRow(key: string, patch: Partial<LoRow>) {
+    setLoRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  }
+
+  function validate(): string | null {
+    if (!form.doctor) return 'Doctor Name is required';
+    if (!form.reviewedDr.trim()) return 'Reviewed Dr. is required';
+    for (const row of loRows) {
+      const hasVal = row.type === LO_TYPE_CLV ? !!row.clv : !!row.ttp;
+      if (!hasVal) {
+        setTab('lo');
+        return 'CLV / TTP is required for all Lost Opportunity rows';
+      }
+    }
+    if (form.auditNotes.length > MAX_TEXT_LEN) {
+      setErrors({ auditNotes: `Audit Notes: maximum allowed length is ${MAX_TEXT_LEN} characters (current: ${form.auditNotes.length})` });
+      return `Audit Notes: maximum allowed length is ${MAX_TEXT_LEN} characters`;
+    }
+    setErrors({});
+    return null;
+  }
+
+  async function handleSave() {
+    const err = validate();
+    if (err) {
+      toast(err, 'Please correct the highlighted field.', 'alert');
+      return;
+    }
+    setSaving(true);
+    try {
+      const body: Partial<Omit<Cpg_egy_dentalauditnotesesBase, 'cpg_egy_dentalauditnotesid'>> = {
+        cpg_revieweddr: form.reviewedDr || undefined,
+        cpg_documentationcompliance: form.documentationCompliance ?? undefined,
+        cpg_ttpcompliance: form.ttpCompliance ?? undefined,
+        cpg_calltoaction: form.callToAction ? (parseInt(form.callToAction, 10) as never) : undefined,
+        cpg_auditnotes: form.auditNotes || undefined,
+        cpg_auditdate: new Date().toISOString().substring(0, 10),
+      };
+      if (form.doctor) body['cpg_DoctorName@odata.bind'] = `/systemusers(${form.doctor.id})`;
+
+      const rid = record.cpg_egy_dentalauditnotesid;
+      const patchResult = await Cpg_egy_dentalauditnotesesService.update(rid, body);
+      if (!patchResult.success) throw new Error(patchResult.error?.message ?? 'Save failed');
+
+      await Promise.all(deletedLoIds.map((id) => Cpg_egy_dentallostopportunitiesService.delete(id)));
+
+      await Promise.all(
+        loRows.map((row) => {
+          const loBody: Record<string, unknown> = {
+            cpg_type: row.type,
+            cpg_status: row.status,
+            cpg_dentistscomment: row.dentistComment || null,
+            cpg_dentalauditcomment: row.auditComment || null,
+          };
+          if (row.type === LO_TYPE_CLV && row.clv) loBody['cpg_CLV@odata.bind'] = `/cpg_egy_clvdentals(${row.clv.id})`;
+          if (row.type === LO_TYPE_TTP && row.ttp) loBody['cpg_TTP@odata.bind'] = `/cpg_egy_ttp_dentals(${row.ttp.id})`;
+          if (row.isNew) {
+            loBody['cpg_Patient@odata.bind'] = `/cpg_egy_dentalauditnoteses(${rid})`;
+            loBody.cpg_name = `${record.cpg_patientname} — Lost Opportunity`;
+            loBody.statecode = 0;
+            return Cpg_egy_dentallostopportunitiesService.create(loBody as never);
+          }
+          return Cpg_egy_dentallostopportunitiesService.update(row.id!, loBody as never);
+        }),
+      );
+
+      const fresh = await Cpg_egy_dentalauditnotesesService.get(rid);
+      toast('Saved', 'Audit saved successfully.', 'success');
+      onSaved(fresh.success ? fresh.data : { ...record, ...patchResult.data });
+    } catch (err) {
+      toast('Save failed', err instanceof Error ? err.message : 'Unknown error', 'alert');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDeactivate() {
+    if (!window.confirm('Are you sure you want to deactivate this record?')) return;
+    setDeactivating(true);
+    try {
+      const rid = record.cpg_egy_dentalauditnotesid;
+      const result = await Cpg_egy_dentalauditnotesesService.update(rid, { statecode: 1, statuscode: 2 });
+      if (!result.success) throw new Error(result.error?.message ?? 'Deactivation failed');
+      toast('Deactivated', 'Record deactivated successfully.', 'success');
+      onDeactivated(rid);
+    } catch (err) {
+      toast('Deactivation failed', err instanceof Error ? err.message : 'Unknown error', 'alert');
+    } finally {
+      setDeactivating(false);
+    }
+  }
+
+  return (
+    <div className="oa-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="oa-modal">
+        <div className="oa-mhd">
+          <div>
+            <div className="oa-mht">{isAudited ? 'Edit Dental Audit' : 'New Dental Audit'}</div>
+            <div className="oa-mhs">
+              {isAudited ? (
+                <>Audited by: {auditorName || '–'}{record.cpg_auditdate ? ` on ${formatDate(record.cpg_auditdate)}` : ''}</>
+              ) : (
+                '–'
+              )}
+            </div>
+          </div>
+          <button className="oa-mcl" onClick={onClose}>✕</button>
+        </div>
+
+        <div className="oa-vbar">
+          <div><div className="oa-vbl">Patient</div><div className="oa-vbv">{record.cpg_patientname || '–'}</div></div>
+          <div><div className="oa-vbl">File Number</div><div className="oa-vbv mo">{record.cpg_filenumberpatientid || '–'}</div></div>
+          <div><div className="oa-vbl">Mobile</div><div className="oa-vbv">{record.cpg_mobilenumber || '–'}</div></div>
+          <div><div className="oa-vbl">Examination Date</div><div className="oa-vbv mo">{formatDate(record.cpg_date)}</div></div>
+          <div><div className="oa-vbl">Doctor (Dot Care)</div><div className="oa-vbv">{record.cpg_doctornamedotcare || '–'}</div></div>
+          <div><div className="oa-vbl">Specialty</div><div className="oa-vbv">{record.cpg_specialty || '–'}</div></div>
+          <div><div className="oa-vbl">Account</div><div className="oa-vbv">{record.cpg_account || '–'}</div></div>
+          <div><div className="oa-vbl">Sub-Account</div><div className="oa-vbv">{record.cpg_subaccount || '–'}</div></div>
+          <div><div className="oa-vbl">Payment Type</div><div className="oa-vbv">{record.cpg_paymenttype || '–'}</div></div>
+          <div><div className="oa-vbl">Business Unit</div><div className="oa-vbv">{record.cpg_bu || '–'}</div></div>
+          <div><div className="oa-vbl">Follow Up</div><div className="oa-vbv">{record.cpg_followup || '–'}</div></div>
+          <div><div className="oa-vbl">Visit ID</div><div className="oa-vbv mo">{record.cpg_visitid ?? '–'}</div></div>
+        </div>
+
+        <div className="oa-mts">
+          <button className={`oa-mt${tab === 'audit' ? ' active' : ''}`} onClick={() => setTab('audit')}>Audit Record</button>
+          <button className={`oa-mt${tab === 'lo' ? ' active' : ''}`} onClick={() => setTab('lo')}>
+            Lost Opportunities <span className="oa-tc">{loRows.length}</span>
+          </button>
+        </div>
+
+        <div className="oa-mbody">
+          {tab === 'audit' && (
+            <div className="oa-tp active">
+              <div className="oa-fs">
+                <div className="oa-fst">Doctor &amp; Auditor Information</div>
+                <div className="oa-fg2">
+                  <div className="oa-fg">
+                    <label className="oa-fl">Doctor Name <span className="req">* Required</span></label>
+                    <SearchableSelect value={form.doctor} onChange={(v) => setField('doctor', v)} search={searchDoctors} placeholder="Search doctor…" />
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Reviewed Dr. <span className="req">* Required</span></label>
+                    <input className="oa-fc" value={form.reviewedDr} onChange={(e) => setField('reviewedDr', e.target.value)} />
+                  </div>
+                </div>
+              </div>
+
+              <div className="oa-fs">
+                <div className="oa-fst">Compliance &amp; Action</div>
+                <div className="oa-fg3">
+                  <div className="oa-fg">
+                    <label className="oa-fl">Documentation Compliance</label>
+                    <select className="oa-fc" value={ynValue(form.documentationCompliance)} onChange={(e) => setField('documentationCompliance', parseYn(e.target.value))}>
+                      <option value="">-- Select --</option>
+                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">TTP Compliance</label>
+                    <select className="oa-fc" value={ynValue(form.ttpCompliance)} onChange={(e) => setField('ttpCompliance', parseYn(e.target.value))}>
+                      <option value="">-- Select --</option>
+                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Call to Action</label>
+                    <select className="oa-fc" value={form.callToAction} onChange={(e) => setField('callToAction', e.target.value)}>
+                      <option value="">-- Select --</option>
+                      {enumToOptions(Cpg_egy_dentalauditnotesescpg_calltoaction).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div className="oa-fs">
+                <div className="oa-fst">Audit Notes</div>
+                <div className="oa-fg3">
+                  <div className="oa-fg s3">
+                    <textarea className="oa-fc" rows={4} value={form.auditNotes} onChange={(e) => setField('auditNotes', e.target.value)} />
+                    {errors.auditNotes && <div className="oa-fc-err">{errors.auditNotes}</div>}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {tab === 'lo' && (
+            <div className="oa-tp active">
+              {loLoading ? (
+                <div className="oa-empty-grid"><Loader label="Loading lost opportunities…" /></div>
+              ) : loRows.length === 0 ? (
+                <div className="oa-empty-grid">No lost opportunities linked to this record.</div>
+              ) : (
+                <div className="oa-sg-wrap">
+                  <table className="oa-sg">
+                    <thead>
+                      <tr>
+                        <th>Type</th>
+                        <th>CLV / TTP <span style={{ color: 'var(--danger)' }}>*</span></th>
+                        <th>Status</th>
+                        <th>Dentist Comment</th>
+                        <th>Audit Comment</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {loRows.map((row) => {
+                        const isCLV = row.type === LO_TYPE_CLV;
+                        return (
+                          <tr key={row.key}>
+                            <td style={{ minWidth: 90 }}>
+                              <select
+                                className="oa-fc"
+                                value={row.type}
+                                onChange={(e) => updateLoRow(row.key, { type: parseInt(e.target.value, 10), clv: null, ttp: null })}
+                              >
+                                <option value={LO_TYPE_TTP}>TTP</option>
+                                <option value={LO_TYPE_CLV}>CLV</option>
+                              </select>
+                            </td>
+                            <td style={{ minWidth: 200 }}>
+                              {isCLV ? (
+                                <SearchableSelect value={row.clv} onChange={(v) => updateLoRow(row.key, { clv: v })} placeholder="Search CLV…" search={searchEgyClv} />
+                              ) : (
+                                <SearchableSelect value={row.ttp} onChange={(v) => updateLoRow(row.key, { ttp: v })} placeholder="Search TTP…" search={searchEgyTtp} />
+                              )}
+                            </td>
+                            <td style={{ minWidth: 130 }}>
+                              <select className="oa-fc" value={row.status} onChange={(e) => updateLoRow(row.key, { status: parseInt(e.target.value, 10) })}>
+                                {enumToOptions(Cpg_egy_dentallostopportunitiescpg_status).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                              </select>
+                            </td>
+                            <td style={{ minWidth: 160 }}>
+                              <textarea className="oa-fc" value={row.dentistComment} onChange={(e) => updateLoRow(row.key, { dentistComment: e.target.value })} />
+                            </td>
+                            <td style={{ minWidth: 160 }}>
+                              <textarea className="oa-fc" value={row.auditComment} onChange={(e) => updateLoRow(row.key, { auditComment: e.target.value })} />
+                            </td>
+                            <td>
+                              <button className="oa-dr" title="Remove" onClick={() => removeLoRow(row.key)}>✕</button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <button className="oa-arb" onClick={addLoRow}>+ Add Lost Opportunity</button>
+            </div>
+          )}
+        </div>
+
+        <div className="oa-mft">
+          <span className="oa-sm"></span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="oa-obtn danger" onClick={handleDeactivate} disabled={deactivating}>
+              {deactivating ? <Loader inline size="small" label="Deactivating…" /> : 'Deactivate'}
+            </button>
+            <button className="oa-cnb" onClick={onClose}>Cancel</button>
+            <button className="oa-svb" onClick={handleSave} disabled={saving}>
+              {saving ? <Loader inline size="small" label="Saving…" /> : 'Save Audit'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
