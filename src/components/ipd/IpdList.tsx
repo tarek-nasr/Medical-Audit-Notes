@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ipd_visitsService } from '../../generated/services/Ipd_visitsService';
 import type { Ipd_visits } from '../../generated/models/Ipd_visitsModel';
 import { Ipd_visitscpg_admissionstatus } from '../../generated/models/Ipd_visitsModel';
@@ -8,6 +8,7 @@ import { SystemusersService } from '../../generated/services/SystemusersService'
 import { useEntityList } from '../../hooks/useEntityList';
 import { fetchAllPages } from '../../utils/dataverse';
 import { MultiCheckFilter } from '../common/MultiCheckFilter';
+import { TopScrollBar } from '../common/TopScrollBar';
 import { Pager } from '../tables/Pager';
 import { IpdAuditModal } from './IpdAuditModal';
 import { AssignUserModal } from '../opd/AssignUserModal';
@@ -204,6 +205,7 @@ export function IpdList() {
   const [assignModalOpen, setAssignModalOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const toast = useToast();
+  const tableWrapRef = useRef<HTMLDivElement>(null);
 
   const today = new Date().toISOString().split('T')[0];
 
@@ -661,7 +663,9 @@ export function IpdList() {
         {error && <div className="alert-banner ab-warn"><span>⚠️</span><span>{error}</span></div>}
 
         {!error && (
-          <div className="oa-table-wrap">
+          <>
+          <TopScrollBar targetRef={tableWrapRef} />
+          <div className="oa-table-wrap" ref={tableWrapRef}>
             <table className="oa-table">
               <thead>
                 <tr>
@@ -749,6 +753,7 @@ export function IpdList() {
               </tbody>
             </table>
           </div>
+          </>
         )}
         <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end' }}>
           <Pager page={currentPage} totalPages={totalPages} onChange={setPage} />

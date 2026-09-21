@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Loader } from '../common/Loader';
+import { TopScrollBar } from '../common/TopScrollBar';
 import { Pager } from './Pager';
 import '../../styles/opd-audit.css';
 
@@ -25,6 +26,7 @@ const DEFAULT_PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 export function DataTable<T>({ columns, rows, keyField, loading, error, emptyMessage, pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS }: DataTableProps<T>) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(pageSizeOptions[1] ?? pageSizeOptions[0] ?? 25);
+  const tableWrapRef = useRef<HTMLDivElement>(null);
 
   // Jump back to page 1 whenever the caller hands us a different result set (a new search
   // term, a changed filter, a reload) — otherwise the view could silently land on a page that
@@ -67,7 +69,8 @@ export function DataTable<T>({ columns, rows, keyField, loading, error, emptyMes
 
   return (
     <div>
-      <div className="data-table-wrap">
+      <TopScrollBar targetRef={tableWrapRef} />
+      <div className="data-table-wrap" ref={tableWrapRef}>
         <table className="data-table">
           <thead>
             <tr>

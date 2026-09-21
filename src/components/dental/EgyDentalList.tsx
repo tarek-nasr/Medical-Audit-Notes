@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Cpg_egy_dentalauditnotesesService } from '../../generated/services/Cpg_egy_dentalauditnotesesService';
 import type { Cpg_egy_dentalauditnoteses, Cpg_egy_dentalauditnotesesBase } from '../../generated/models/Cpg_egy_dentalauditnotesesModel';
 import { Cpg_egy_dentalauditnotesescpg_calltoaction } from '../../generated/models/Cpg_egy_dentalauditnotesesModel';
@@ -6,6 +6,7 @@ import { SystemusersService } from '../../generated/services/SystemusersService'
 import { useEntityList } from '../../hooks/useEntityList';
 import { fetchAllPages } from '../../utils/dataverse';
 import { MultiCheckFilter } from '../common/MultiCheckFilter';
+import { TopScrollBar } from '../common/TopScrollBar';
 import { Pager } from '../tables/Pager';
 import { EgyDentalAuditModal } from './EgyDentalAuditModal';
 import { AssignUserModal } from '../opd/AssignUserModal';
@@ -178,6 +179,7 @@ export function EgyDentalList() {
   const [exporting, setExporting] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const toast = useToast();
+  const tableWrapRef = useRef<HTMLDivElement>(null);
 
   const today = new Date().toISOString().split('T')[0];
 
@@ -565,7 +567,9 @@ export function EgyDentalList() {
         {error && <div className="alert-banner ab-warn"><span>⚠️</span><span>{error}</span></div>}
 
         {!error && (
-          <div className="oa-table-wrap">
+          <>
+          <TopScrollBar targetRef={tableWrapRef} />
+          <div className="oa-table-wrap" ref={tableWrapRef}>
             <table className="oa-table">
               <thead>
                 <tr>
@@ -642,6 +646,7 @@ export function EgyDentalList() {
               </tbody>
             </table>
           </div>
+          </>
         )}
         <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end' }}>
           <Pager page={currentPage} totalPages={totalPages} onChange={setPage} />

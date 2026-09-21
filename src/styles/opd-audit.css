@@ -46,6 +46,13 @@
 .oa-refresh-btn:disabled { opacity: .5; cursor: not-allowed; }
 
 .oa-table-wrap { overflow-x: auto; border-radius: var(--r-sm); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+/* A thin scrollbar mirrored above a wide table, so a user doesn't have to scroll all the way
+   down to the bottom edge just to pan the table horizontally. */
+.oa-top-scroll { overflow-x: auto; overflow-y: hidden; height: 14px; margin-bottom: 6px; }
+.oa-top-scroll::-webkit-scrollbar { height: 8px; }
+.oa-top-scroll::-webkit-scrollbar-track { background: var(--canvas); border-radius: 4px; }
+.oa-top-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.oa-top-scroll::-webkit-scrollbar-thumb:hover { background: var(--gold-dark); }
 .oa-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; white-space: nowrap; }
 .oa-table th { background: var(--gold-dark); color: #fff; padding: 12px 14px; font: 600 10.5px var(--sans); text-transform: uppercase; letter-spacing: .5px; position: sticky; top: 0; z-index: 1; text-align: left; }
 .oa-table th.sortable { cursor: pointer; }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Cpg_egy_ermedicalauditnotesService } from '../../generated/services/Cpg_egy_ermedicalauditnotesService';
 import type { Cpg_egy_ermedicalauditnotes, Cpg_egy_ermedicalauditnotesBase } from '../../generated/models/Cpg_egy_ermedicalauditnotesModel';
 import { Cpg_egy_ermedicalauditnotescpg_gender } from '../../generated/models/Cpg_egy_ermedicalauditnotesModel';
@@ -7,6 +7,7 @@ import { BusinessunitsService } from '../../generated/services/BusinessunitsServ
 import { useEntityList } from '../../hooks/useEntityList';
 import { fetchAllPages } from '../../utils/dataverse';
 import { MultiCheckFilter } from '../common/MultiCheckFilter';
+import { TopScrollBar } from '../common/TopScrollBar';
 import { Pager } from '../tables/Pager';
 import { EgyErAuditModal } from './EgyErAuditModal';
 import { AssignUserModal } from '../opd/AssignUserModal';
@@ -219,6 +220,7 @@ export function EgyErList() {
   const [refreshTick, setRefreshTick] = useState(0);
   const [exporting, setExporting] = useState(false);
   const toast = useToast();
+  const tableWrapRef = useRef<HTMLDivElement>(null);
 
   const today = new Date().toISOString().split('T')[0];
 
@@ -629,7 +631,9 @@ export function EgyErList() {
         {error && <div className="alert-banner ab-warn"><span>⚠️</span><span>{error}</span></div>}
 
         {!error && (
-          <div className="oa-table-wrap">
+          <>
+          <TopScrollBar targetRef={tableWrapRef} />
+          <div className="oa-table-wrap" ref={tableWrapRef}>
             <table className="oa-table">
               <thead>
                 <tr>
@@ -700,6 +704,7 @@ export function EgyErList() {
               </tbody>
             </table>
           </div>
+          </>
         )}
         <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end' }}>
           <Pager page={currentPage} totalPages={totalPages} onChange={setPage} />
