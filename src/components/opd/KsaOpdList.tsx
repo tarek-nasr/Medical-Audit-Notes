@@ -630,7 +630,12 @@ export function KsaOpdList() {
             <button className="oa-refresh-btn" onClick={handleRefresh} disabled={dataLoading}>
               {dataLoading ? <Loader inline size="small" label="Refreshing…" /> : '↻ Refresh Data'}
             </button>
-            <button className="oa-refresh-btn" onClick={handleExport} disabled={exporting} title="Export all currently filtered records and their Lost Opportunities to a single Excel sheet">
+            <button
+              className="oa-refresh-btn"
+              onClick={handleExport}
+              disabled={exporting || dataLoading}
+              title={dataLoading ? 'Waiting for data to finish refreshing…' : 'Export all currently filtered records and their Lost Opportunities to a single Excel sheet'}
+            >
               {exporting ? <Loader inline size="small" label="Exporting…" /> : '⭳ Export to Excel'}
             </button>
           </div>

@@ -10,6 +10,7 @@ import { MultiCheckFilter } from '../common/MultiCheckFilter';
 import { Pager } from '../tables/Pager';
 import { EgyErAuditModal } from './EgyErAuditModal';
 import { AssignUserModal } from '../opd/AssignUserModal';
+import { exportErToExcel } from './exportErExcel';
 import { Loader } from '../common/Loader';
 import { useToast } from '../Toast';
 import { formatDate } from '../../utils/format';
@@ -216,6 +217,7 @@ export function EgyErList() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [assignModalOpen, setAssignModalOpen] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [exporting, setExporting] = useState(false);
   const toast = useToast();
 
   const today = new Date().toISOString().split('T')[0];
@@ -492,6 +494,18 @@ export function EgyErList() {
     handleRefresh();
   }
 
+  async function handleExport() {
+    setExporting(true);
+    try {
+      const count = await exportErToExcel(sorted);
+      toast('Exported', `Exported ${count.toLocaleString()} records.`, 'success');
+    } catch (err) {
+      toast('Export failed', err instanceof Error ? err.message : 'Unknown error', 'alert');
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <div className="oa-page">
       <div className="oa-card">
@@ -580,6 +594,14 @@ export function EgyErList() {
             Visit List
             <button className="oa-refresh-btn" onClick={handleRefresh} disabled={dataLoading}>
               {dataLoading ? <Loader inline size="small" label="Refreshing…" /> : '↻ Refresh Data'}
+            </button>
+            <button
+              className="oa-refresh-btn"
+              onClick={handleExport}
+              disabled={exporting || dataLoading}
+              title={dataLoading ? 'Waiting for data to finish refreshing…' : 'Export all currently filtered records, their Lost Opportunities and Overuses to a single Excel sheet'}
+            >
+              {exporting ? <Loader inline size="small" label="Exporting…" /> : '⭳ Export to Excel'}
             </button>
           </div>
           <div className="oa-toolbar-right">
