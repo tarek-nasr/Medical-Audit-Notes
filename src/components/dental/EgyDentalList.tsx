@@ -108,14 +108,17 @@ function buildODataFilter(f: FilterState): string {
   }
   if (f.auditStatusFilter === 'yes') parts.push("(cpg_auditdate ne null or contains(cpg_filereviewed,'Yes'))");
   else if (f.auditStatusFilter === 'no') parts.push("(cpg_auditdate eq null and not contains(cpg_filereviewed,'Yes'))");
-  if (f.paymentTypeFilter) parts.push(`tolower(cpg_paymenttype) eq '${odEsc(f.paymentTypeFilter)}'`);
+  // Dataverse's default collation is case-insensitive, so a plain `eq` already matches
+  // regardless of case — tolower() isn't needed, and this environment rejects it outright
+  // (0x8006088a "The 'tolower' function isn't supported").
+  if (f.paymentTypeFilter) parts.push(`cpg_paymenttype eq '${odEsc(f.paymentTypeFilter)}'`);
   if (f.docComplianceFilter) parts.push(`cpg_documentationcompliance eq ${f.docComplianceFilter}`);
   if (f.ttpComplianceFilter) parts.push(`cpg_ttpcompliance eq ${f.ttpComplianceFilter}`);
   if (f.owners.size) parts.push(`(${Array.from(f.owners).map((x) => `_ownerid_value eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.auditors.size) parts.push(`(${Array.from(f.auditors).map((x) => `_cpg_auditorname_value eq '${odEsc(x)}'`).join(' or ')})`);
-  if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `tolower(cpg_specialty) eq '${odEsc(x)}'`).join(' or ')})`);
-  if (f.doctors.size) parts.push(`(${Array.from(f.doctors).map((x) => `tolower(cpg_doctornamedotcare) eq '${odEsc(x)}'`).join(' or ')})`);
-  if (f.businessUnits.size) parts.push(`(${Array.from(f.businessUnits).map((x) => `tolower(cpg_bu) eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `cpg_specialty eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.doctors.size) parts.push(`(${Array.from(f.doctors).map((x) => `cpg_doctornamedotcare eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.businessUnits.size) parts.push(`(${Array.from(f.businessUnits).map((x) => `cpg_bu eq '${odEsc(x)}'`).join(' or ')})`);
   const examRange = buildDateRangeFilter('cpg_date', f.examDateFrom, f.examDateTo);
   if (examRange) parts.push(examRange);
   const auditRange = buildDateRangeFilter('cpg_auditdate', f.auditDateFrom, f.auditDateTo);

@@ -467,12 +467,17 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
       ['servicesRequired', 'Services Required'],
       ['servicesDone', 'Services Done'],
     ];
+    const svcErrors: Record<string, string> = {};
     for (const [key, label] of svcFields) {
       const v = form[key] as string;
       if (v !== '') {
-        const n = parseInt(v, 10);
-        if (Number.isNaN(n) || n < 0 || n > MAX_SERVICE_VAL) return `${label} must be a whole number between 0 and ${MAX_SERVICE_VAL.toLocaleString()}`;
+        const n = Number(v);
+        if (!Number.isInteger(n) || n < 0 || n > MAX_SERVICE_VAL) svcErrors[key] = `${label} must be a whole number between 0 and ${MAX_SERVICE_VAL.toLocaleString()}`;
       }
+    }
+    if (Object.keys(svcErrors).length) {
+      setErrors(svcErrors);
+      return Object.values(svcErrors)[0];
     }
     for (const row of loRows) {
       const hasVal = row.type === LO_TYPE_CLV ? !!row.clv : !!row.cmp;
@@ -830,14 +835,17 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
                   <div className="oa-fg">
                     <label className="oa-fl">Services Requested <span className="req">* Required</span></label>
                     <input type="number" className="oa-fc" min={0} max={MAX_SERVICE_VAL} value={form.servicesRequested} onChange={(e) => setField('servicesRequested', e.target.value)} placeholder="0" />
+                    {errors.servicesRequested && <div className="oa-fc-err">{errors.servicesRequested}</div>}
                   </div>
                   <div className="oa-fg">
                     <label className="oa-fl">Services Required</label>
                     <input type="number" className="oa-fc" min={0} max={MAX_SERVICE_VAL} value={form.servicesRequired} onChange={(e) => setField('servicesRequired', e.target.value)} placeholder="0" />
+                    {errors.servicesRequired && <div className="oa-fc-err">{errors.servicesRequired}</div>}
                   </div>
                   <div className="oa-fg">
                     <label className="oa-fl">Services Done</label>
                     <input type="number" className="oa-fc" min={0} max={MAX_SERVICE_VAL} value={form.servicesDone} onChange={(e) => setField('servicesDone', e.target.value)} placeholder="0" />
+                    {errors.servicesDone && <div className="oa-fc-err">{errors.servicesDone}</div>}
                   </div>
 
                   <div className="oa-fg">

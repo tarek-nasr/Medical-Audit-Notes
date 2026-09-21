@@ -47,6 +47,8 @@ interface LoRow {
   auditComment: string;
   clv: SelectOption | null;
   ttp: SelectOption | null;
+  clvPrice?: number;
+  ttpPrice?: number;
 }
 
 function ynValue(v: YesNo): string {
@@ -89,6 +91,15 @@ async function searchEgyTtp(query: string): Promise<SelectOption[]> {
   return result.data.filter((t) => t.cpg_ttpservicename).map((t) => ({ id: t.cpg_egy_ttp_dentalid, label: t.cpg_ttpservicename, sublabel: t.cpg_ttpprice != null ? `Price: ${t.cpg_ttpprice}` : undefined }));
 }
 
+async function fetchEgyClvPrice(id: string): Promise<number | undefined> {
+  const res = await Cpg_egy_clvdentalsService.get(id, { select: ['cpg_egy_clvdentalid', 'cpg_clvprice'] });
+  return res.success ? res.data.cpg_clvprice ?? undefined : undefined;
+}
+async function fetchEgyTtpPrice(id: string): Promise<number | undefined> {
+  const res = await Cpg_egy_ttp_dentalsService.get(id, { select: ['cpg_egy_ttp_dentalid', 'cpg_ttpprice'] });
+  return res.success ? res.data.cpg_ttpprice ?? undefined : undefined;
+}
+
 const MAX_TEXT_LEN = 2000;
 
 export function EgyDentalAuditModal({ record, onClose, onSaved, onDeactivated }: EgyDentalAuditModalProps) {
@@ -113,7 +124,17 @@ export function EgyDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
     let cancelled = false;
     setLoLoading(true);
     Cpg_egy_dentallostopportunitiesService.getAll({
-      select: ['cpg_egy_dentallostopportunityid', 'cpg_type', 'cpg_status', 'cpg_dentistscomment', 'cpg_dentalauditcomment', '_cpg_clv_value', '_cpg_ttp_value'],
+      select: [
+        'cpg_egy_dentallostopportunityid',
+        'cpg_type',
+        'cpg_status',
+        'cpg_dentistscomment',
+        'cpg_dentalauditcomment',
+        '_cpg_clv_value',
+        '_cpg_ttp_value',
+        'cpg_clvfinalprice',
+        'cpg_ttpfinalprice',
+      ],
       filter: `_cpg_patient_value eq '${record.cpg_egy_dentalauditnotesid}'`,
     }).then((res) => {
       if (cancelled) return;
@@ -128,6 +149,8 @@ export function EgyDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
             auditComment: lo.cpg_dentalauditcomment || '',
             clv: lookupOption(lo._cpg_clv_value),
             ttp: lookupOption(lo._cpg_ttp_value),
+            clvPrice: lo.cpg_clvfinalprice ?? undefined,
+            ttpPrice: lo.cpg_ttpfinalprice ?? undefined,
           }))
         : [];
       setLoRows(rows);
@@ -268,8 +291,14 @@ export function EgyDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
             cpg_dentistscomment: row.dentistComment || null,
             cpg_dentalauditcomment: row.auditComment || null,
           };
-          if (row.type === LO_TYPE_CLV && row.clv) loBody['cpg_CLV@odata.bind'] = `/cpg_egy_clvdentals(${row.clv.id})`;
-          if (row.type === LO_TYPE_TTP && row.ttp) loBody['cpg_TTP@odata.bind'] = `/cpg_egy_ttp_dentals(${row.ttp.id})`;
+          if (row.type === LO_TYPE_CLV && row.clv) {
+            loBody['cpg_CLV@odata.bind'] = `/cpg_egy_clvdentals(${row.clv.id})`;
+            loBody.cpg_clvfinalprice = row.clvPrice ?? null;
+          }
+          if (row.type === LO_TYPE_TTP && row.ttp) {
+            loBody['cpg_TTP@odata.bind'] = `/cpg_egy_ttp_dentals(${row.ttp.id})`;
+            loBody.cpg_ttpfinalprice = row.ttpPrice ?? null;
+          }
           if (row.isNew) {
             loBody['cpg_Patient@odata.bind'] = `/cpg_egy_dentalauditnoteses(${rid})`;
             loBody.cpg_name = `${record.cpg_patientname} — Lost Opportunity`;
@@ -437,9 +466,25 @@ export function EgyDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
                             </td>
                             <td style={{ minWidth: 200 }}>
                               {isCLV ? (
-                                <SearchableSelect value={row.clv} onChange={(v) => updateLoRow(row.key, { clv: v })} placeholder="Search CLV…" search={searchEgyClv} />
+                                <SearchableSelect
+                                  value={row.clv}
+                                  onChange={(v) => {
+                                    updateLoRow(row.key, { clv: v, clvPrice: undefined });
+                                    if (v) fetchEgyClvPrice(v.id).then((price) => updateLoRow(row.key, { clvPrice: price }));
+                                  }}
+                                  placeholder="Search CLV…"
+                                  search={searchEgyClv}
+                                />
                               ) : (
-                                <SearchableSelect value={row.ttp} onChange={(v) => updateLoRow(row.key, { ttp: v })} placeholder="Search TTP…" search={searchEgyTtp} />
+                                <SearchableSelect
+                                  value={row.ttp}
+                                  onChange={(v) => {
+                                    updateLoRow(row.key, { ttp: v, ttpPrice: undefined });
+                                    if (v) fetchEgyTtpPrice(v.id).then((price) => updateLoRow(row.key, { ttpPrice: price }));
+                                  }}
+                                  placeholder="Search TTP…"
+                                  search={searchEgyTtp}
+                                />
                               )}
                             </td>
                             <td style={{ minWidth: 130 }}>

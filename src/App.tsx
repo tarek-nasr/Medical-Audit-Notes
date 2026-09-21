@@ -42,7 +42,9 @@ function WorkspacePlaceholder({ groupLabel, itemLabel }: { groupLabel: string; i
 function App() {
   const [activeGroup, setActiveGroup] = useState('opd');
   const [activeItem, setActiveItem] = useState('egy-opd');
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  // Below 768px the sidebar becomes a full-height overlay (see design-system.css) rather than
+  // pushing content, so it should start closed there instead of covering the whole screen.
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 768);
 
   const group = NAV_GROUPS.find((g) => g.id === activeGroup);
   const item = group?.items.find((i): i is NavSubItem => isNavSubItem(i) && i.id === activeItem);
@@ -81,8 +83,12 @@ function App() {
           onSelect={(groupId, itemId) => {
             setActiveGroup(groupId);
             setActiveItem(itemId);
+            // On mobile the sidebar overlays the page, so keeping it open after navigating
+            // would hide the workspace the user just chose.
+            if (window.innerWidth <= 768) setSidebarOpen(false);
           }}
         />
+        {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
         <div className={`main-content${sidebarOpen ? '' : ' full'}`}>{renderWorkspace()}</div>
       </div>
     </ToastProvider>

@@ -364,8 +364,11 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
     if (!form.provisionalDiagnosis) return 'Provisional Diagnosis is required';
     if (!form.finalDiagnosis) return 'Final Diagnosis is required';
     if (!form.icdChosen) return 'ICD Chosen is required';
-    if (form.managementPlanPresence === '769380001' && !form.managementPlanComment.trim()) {
-      return 'Comment is required when Management Plan is Absent';
+    const managementCommentIsRequired =
+      form.managementPlanPresence === '769380001' ||
+      (form.managementPlanPresence === '769380000' && form.managementPlanQuality === '769380001');
+    if (managementCommentIsRequired && !form.managementPlanComment.trim()) {
+      return 'Comment is required when Management Plan is Absent or Quality is Inadequate';
     }
     if (
       form.operativeCase === true &&
@@ -584,7 +587,9 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
   const showIcd10Accuracy = form.icdChosen === '769380000';
   const showManagementQuality = form.managementPlanPresence === '769380000';
   const showManagementComment = (form.managementPlanPresence === '769380000' && form.managementPlanQuality === '769380001') || form.managementPlanPresence === '769380001';
-  const managementCommentRequired = form.managementPlanPresence === '769380001';
+  const managementCommentRequired =
+    form.managementPlanPresence === '769380001' ||
+    (form.managementPlanPresence === '769380000' && form.managementPlanQuality === '769380001');
   const showMorbidityDetail = form.morbidityTrigger === true;
   const showOperativeDetail = form.operativeCase === true;
   const showOrNotesComment = showOperativeDetail && (form.operativeNotesMatchOperationCode === '769380001' || form.operativeNotesMatchOperationCode === '769380002');

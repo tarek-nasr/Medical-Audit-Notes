@@ -223,6 +223,21 @@ input, select, textarea { font-family: var(--body); }
   .stat-row { grid-template-columns: repeat(2, 1fr); }
 }
 
+/* Below 768px the sidebar overlays the page instead of pushing .main-content over, since a
+   268px-fixed sidebar leaves too little room for forms/tables on a phone-width screen. */
+.sidebar-backdrop { display: none; }
+@media (max-width: 768px) {
+  .sidebar { z-index: 300; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
+  .main-content, .main-content.full { margin-left: 0; }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 64px 0 0 0;
+    background: rgba(0, 0, 0, .35);
+    z-index: 250;
+  }
+}
+
 /* ==========================================================================
    4.1 Stat Card
    ========================================================================== */
