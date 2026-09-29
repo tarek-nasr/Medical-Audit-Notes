@@ -23,6 +23,7 @@ import { SearchableSelect, type SelectOption } from '../common/SearchableSelect'
 import { useRefLists, searchDoctors } from '../../hooks/useRefLists';
 import { useToast } from '../Toast';
 import { Loader } from '../common/Loader';
+import { useConfirm } from '../../hooks/useConfirm';
 import { enumToOptions, YES_NO_OPTIONS } from '../opd/enumOptions';
 import { formatDate } from '../../utils/format';
 
@@ -225,6 +226,7 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
   const [overuseLoading, setOveruseLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
+  const [askConfirm, confirmDialog] = useConfirm();
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const isAudited = !!(record.cpg_auditdate || (record.cpg_filereviewed && record.cpg_filereviewed.includes('Yes')));
@@ -589,7 +591,13 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
   }
 
   async function handleDeactivate() {
-    if (!window.confirm('Are you sure you want to deactivate this record?')) return;
+    const ok = await askConfirm({
+      title: 'Deactivate this record?',
+      message: 'The record will be marked inactive and removed from the list.',
+      confirmLabel: 'Deactivate',
+      tone: 'danger',
+    });
+    if (!ok) return;
     setDeactivating(true);
     try {
       const rid = record.cpg_egy_ermedicalauditnoteid;
@@ -609,6 +617,7 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
 
   return (
     <div className="oa-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      {confirmDialog}
       <div className="oa-modal">
         <div className="oa-mhd">
           <div>

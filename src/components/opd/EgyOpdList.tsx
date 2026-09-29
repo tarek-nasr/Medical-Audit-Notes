@@ -170,15 +170,16 @@ function buildODataFilter(f: FilterState): string {
   if (f.auditStatusFilter === 'yes') parts.push("(cpg_auditdate ne null or contains(cpg_filereviewed,'Yes'))");
   else if (f.auditStatusFilter === 'no') parts.push("(cpg_auditdate eq null and not contains(cpg_filereviewed,'Yes'))");
   // Payment Type/Specialty/Doctor/Account values are free text and often the same choice
-  // entered with different casing (e.g. "Cash" and "cash") — options are deduplicated
-  // case-insensitively (see the dedupeCaseInsensitive() option-building below), so the filter
-  // values here are already lowercased and must be matched via tolower() rather than eq.
-  if (f.paymentTypeFilter) parts.push(`tolower(cpg_paymenttype) eq '${odEsc(f.paymentTypeFilter)}'`);
+  // entered with different casing (e.g. "Cash" and "cash"); options are deduplicated
+  // case-insensitively and the filter values are lowercased. Dataverse's default collation is
+  // case-insensitive, so a plain `eq` still matches every casing. tolower() isn't needed, and
+  // this environment rejects it outright (0x8006088a "The 'tolower' function isn't supported").
+  if (f.paymentTypeFilter) parts.push(`cpg_paymenttype eq '${odEsc(f.paymentTypeFilter)}'`);
   if (f.owners.size) parts.push(`(${Array.from(f.owners).map((x) => `_ownerid_value eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.auditors.size) parts.push(`(${Array.from(f.auditors).map((x) => `_cpg_auditorname_value eq '${odEsc(x)}'`).join(' or ')})`);
-  if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `tolower(cpg_specialtydotcare) eq '${odEsc(x)}'`).join(' or ')})`);
-  if (f.doctors.size) parts.push(`(${Array.from(f.doctors).map((x) => `tolower(cpg_doctornamedotcare) eq '${odEsc(x)}'`).join(' or ')})`);
-  if (f.accounts.size) parts.push(`(${Array.from(f.accounts).map((x) => `tolower(cpg_accounts) eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `cpg_specialtydotcare eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.doctors.size) parts.push(`(${Array.from(f.doctors).map((x) => `cpg_doctornamedotcare eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.accounts.size) parts.push(`(${Array.from(f.accounts).map((x) => `cpg_accounts eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.diagnoses.size) parts.push(`(${Array.from(f.diagnoses).map((x) => `contains(cpg_diagnosis2,'${odEsc(x)}')`).join(' or ')})`);
   if (f.businessUnits.size) parts.push(`(${Array.from(f.businessUnits).map((x) => `_cpg_businessunit_value eq '${odEsc(x)}'`).join(' or ')})`);
   const examRange = buildDateRangeFilter('cpg_date', f.examDateFrom, f.examDateTo);

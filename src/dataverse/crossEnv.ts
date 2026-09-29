@@ -11,6 +11,11 @@ import { MicrosoftDataverseService } from '../generated/services/MicrosoftDatave
 export const DATA_ORG_URL = 'https://org319b4ea9.crm4.dynamics.com';
 
 const PREFER = 'return=representation';
+// The Web API only returns "<field>@OData.Community.Display.V1.FormattedValue" annotations (lookup
+// display names, choice labels) when asked — the per-table SDK always asked, and code such as the
+// IPD "Audited by" header and owner/auditor names depends on them.
+const ANNOTATIONS = 'odata.include-annotations="OData.Community.Display.V1.FormattedValue"';
+const READ_PREFER = `${PREFER},${ANNOTATIONS}`;
 const ACCEPT = 'application/json';
 
 /** The subset of a generated per-table service that the app uses. */
@@ -42,17 +47,43 @@ function extractSkipToken(nextLink: unknown): string | undefined {
 }
 
 /**
+ * Multi-select choice columns travel over the Web API as a comma-separated string ("1,2"), but the
+ * generated models (and the app) use number arrays — the per-table SDK converted between the two,
+ * the connector doesn't. Sending an array fails with 0x80048d19 "unexpected 'StartArray' node".
+ */
+function toWire(record: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(record)) out[k] = Array.isArray(v) ? (v.length ? v.join(',') : null) : v;
+  return out;
+}
+
+function fromWire<T>(row: T, multiSelectFields: readonly string[]): T {
+  if (!row || !multiSelectFields.length) return row;
+  const r = row as Record<string, unknown>;
+  for (const f of multiSelectFields) {
+    const v = r[f];
+    if (typeof v === 'string') r[f] = v ? v.split(',').map(Number) : [];
+  }
+  return row;
+}
+
+/**
  * Builds a drop-in replacement for a generated per-table service (same method names and types)
  * that reads and writes the table in DATA_ORG_URL instead of the app's home environment.
  */
-export function crossEnvTable<S extends TableApi>(entitySet: string): Crud<S> {
+export function crossEnvTable<S extends TableApi>(entitySet: string, multiSelectFields: readonly string[] = []): Crud<S> {
+  const withRow = <R extends IOperationResult<unknown>>(result: R): R => {
+    if (result.success) fromWire(result.data, multiSelectFields);
+    return result;
+  };
+
   const api = {
     async create(record: Record<string, unknown>) {
-      return MicrosoftDataverseService.CreateRecordWithOrganization(PREFER, ACCEPT, DATA_ORG_URL, entitySet, record);
+      return withRow(await MicrosoftDataverseService.CreateRecordWithOrganization(PREFER, ACCEPT, DATA_ORG_URL, entitySet, toWire(record)));
     },
 
     async update(id: string, changedFields: Record<string, unknown>) {
-      return MicrosoftDataverseService.UpdateRecordWithOrganization(PREFER, ACCEPT, DATA_ORG_URL, entitySet, id, changedFields);
+      return withRow(await MicrosoftDataverseService.UpdateRecordWithOrganization(PREFER, ACCEPT, DATA_ORG_URL, entitySet, id, toWire(changedFields)));
     },
 
     async delete(id: string) {
@@ -61,17 +92,17 @@ export function crossEnvTable<S extends TableApi>(entitySet: string): Crud<S> {
     },
 
     async get(id: string, options?: IGetOptions) {
-      return MicrosoftDataverseService.GetItemWithOrganization(
-        PREFER, ACCEPT, DATA_ORG_URL, entitySet, id,
+      return withRow(await MicrosoftDataverseService.GetItemWithOrganization(
+        READ_PREFER, ACCEPT, DATA_ORG_URL, entitySet, id,
         undefined, undefined,
         options?.select?.join(','),
-      );
+      ));
     },
 
     async getAll(options: IGetAllOptions = {}): Promise<IOperationResult<Record<string, unknown>[]>> {
       const result = await MicrosoftDataverseService.ListRecordsWithOrganization(
         DATA_ORG_URL, entitySet,
-        options.maxPageSize ? `odata.maxpagesize=${options.maxPageSize}` : undefined,
+        options.maxPageSize ? `${ANNOTATIONS},odata.maxpagesize=${options.maxPageSize}` : ANNOTATIONS,
         ACCEPT,
         undefined, undefined,
         options.select?.join(','),
@@ -85,7 +116,7 @@ export function crossEnvTable<S extends TableApi>(entitySet: string): Crud<S> {
       const body = result.data ?? {};
       return {
         success: true,
-        data: (body.value as Record<string, unknown>[] | undefined) ?? [],
+        data: ((body.value as Record<string, unknown>[] | undefined) ?? []).map((row) => fromWire(row, multiSelectFields)),
         skipToken: extractSkipToken(body['@odata.nextLink']),
       };
     },

@@ -34,7 +34,7 @@ import type { Ipd_patientsService as GeneratedIpd_patientsService } from '../gen
 import type { Ipd_visitsService as GeneratedIpd_visitsService } from '../generated/services/Ipd_visitsService';
 import type { SystemusersService as GeneratedSystemusersService } from '../generated/services/SystemusersService';
 
-export const BusinessunitsService = crossEnvTable<typeof GeneratedBusinessunitsService>('businessunits');
+export const BusinessunitsService = crossEnvTable<typeof GeneratedBusinessunitsService>('businessunits', ['cr603_application_tag']);
 export const Cpg_clinicalfindingsService = crossEnvTable<typeof GeneratedCpg_clinicalfindingsService>('cpg_clinicalfindings');
 export const Cpg_cmpksasService = crossEnvTable<typeof GeneratedCpg_cmpksasService>('cpg_cmpksas');
 export const Cpg_coesService = crossEnvTable<typeof GeneratedCpg_coesService>('cpg_coes');
@@ -45,7 +45,7 @@ export const Cpg_egy_cmpsService = crossEnvTable<typeof GeneratedCpg_egy_cmpsSer
 export const Cpg_egy_dentalauditnotesesService = crossEnvTable<typeof GeneratedCpg_egy_dentalauditnotesesService>('cpg_egy_dentalauditnoteses');
 export const Cpg_egy_dentallostopportunitiesService = crossEnvTable<typeof GeneratedCpg_egy_dentallostopportunitiesService>('cpg_egy_dentallostopportunities');
 export const Cpg_egy_ermedicalauditnotesService = crossEnvTable<typeof GeneratedCpg_egy_ermedicalauditnotesService>('cpg_egy_ermedicalauditnotes');
-export const Cpg_egy_ipdmedicalauditsService = crossEnvTable<typeof GeneratedCpg_egy_ipdmedicalauditsService>('cpg_egy_ipdmedicalaudits');
+export const Cpg_egy_ipdmedicalauditsService = crossEnvTable<typeof GeneratedCpg_egy_ipdmedicalauditsService>('cpg_egy_ipdmedicalaudits', ['cpg_comprehensiveopportunity', 'cpg_morbiditytriggertypes']);
 export const Cpg_egy_lostopportunitiesService = crossEnvTable<typeof GeneratedCpg_egy_lostopportunitiesService>('cpg_egy_lostopportunities');
 export const Cpg_egy_medicationauditnotesService = crossEnvTable<typeof GeneratedCpg_egy_medicationauditnotesService>('cpg_egy_medicationauditnotes');
 export const Cpg_egy_ttp_dentalsService = crossEnvTable<typeof GeneratedCpg_egy_ttp_dentalsService>('cpg_egy_ttp_dentals');
@@ -61,7 +61,7 @@ export const Cpg_overusesService = crossEnvTable<typeof GeneratedCpg_overusesSer
 export const Cpg_riskfactorsService = crossEnvTable<typeof GeneratedCpg_riskfactorsService>('cpg_riskfactors');
 export const Cpg_screeningprogramsService = crossEnvTable<typeof GeneratedCpg_screeningprogramsService>('cpg_screeningprograms');
 export const Cpg_ttpfupsService = crossEnvTable<typeof GeneratedCpg_ttpfupsService>('cpg_ttpfups');
-export const Crd04_specialtiesesService = crossEnvTable<typeof GeneratedCrd04_specialtiesesService>('crd04_specialtieses');
+export const Crd04_specialtiesesService = crossEnvTable<typeof GeneratedCrd04_specialtiesesService>('crd04_specialtieses', ['cr18c_tag']);
 export const Ipd_patientsService = crossEnvTable<typeof GeneratedIpd_patientsService>('ipd_patients');
 export const Ipd_visitsService = crossEnvTable<typeof GeneratedIpd_visitsService>('ipd_visits');
-export const SystemusersService = crossEnvTable<typeof GeneratedSystemusersService>('systemusers');
+export const SystemusersService = crossEnvTable<typeof GeneratedSystemusersService>('systemusers', ['and_tag']);

@@ -218,3 +218,22 @@ textarea.oa-fc { height: auto; resize: vertical; min-height: 52px; }
 .oa-yn-btn:disabled { cursor: not-allowed; opacity: .85; }
 
 .oa-bulk-bar .oa-obtn.ghost { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.35); }
+
+/* Confirm dialog (replaces window.confirm) */
+.oa-cf-overlay { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(33,28,30,.45); backdrop-filter: blur(2px); animation: oa-cf-fade .15s ease-out; }
+.oa-cf { width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg, 16px); box-shadow: var(--shadow-lg); padding: 26px 24px 20px; text-align: center; animation: oa-cf-pop .18s cubic-bezier(.2,.9,.3,1.2); }
+.oa-cf-icon { width: 48px; height: 48px; margin: 0 auto 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--gold-soft); color: var(--gold-dark); }
+.oa-cf.danger .oa-cf-icon { background: var(--danger-soft); color: var(--danger); }
+.oa-cf-title { margin: 0 0 6px; font: 700 16px var(--sans); color: var(--text-primary); }
+.oa-cf-msg { margin: 0 0 22px; font: 400 13px/1.5 var(--body); color: var(--text-body); }
+.oa-cf-actions { display: flex; gap: 10px; }
+.oa-cf-btn { flex: 1; height: 38px; border-radius: var(--r-sm); font: 600 13px var(--sans); cursor: pointer; transition: background .15s, border-color .15s; }
+.oa-cf-btn.cancel { background: var(--surface); color: var(--text-body); border: 1px solid var(--border); }
+.oa-cf-btn.cancel:hover { background: var(--surface-hover); border-color: var(--border-hover); }
+.oa-cf-btn.confirm { background: var(--gold-dark); color: #fff; border: none; }
+.oa-cf-btn.confirm:hover { background: var(--brand-gold-600); }
+.oa-cf.danger .oa-cf-btn.confirm { background: var(--danger); }
+.oa-cf.danger .oa-cf-btn.confirm:hover { background: #932F2F; }
+.oa-cf-btn:focus-visible { outline: 2px solid var(--gold-dark); outline-offset: 2px; }
+@keyframes oa-cf-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes oa-cf-pop { from { opacity: 0; transform: scale(.95) translateY(6px); } to { opacity: 1; transform: none; } }

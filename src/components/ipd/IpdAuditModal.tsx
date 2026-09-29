@@ -35,6 +35,7 @@ import { searchDoctors } from '../../hooks/useRefLists';
 import { SystemusersService } from '../../dataverse/services';
 import { useToast } from '../Toast';
 import { Loader } from '../common/Loader';
+import { useConfirm } from '../../hooks/useConfirm';
 import { enumToOptions, YES_NO_OPTIONS } from '../opd/enumOptions';
 import { formatDate } from '../../utils/format';
 
@@ -210,6 +211,24 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
   const [findingLoading, setFindingLoading] = useState(!!audit);
   const [saving, setSaving] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
+  const [askConfirm, confirmDialog] = useConfirm();
+
+  // Fallback for "Audited by" when the record came back without the lookup's FormattedValue
+  // annotation: resolve the auditor's name directly, as the OPD/ER modals do.
+  const auditorId = audit?._cpg_auditorname_value;
+  const hasFormattedAuditor = !!(audit as unknown as Record<string, string> | null)?.['_cpg_auditorname_value@OData.Community.Display.V1.FormattedValue'];
+  const [auditorLookup, setAuditorLookup] = useState<{ id: string; name: string } | null>(null);
+  const auditorLookupName = auditorLookup && auditorLookup.id === auditorId ? auditorLookup.name : undefined;
+  useEffect(() => {
+    if (!auditorId || hasFormattedAuditor) return;
+    let cancelled = false;
+    SystemusersService.get(auditorId, { select: ['systemuserid', 'fullname'] }).then((res) => {
+      if (!cancelled && res.success && res.data.fullname) setAuditorLookup({ id: auditorId, name: res.data.fullname });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [auditorId, hasFormattedAuditor]);
 
   const isAudited = !!audit;
   // The Comprehensive Opportunity section is a one-time entry in the legacy tool: once a call
@@ -567,7 +586,13 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
       toast('No saved audit record to deactivate yet', 'alert');
       return;
     }
-    if (!window.confirm('Are you sure you want to deactivate this record?')) return;
+    const ok = await askConfirm({
+      title: 'Deactivate this record?',
+      message: 'The record will be marked inactive and removed from the list.',
+      confirmLabel: 'Deactivate',
+      tone: 'danger',
+    });
+    if (!ok) return;
     setDeactivating(true);
     try {
       const result = await Cpg_egy_ipdmedicalauditsService.update(audit.cpg_egy_ipdmedicalauditid, { statecode: 1, statuscode: 2 });
@@ -581,7 +606,7 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
     }
   }
 
-  const auditorName = (audit as unknown as Record<string, string>)?.['_cpg_auditorname_value@OData.Community.Display.V1.FormattedValue'];
+  const auditorName = (audit as unknown as Record<string, string>)?.['_cpg_auditorname_value@OData.Community.Display.V1.FormattedValue'] || auditorLookupName;
   const auditDateDisplay = audit?.cpg_auditdate || audit?.modifiedon;
 
   const showIcd10Accuracy = form.icdChosen === '769380000';
@@ -599,6 +624,7 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
 
   return (
     <div className="oa-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      {confirmDialog}
       <div className="oa-modal">
         <div className="oa-mhd">
           <div>
