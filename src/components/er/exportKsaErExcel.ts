@@ -1,9 +1,9 @@
 import * as XLSX from 'xlsx';
 import type { Cpg_ksa_ermedicalauditnotes } from '../../generated/models/Cpg_ksa_ermedicalauditnotesModel';
 import type { Cpg_ksalostopportunities } from '../../generated/models/Cpg_ksalostopportunitiesModel';
-import { Cpg_ksalostopportunitiesService } from '../../generated/services/Cpg_ksalostopportunitiesService';
+import { Cpg_ksalostopportunitiesService } from '../../dataverse/services';
 import type { Cpg_overuses } from '../../generated/models/Cpg_overusesModel';
-import { Cpg_overusesService } from '../../generated/services/Cpg_overusesService';
+import { Cpg_overusesService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
 
 function bool(v?: boolean | null): string {

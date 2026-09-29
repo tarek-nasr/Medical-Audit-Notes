@@ -24,15 +24,15 @@ import {
   Cpg_egy_ipdmedicalauditscpg_preanesthesiadocumentation,
   Cpg_egy_ipdmedicalauditscpg_provisionaldiagnosis,
 } from '../../generated/models/Cpg_egy_ipdmedicalauditsModel';
-import { Cpg_egy_ipdmedicalauditsService } from '../../generated/services/Cpg_egy_ipdmedicalauditsService';
-import { Cpg_overusesService } from '../../generated/services/Cpg_overusesService';
+import { Cpg_egy_ipdmedicalauditsService } from '../../dataverse/services';
+import { Cpg_overusesService } from '../../dataverse/services';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
-import { Cpg_clinicalfindingsService } from '../../generated/services/Cpg_clinicalfindingsService';
+import { Cpg_clinicalfindingsService } from '../../dataverse/services';
 import { Cpg_clinicalfindingscpg_findingcategory, Cpg_clinicalfindingscpg_findingseverity } from '../../generated/models/Cpg_clinicalfindingsModel';
 import { SearchableSelect, type SelectOption } from '../common/SearchableSelect';
 import { MultiCheckFilter } from '../common/MultiCheckFilter';
 import { searchDoctors } from '../../hooks/useRefLists';
-import { SystemusersService } from '../../generated/services/SystemusersService';
+import { SystemusersService } from '../../dataverse/services';
 import { useToast } from '../Toast';
 import { Loader } from '../common/Loader';
 import { enumToOptions, YES_NO_OPTIONS } from '../opd/enumOptions';

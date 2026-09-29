@@ -12,13 +12,13 @@ import {
   Cpg_egy_ermedicalauditnotescpg_gender,
   Cpg_egy_ermedicalauditnotescpg_opportunity,
 } from '../../generated/models/Cpg_egy_ermedicalauditnotesModel';
-import { Cpg_egy_ermedicalauditnotesService } from '../../generated/services/Cpg_egy_ermedicalauditnotesService';
-import { Cpg_egy_lostopportunitiesService } from '../../generated/services/Cpg_egy_lostopportunitiesService';
+import { Cpg_egy_ermedicalauditnotesService } from '../../dataverse/services';
+import { Cpg_egy_lostopportunitiesService } from '../../dataverse/services';
 import type { Cpg_egy_lostopportunities } from '../../generated/models/Cpg_egy_lostopportunitiesModel';
-import { Cpg_overusesService } from '../../generated/services/Cpg_overusesService';
+import { Cpg_overusesService } from '../../dataverse/services';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
-import { SystemusersService } from '../../generated/services/SystemusersService';
-import { BusinessunitsService } from '../../generated/services/BusinessunitsService';
+import { SystemusersService } from '../../dataverse/services';
+import { BusinessunitsService } from '../../dataverse/services';
 import { SearchableSelect, type SelectOption } from '../common/SearchableSelect';
 import { useRefLists, searchDoctors } from '../../hooks/useRefLists';
 import { useToast } from '../Toast';

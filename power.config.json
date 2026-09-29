@@ -1,176 +1,25 @@
 {
   "version": "1.0",
-  "appId": "1880b797-630c-4dd6-a362-38dd145b1bd2",
+  "appId": "d7bf2fe6-020f-48e9-82c3-097f180833a7",
   "appDisplayName": "Medical Audit Notes",
   "region": "prod",
   "appType": "CodeApp",
-  "environmentId": "9ce6fb09-5b63-e9f4-9185-b707b4b3425e",
+  "environmentId": "cd78a59b-e16f-e4aa-b0a1-8e450a70ed56",
   "description": " ",
   "buildPath": "./dist",
   "buildEntryPoint": "index.html",
   "localAppUrl": "http://localhost:3000",
   "logoPath": "Default",
-  "connectionReferences": {},
-  "databaseReferences": {
-    "default.cds": {
-      "dataSources": {
-        "coes": {
-          "entitySetName": "cpg_coes",
-          "logicalName": "cpg_coe",
-          "isHidden": false
-        },
-        "doctormappings": {
-          "entitySetName": "cpg_doctormappings",
-          "logicalName": "cpg_doctormapping",
-          "isHidden": false
-        },
-        "egy_clvs": {
-          "entitySetName": "cpg_egy_clvs",
-          "logicalName": "cpg_egy_clv",
-          "isHidden": false
-        },
-        "egy_cmps": {
-          "entitySetName": "cpg_egy_cmps",
-          "logicalName": "cpg_egy_cmp",
-          "isHidden": false
-        },
-        "egy_lostopportunities": {
-          "entitySetName": "cpg_egy_lostopportunities",
-          "logicalName": "cpg_egy_lostopportunity",
-          "isHidden": false
-        },
-        "egy_opdmedicalauditnotes": {
-          "entitySetName": "cpg_egy_medicationauditnotes",
-          "logicalName": "cpg_egy_medicationauditnote",
-          "isHidden": false
-        },
-        "ksalostopportunities": {
-          "entitySetName": "cpg_ksalostopportunities",
-          "logicalName": "cpg_ksalostopportunity",
-          "isHidden": false
-        },
-        "ksa_clvs": {
-          "entitySetName": "cpg_ksaclvs",
-          "logicalName": "cpg_ksaclv",
-          "isHidden": false
-        },
-        "ksa_cmps": {
-          "entitySetName": "cpg_cmpksas",
-          "logicalName": "cpg_cmpksa",
-          "isHidden": false
-        },
-        "ksa_opdmedicalauditnotes": {
-          "entitySetName": "cpg_medicalauditnotes",
-          "logicalName": "cpg_medicalauditnote",
-          "isHidden": false
-        },
-        "riskfactors": {
-          "entitySetName": "cpg_riskfactors",
-          "logicalName": "cpg_riskfactor",
-          "isHidden": false
-        },
-        "screeningprograms": {
-          "entitySetName": "cpg_screeningprograms",
-          "logicalName": "cpg_screeningprogram",
-          "isHidden": false
-        },
-        "specialties": {
-          "entitySetName": "crd04_specialtieses",
-          "logicalName": "crd04_specialties",
-          "isHidden": false
-        },
-        "businessunits": {
-          "entitySetName": "businessunits",
-          "logicalName": "businessunit",
-          "isHidden": false
-        },
-        "clinicalfindings": {
-          "entitySetName": "cpg_clinicalfindings",
-          "logicalName": "cpg_clinicalfinding",
-          "isHidden": false
-        },
-        "egy_clvdentals": {
-          "entitySetName": "cpg_egy_clvdentals",
-          "logicalName": "cpg_egy_clvdental",
-          "isHidden": false
-        },
-        "egy_dentalauditnotes": {
-          "entitySetName": "cpg_egy_dentalauditnoteses",
-          "logicalName": "cpg_egy_dentalauditnotes",
-          "isHidden": false
-        },
-        "egy_dentallostopportunities": {
-          "entitySetName": "cpg_egy_dentallostopportunities",
-          "logicalName": "cpg_egy_dentallostopportunity",
-          "isHidden": false
-        },
-        "egy_ermedicalauditnotes": {
-          "entitySetName": "cpg_egy_ermedicalauditnotes",
-          "logicalName": "cpg_egy_ermedicalauditnote",
-          "isHidden": false
-        },
-        "egy_ttp_dentals": {
-          "entitySetName": "cpg_egy_ttp_dentals",
-          "logicalName": "cpg_egy_ttp_dental",
-          "isHidden": false
-        },
-        "ipdmedicalauditnotes": {
-          "entitySetName": "cpg_egy_ipdmedicalaudits",
-          "logicalName": "cpg_egy_ipdmedicalaudit",
-          "isHidden": false
-        },
-        "ipdpatients": {
-          "entitySetName": "ipd_patients",
-          "logicalName": "ipd_patient",
-          "isHidden": false
-        },
-        "ipdvisits": {
-          "entitySetName": "ipd_visits",
-          "logicalName": "ipd_visit",
-          "isHidden": false
-        },
-        "ksa_clvdentals": {
-          "entitySetName": "cpg_ksa_clvdentals",
-          "logicalName": "cpg_ksa_clvdental",
-          "isHidden": false
-        },
-        "ksa_dentalauditnotes": {
-          "entitySetName": "cpg_ksa_dentalauditnoteses",
-          "logicalName": "cpg_ksa_dentalauditnotes",
-          "isHidden": false
-        },
-        "ksa_dentallostopportunities": {
-          "entitySetName": "cpg_ksa_dentallostopportunities",
-          "logicalName": "cpg_ksa_dentallostopportunity",
-          "isHidden": false
-        },
-        "ksa_ermedicalauditnotes": {
-          "entitySetName": "cpg_ksa_ermedicalauditnotes",
-          "logicalName": "cpg_ksa_ermedicalauditnote",
-          "isHidden": false
-        },
-        "ksa_ttp_dentals": {
-          "entitySetName": "cpg_ksa_ttp_dentals",
-          "logicalName": "cpg_ksa_ttp_dental",
-          "isHidden": false
-        },
-        "overuses": {
-          "entitySetName": "cpg_overuses",
-          "logicalName": "cpg_overuse",
-          "isHidden": false
-        },
-        "users": {
-          "entitySetName": "systemusers",
-          "logicalName": "systemuser",
-          "isHidden": false
-        },
-        "ttp_fups": {
-          "entitySetName": "cpg_ttpfups",
-          "logicalName": "cpg_ttpfup",
-          "isHidden": false
-        }
-      },
-      "environmentVariableName": ""
+  "connectionReferences": {
+    "a491ce72-6035-4414-9cf6-a3fec79322f8": {
+      "id": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+      "displayName": "Microsoft Dataverse",
+      "dataSources": [
+        "commondataserviceforapps"
+      ],
+      "authenticationType": "Oauth",
+      "dataSets": {}
     }
-  }
+  },
+  "databaseReferences": {}
 }

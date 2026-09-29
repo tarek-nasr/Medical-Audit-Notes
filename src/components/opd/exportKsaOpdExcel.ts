@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import type { Cpg_medicalauditnotes } from '../../generated/models/Cpg_medicalauditnotesModel';
 import type { Cpg_ksalostopportunities } from '../../generated/models/Cpg_ksalostopportunitiesModel';
-import { Cpg_ksalostopportunitiesService } from '../../generated/services/Cpg_ksalostopportunitiesService';
+import { Cpg_ksalostopportunitiesService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
 
 function bool(v?: boolean | null): string {

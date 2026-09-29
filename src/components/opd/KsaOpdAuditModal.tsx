@@ -13,13 +13,13 @@ import {
   Cpg_medicalauditnotescpg_ttpstatus,
   Cpg_medicalauditnotescpg_visitstatus,
 } from '../../generated/models/Cpg_medicalauditnotesModel';
-import { Cpg_medicalauditnotesService } from '../../generated/services/Cpg_medicalauditnotesService';
-import { Cpg_ksalostopportunitiesService } from '../../generated/services/Cpg_ksalostopportunitiesService';
+import { Cpg_medicalauditnotesService } from '../../dataverse/services';
+import { Cpg_ksalostopportunitiesService } from '../../dataverse/services';
 import type { Cpg_ksalostopportunities } from '../../generated/models/Cpg_ksalostopportunitiesModel';
-import { Cpg_overusesService } from '../../generated/services/Cpg_overusesService';
+import { Cpg_overusesService } from '../../dataverse/services';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
-import { SystemusersService } from '../../generated/services/SystemusersService';
-import { BusinessunitsService } from '../../generated/services/BusinessunitsService';
+import { SystemusersService } from '../../dataverse/services';
+import { BusinessunitsService } from '../../dataverse/services';
 import { SearchableSelect, type SelectOption } from '../common/SearchableSelect';
 import { useRefLists, searchDoctors } from '../../hooks/useRefLists';
 import { useToast } from '../Toast';

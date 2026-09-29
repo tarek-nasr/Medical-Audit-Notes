@@ -5,12 +5,12 @@ import type { Cpg_egy_dentallostopportunities } from '../../generated/models/Cpg
 import type { Cpg_ksa_dentallostopportunities } from '../../generated/models/Cpg_ksa_dentallostopportunitiesModel';
 import { Cpg_egy_dentallostopportunitiescpg_status, Cpg_egy_dentallostopportunitiescpg_type } from '../../generated/models/Cpg_egy_dentallostopportunitiesModel';
 import { Cpg_ksa_dentallostopportunitiescpg_status, Cpg_ksa_dentallostopportunitiescpg_type } from '../../generated/models/Cpg_ksa_dentallostopportunitiesModel';
-import { Cpg_egy_dentallostopportunitiesService } from '../../generated/services/Cpg_egy_dentallostopportunitiesService';
-import { Cpg_ksa_dentallostopportunitiesService } from '../../generated/services/Cpg_ksa_dentallostopportunitiesService';
-import { Cpg_egy_clvdentalsService } from '../../generated/services/Cpg_egy_clvdentalsService';
-import { Cpg_ksa_clvdentalsService } from '../../generated/services/Cpg_ksa_clvdentalsService';
-import { Cpg_egy_ttp_dentalsService } from '../../generated/services/Cpg_egy_ttp_dentalsService';
-import { Cpg_ksa_ttp_dentalsService } from '../../generated/services/Cpg_ksa_ttp_dentalsService';
+import { Cpg_egy_dentallostopportunitiesService } from '../../dataverse/services';
+import { Cpg_ksa_dentallostopportunitiesService } from '../../dataverse/services';
+import { Cpg_egy_clvdentalsService } from '../../dataverse/services';
+import { Cpg_ksa_clvdentalsService } from '../../dataverse/services';
+import { Cpg_egy_ttp_dentalsService } from '../../dataverse/services';
+import { Cpg_ksa_ttp_dentalsService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
 
 function bool(v?: boolean | null): string {

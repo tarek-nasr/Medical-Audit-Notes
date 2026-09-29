@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Cpg_egy_dentallostopportunitiesService } from '../../generated/services/Cpg_egy_dentallostopportunitiesService';
+import { Cpg_egy_dentallostopportunitiesService } from '../../dataverse/services';
 import type { Cpg_egy_dentallostopportunities } from '../../generated/models/Cpg_egy_dentallostopportunitiesModel';
 import { Cpg_egy_dentallostopportunitiescpg_type, Cpg_egy_dentallostopportunitiescpg_status } from '../../generated/models/Cpg_egy_dentallostopportunitiesModel';
-import { Cpg_egy_dentalauditnotesesService } from '../../generated/services/Cpg_egy_dentalauditnotesesService';
-import { Cpg_egy_clvdentalsService } from '../../generated/services/Cpg_egy_clvdentalsService';
-import { Cpg_egy_ttp_dentalsService } from '../../generated/services/Cpg_egy_ttp_dentalsService';
+import { Cpg_egy_dentalauditnotesesService } from '../../dataverse/services';
+import { Cpg_egy_clvdentalsService } from '../../dataverse/services';
+import { Cpg_egy_ttp_dentalsService } from '../../dataverse/services';
 import { useEntityList } from '../../hooks/useEntityList';
 import { DataTable, type DataTableColumn } from '../tables/DataTable';
 import { ListPageHeader } from '../tables/ListPageHeader';

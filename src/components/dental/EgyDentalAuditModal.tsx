@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { Cpg_egy_dentalauditnoteses, Cpg_egy_dentalauditnotesesBase } from '../../generated/models/Cpg_egy_dentalauditnotesesModel';
 import { Cpg_egy_dentalauditnotesescpg_calltoaction } from '../../generated/models/Cpg_egy_dentalauditnotesesModel';
-import { Cpg_egy_dentalauditnotesesService } from '../../generated/services/Cpg_egy_dentalauditnotesesService';
-import { Cpg_egy_dentallostopportunitiesService } from '../../generated/services/Cpg_egy_dentallostopportunitiesService';
+import { Cpg_egy_dentalauditnotesesService } from '../../dataverse/services';
+import { Cpg_egy_dentallostopportunitiesService } from '../../dataverse/services';
 import type { Cpg_egy_dentallostopportunities } from '../../generated/models/Cpg_egy_dentallostopportunitiesModel';
 import { Cpg_egy_dentallostopportunitiescpg_status } from '../../generated/models/Cpg_egy_dentallostopportunitiesModel';
-import { Cpg_egy_clvdentalsService } from '../../generated/services/Cpg_egy_clvdentalsService';
-import { Cpg_egy_ttp_dentalsService } from '../../generated/services/Cpg_egy_ttp_dentalsService';
-import { SystemusersService } from '../../generated/services/SystemusersService';
+import { Cpg_egy_clvdentalsService } from '../../dataverse/services';
+import { Cpg_egy_ttp_dentalsService } from '../../dataverse/services';
+import { SystemusersService } from '../../dataverse/services';
 import { SearchableSelect, type SelectOption } from '../common/SearchableSelect';
 import { searchDoctors } from '../../hooks/useRefLists';
 import { useToast } from '../Toast';

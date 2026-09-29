@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Cpg_medicalauditnotesService } from '../../generated/services/Cpg_medicalauditnotesService';
+import { Cpg_medicalauditnotesService } from '../../dataverse/services';
 import type { Cpg_medicalauditnotes, Cpg_medicalauditnotesBase } from '../../generated/models/Cpg_medicalauditnotesModel';
-import { SystemusersService } from '../../generated/services/SystemusersService';
-import { BusinessunitsService } from '../../generated/services/BusinessunitsService';
+import { SystemusersService } from '../../dataverse/services';
+import { BusinessunitsService } from '../../dataverse/services';
 import { useEntityList } from '../../hooks/useEntityList';
 import { fetchAllPages } from '../../utils/dataverse';
 import { MultiCheckFilter } from '../common/MultiCheckFilter';

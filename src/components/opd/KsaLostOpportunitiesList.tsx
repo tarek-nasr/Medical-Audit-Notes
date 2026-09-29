@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Cpg_ksalostopportunitiesService } from '../../generated/services/Cpg_ksalostopportunitiesService';
+import { Cpg_ksalostopportunitiesService } from '../../dataverse/services';
 import type { Cpg_ksalostopportunities } from '../../generated/models/Cpg_ksalostopportunitiesModel';
 import { Cpg_ksalostopportunitiescpg_type, Cpg_ksalostopportunitiescpg_status } from '../../generated/models/Cpg_ksalostopportunitiesModel';
-import { Cpg_medicalauditnotesService } from '../../generated/services/Cpg_medicalauditnotesService';
-import { BusinessunitsService } from '../../generated/services/BusinessunitsService';
+import { Cpg_medicalauditnotesService } from '../../dataverse/services';
+import { BusinessunitsService } from '../../dataverse/services';
 import { useEntityList } from '../../hooks/useEntityList';
 import { useRefLists } from '../../hooks/useRefLists';
 import { DataTable, type DataTableColumn } from '../tables/DataTable';

@@ -2,9 +2,9 @@ import * as XLSX from 'xlsx';
 import type { Ipd_visits } from '../../generated/models/Ipd_visitsModel';
 import type { Cpg_egy_ipdmedicalaudits } from '../../generated/models/Cpg_egy_ipdmedicalauditsModel';
 import type { Cpg_clinicalfindings } from '../../generated/models/Cpg_clinicalfindingsModel';
-import { Cpg_clinicalfindingsService } from '../../generated/services/Cpg_clinicalfindingsService';
+import { Cpg_clinicalfindingsService } from '../../dataverse/services';
 import type { Cpg_overuses } from '../../generated/models/Cpg_overusesModel';
-import { Cpg_overusesService } from '../../generated/services/Cpg_overusesService';
+import { Cpg_overusesService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
 
 function bool(v?: boolean | null): string {

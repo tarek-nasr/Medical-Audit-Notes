@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Ipd_visitsService } from '../../generated/services/Ipd_visitsService';
+import { Ipd_visitsService } from '../../dataverse/services';
 import type { Ipd_visits } from '../../generated/models/Ipd_visitsModel';
 import { Ipd_visitscpg_admissionstatus } from '../../generated/models/Ipd_visitsModel';
-import { Cpg_egy_ipdmedicalauditsService } from '../../generated/services/Cpg_egy_ipdmedicalauditsService';
+import { Cpg_egy_ipdmedicalauditsService } from '../../dataverse/services';
 import type { Cpg_egy_ipdmedicalaudits } from '../../generated/models/Cpg_egy_ipdmedicalauditsModel';
-import { SystemusersService } from '../../generated/services/SystemusersService';
+import { SystemusersService } from '../../dataverse/services';
 import { useEntityList } from '../../hooks/useEntityList';
 import { fetchAllPages } from '../../utils/dataverse';
 import { MultiCheckFilter } from '../common/MultiCheckFilter';

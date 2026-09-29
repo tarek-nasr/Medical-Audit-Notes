@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Cpg_ksa_dentalauditnotesesService } from '../../generated/services/Cpg_ksa_dentalauditnotesesService';
+import { Cpg_ksa_dentalauditnotesesService } from '../../dataverse/services';
 import type { Cpg_ksa_dentalauditnoteses, Cpg_ksa_dentalauditnotesesBase } from '../../generated/models/Cpg_ksa_dentalauditnotesesModel';
 import { Cpg_ksa_dentalauditnotesescpg_calltoaction } from '../../generated/models/Cpg_ksa_dentalauditnotesesModel';
-import { SystemusersService } from '../../generated/services/SystemusersService';
+import { SystemusersService } from '../../dataverse/services';
 import { useEntityList } from '../../hooks/useEntityList';
 import { fetchAllPages } from '../../utils/dataverse';
 import { MultiCheckFilter } from '../common/MultiCheckFilter';

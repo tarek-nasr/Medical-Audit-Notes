@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Cpg_riskfactorsService } from '../generated/services/Cpg_riskfactorsService';
-import { Cpg_ttpfupsService } from '../generated/services/Cpg_ttpfupsService';
-import { Cpg_screeningprogramsService } from '../generated/services/Cpg_screeningprogramsService';
-import { Cpg_coesService } from '../generated/services/Cpg_coesService';
-import { Crd04_specialtiesesService } from '../generated/services/Crd04_specialtiesesService';
-import { Cpg_egy_clvsService } from '../generated/services/Cpg_egy_clvsService';
-import { Cpg_egy_cmpsService } from '../generated/services/Cpg_egy_cmpsService';
-import { Cpg_ksaclvsService } from '../generated/services/Cpg_ksaclvsService';
-import { Cpg_cmpksasService } from '../generated/services/Cpg_cmpksasService';
-import { SystemusersService } from '../generated/services/SystemusersService';
-import { BusinessunitsService } from '../generated/services/BusinessunitsService';
+import { Cpg_riskfactorsService } from '../dataverse/services';
+import { Cpg_ttpfupsService } from '../dataverse/services';
+import { Cpg_screeningprogramsService } from '../dataverse/services';
+import { Cpg_coesService } from '../dataverse/services';
+import { Crd04_specialtiesesService } from '../dataverse/services';
+import { Cpg_egy_clvsService } from '../dataverse/services';
+import { Cpg_egy_cmpsService } from '../dataverse/services';
+import { Cpg_ksaclvsService } from '../dataverse/services';
+import { Cpg_cmpksasService } from '../dataverse/services';
+import { SystemusersService } from '../dataverse/services';
+import { BusinessunitsService } from '../dataverse/services';
 import { fetchAllPages } from '../utils/dataverse';
 import type { SelectOption } from '../components/common/SearchableSelect';
 

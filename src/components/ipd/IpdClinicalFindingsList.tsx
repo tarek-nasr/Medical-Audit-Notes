@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Cpg_clinicalfindingsService } from '../../generated/services/Cpg_clinicalfindingsService';
+import { Cpg_clinicalfindingsService } from '../../dataverse/services';
 import { Cpg_clinicalfindingscpg_findingcategory, Cpg_clinicalfindingscpg_findingseverity } from '../../generated/models/Cpg_clinicalfindingsModel';
 import type { Cpg_clinicalfindings } from '../../generated/models/Cpg_clinicalfindingsModel';
-import { Cpg_egy_ipdmedicalauditsService } from '../../generated/services/Cpg_egy_ipdmedicalauditsService';
-import { SystemusersService } from '../../generated/services/SystemusersService';
+import { Cpg_egy_ipdmedicalauditsService } from '../../dataverse/services';
+import { SystemusersService } from '../../dataverse/services';
 import { useEntityList } from '../../hooks/useEntityList';
 import { DataTable, type DataTableColumn } from '../tables/DataTable';
 import { ListPageHeader } from '../tables/ListPageHeader';
