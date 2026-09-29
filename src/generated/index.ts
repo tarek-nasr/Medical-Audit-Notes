@@ -36,6 +36,7 @@ export * as Crd04_specialtiesesModel from './models/Crd04_specialtiesesModel';
 export * as Ipd_patientsModel from './models/Ipd_patientsModel';
 export * as Ipd_visitsModel from './models/Ipd_visitsModel';
 export * as MicrosoftDataverseModel from './models/MicrosoftDataverseModel';
+export * as RolesModel from './models/RolesModel';
 export * as SystemusersModel from './models/SystemusersModel';
 
 // Services
@@ -70,4 +71,5 @@ export * from './services/Crd04_specialtiesesService';
 export * from './services/Ipd_patientsService';
 export * from './services/Ipd_visitsService';
 export * from './services/MicrosoftDataverseService';
+export * from './services/RolesService';
 export * from './services/SystemusersService';
