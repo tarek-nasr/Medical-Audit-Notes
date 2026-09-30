@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { PulseNavigation, createDataverseClient } from 'pulse-shared-navigation';
+import { MicrosoftDataverseService } from './generated/services/MicrosoftDataverseService';
 import { Navbar } from './components/layout/Navbar';
 import { Sidebar } from './components/layout/Sidebar';
 import { NAV_GROUPS, isNavSubItem, type NavSubItem } from './components/layout/navigation';
@@ -23,6 +25,10 @@ import { EgyDentalLostOpportunitiesList } from './components/dental/EgyDentalLos
 import { KsaDentalList } from './components/dental/KsaDentalList';
 import { KsaDentalLostOpportunitiesList } from './components/dental/KsaDentalLostOpportunitiesList';
 
+// Created once: a new client per render would reset Pulse's cached user lookup and reload its data.
+const pulseClient = createDataverseClient(MicrosoftDataverseService);
+const POWER_APP_ID = 'd7bf2fe6-020f-48e9-82c3-097f180833a7';
+
 function WorkspacePlaceholder({ groupLabel, itemLabel }: { groupLabel: string; itemLabel: string }) {
   return (
     <div className="workspace-placeholder">
@@ -45,6 +51,9 @@ function App() {
   // Below 768px the sidebar becomes a full-height overlay (see design-system.css) rather than
   // pushing content, so it should start closed there instead of covering the whole screen.
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 768);
+  // The shared Andalusia Pulse navigation is a slide-in drawer (opened from the navbar) that sits
+  // over this app's own sidebar, rather than docked beside it.
+  const [pulseOpen, setPulseOpen] = useState(false);
 
   const group = NAV_GROUPS.find((g) => g.id === activeGroup);
   const item = group?.items.find((i): i is NavSubItem => isNavSubItem(i) && i.id === activeItem);
@@ -75,7 +84,20 @@ function App() {
   return (
     <ToastProvider>
       <div className="app-shell">
-        <Navbar sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((o) => !o)} />
+        <PulseNavigation
+          client={pulseClient}
+          variant="overlay"
+          isOpen={pulseOpen}
+          onClose={() => setPulseOpen(false)}
+          powerAppId={POWER_APP_ID}
+          className="pulse-nav"
+        />
+        <Navbar
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={() => setSidebarOpen((o) => !o)}
+          pulseOpen={pulseOpen}
+          onTogglePulse={() => setPulseOpen((o) => !o)}
+        />
         <Sidebar
           activeGroup={activeGroup}
           activeItem={activeItem}
