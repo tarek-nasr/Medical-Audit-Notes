@@ -477,11 +477,10 @@ svg.icon-lg { width: 16px; height: 16px; }
 
 .navbar-profile {
   display: flex; align-items: center; gap: 10px;
-  background: none; border: none; cursor: pointer;
+  background: none; border: none; cursor: default;
   padding: 4px 8px 4px 4px; border-radius: var(--r-pill);
   margin-left: 4px; transition: background .2s cubic-bezier(0.22,1,0.36,1);
 }
-.navbar-profile:hover { background: var(--surface-hover); }
 .navbar-avatar {
   width: 34px; height: 34px; border-radius: 50%;
   background: var(--grad-gold); color: #fff;
