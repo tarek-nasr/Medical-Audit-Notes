@@ -4,6 +4,7 @@ import type { Cpg_egy_ipdmedicalaudits } from '../../generated/models/Cpg_egy_ip
 import type { Cpg_clinicalfindings } from '../../generated/models/Cpg_clinicalfindingsModel';
 import { Cpg_clinicalfindingsService } from '../../dataverse/services';
 import type { Cpg_overuses } from '../../generated/models/Cpg_overusesModel';
+import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusesService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
 
@@ -29,10 +30,12 @@ function findingsSummary(list: Cpg_clinicalfindings[] | undefined): { count: num
   return { count: list.length, detail: parts.join(',') };
 }
 
+// cpg_overusecategory/cpg_overusereason labels come from the generated enum maps — the SDK never
+// fills the "…name" FormattedValue companions (same approach as the Overuses list pages).
 function overuseSummary(list: Cpg_overuses[] | undefined): { count: number; detail: string } {
   if (!list || !list.length) return { count: 0, detail: '' };
   const parts = list.map((r) => {
-    return `[Overuse: ${bool(r.cpg_overuse)}, Category: ${r.cpg_overusecategoryname || ''}, Reason: ${r.cpg_overusereasonname || ''}, Gap: ${bool(r.cpg_documentationgap)}, Audit Comment: ${r.cpg_auditorcomment || ''}, Reply: ${r.cpg_physicianreply || ''}]`;
+    return `[Overuse: ${bool(r.cpg_overuse)}, Category: ${r.cpg_overusecategory != null ? Cpg_overusescpg_overusecategory[r.cpg_overusecategory] ?? '' : ''}, Reason: ${r.cpg_overusereason != null ? Cpg_overusescpg_overusereason[r.cpg_overusereason] ?? '' : ''}, Gap: ${bool(r.cpg_documentationgap)}, Audit Comment: ${r.cpg_auditorcomment || ''}, Reply: ${r.cpg_physicianreply || ''}]`;
   });
   return { count: list.length, detail: parts.join(',') };
 }

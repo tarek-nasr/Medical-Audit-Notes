@@ -2,6 +2,9 @@ import * as XLSX from 'xlsx';
 import type { Cpg_medicalauditnotes } from '../../generated/models/Cpg_medicalauditnotesModel';
 import type { Cpg_ksalostopportunities } from '../../generated/models/Cpg_ksalostopportunitiesModel';
 import { Cpg_ksalostopportunitiesService } from '../../dataverse/services';
+import type { Cpg_overuses } from '../../generated/models/Cpg_overusesModel';
+import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
+import { Cpg_overusesService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
 
 function bool(v?: boolean | null): string {
@@ -44,27 +47,47 @@ function lostOpportunitySummary(list: Cpg_ksalostopportunities[] | undefined): {
   return { count: list.length, detail: parts.join(',') };
 }
 
-/** Exports the given (already filtered/sorted) rows plus their linked Lost Opportunities to a single Excel sheet. */
+// cpg_overusecategory/cpg_overusereason labels come from the generated enum maps — the SDK never
+// fills the "…name" FormattedValue companions (same approach as the Overuses list pages).
+function overuseSummary(list: Cpg_overuses[] | undefined): { count: number; detail: string } {
+  if (!list || !list.length) return { count: 0, detail: '' };
+  const parts = list.map((r) => {
+    return `[Overuse: ${bool(r.cpg_overuse)}, Category: ${r.cpg_overusecategory != null ? Cpg_overusescpg_overusecategory[r.cpg_overusecategory] ?? '' : ''}, Reason: ${r.cpg_overusereason != null ? Cpg_overusescpg_overusereason[r.cpg_overusereason] ?? '' : ''}, Gap: ${bool(r.cpg_documentationgap)}, Audit Comment: ${r.cpg_auditorcomment || ''}, Reply: ${r.cpg_physicianreply || ''}]`;
+  });
+  return { count: list.length, detail: parts.join(',') };
+}
+
+/** Exports the given (already filtered/sorted) rows plus their linked Lost Opportunities and Overuses to a single Excel sheet. */
 export async function exportKsaOpdToExcel(rows: Cpg_medicalauditnotes[]): Promise<number> {
-  const loList = await fetchAllPages((skipToken) =>
-    Cpg_ksalostopportunitiesService.getAll({
-      select: [
-        'cpg_ksalostopportunityid',
-        'cpg_type',
-        'cpg_status',
-        'cpg_medicalauditcomment',
-        'cpg_physicianscomment',
-        '_cpg_clv_value',
-        '_cpg_cmp_value',
-        '_cpg_patient_value',
-      ],
-      // cpg_ksalostopportunities is shared between KSA OPD and KSA ER — only rows linked via
-      // _cpg_patient_value (the OPD side) belong here; ER rows link via _cpg_patienter_value.
-      filter: 'statecode eq 0 and _cpg_patient_value ne null',
-      maxPageSize: 2000,
-      skipToken,
-    }),
-  );
+  const [loList, ovList] = await Promise.all([
+    fetchAllPages((skipToken) =>
+      Cpg_ksalostopportunitiesService.getAll({
+        select: [
+          'cpg_ksalostopportunityid',
+          'cpg_type',
+          'cpg_status',
+          'cpg_medicalauditcomment',
+          'cpg_physicianscomment',
+          '_cpg_clv_value',
+          '_cpg_cmp_value',
+          '_cpg_patient_value',
+        ],
+        // cpg_ksalostopportunities is shared between KSA OPD and KSA ER — only rows linked via
+        // _cpg_patient_value (the OPD side) belong here; ER rows link via _cpg_patienter_value.
+        filter: 'statecode eq 0 and _cpg_patient_value ne null',
+        maxPageSize: 2000,
+        skipToken,
+      }),
+    ),
+    fetchAllPages((skipToken) =>
+      Cpg_overusesService.getAll({
+        select: ['cpg_overuseid', 'cpg_overuse', 'cpg_overusecategory', 'cpg_overusereason', 'cpg_documentationgap', 'cpg_auditorcomment', 'cpg_physicianreply', '_cpg_patientopd_ksa_value'],
+        filter: '_cpg_patientopd_ksa_value ne null and statecode eq 0',
+        maxPageSize: 2000,
+        skipToken,
+      }),
+    ),
+  ]);
   const loByParent = new Map<string, Cpg_ksalostopportunities[]>();
   loList.forEach((lo) => {
     const key = lo._cpg_patient_value;
@@ -74,8 +97,18 @@ export async function exportKsaOpdToExcel(rows: Cpg_medicalauditnotes[]): Promis
     loByParent.set(key, list);
   });
 
+  const ovByParent = new Map<string, Cpg_overuses[]>();
+  ovList.forEach((ov) => {
+    const key = ov._cpg_patientopd_ksa_value;
+    if (!key) return;
+    const list = ovByParent.get(key) ?? [];
+    list.push(ov);
+    ovByParent.set(key, list);
+  });
+
   const exportRows = rows.map((v) => {
     const lo = lostOpportunitySummary(loByParent.get(v.cpg_medicalauditnoteid));
+    const ov = overuseSummary(ovByParent.get(v.cpg_medicalauditnoteid));
     return {
       'File Reviewed': v.cpg_filereviewed || '',
       'Auditor Name': v.cpg_auditornamename || '',
@@ -143,6 +176,8 @@ export async function exportKsaOpdToExcel(rows: Cpg_medicalauditnotes[]): Promis
       'Audit Note': v.cpg_auditnote || '',
       'Lost Opportunities Count': lo.count,
       'Lost Opportunities Detail': lo.detail,
+      'Overuse Count': ov.count,
+      'Overuse Detail': ov.detail,
     };
   });
 
