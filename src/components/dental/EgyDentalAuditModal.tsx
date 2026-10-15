@@ -525,10 +525,10 @@ export function EgyDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
         <div className="oa-mft">
           <span className="oa-sm"></span>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="oa-obtn danger" onClick={handleDeactivate} disabled={deactivating}>
+            <button className="oa-obtn danger" onClick={handleDeactivate} disabled={deactivating || saving}>
               {deactivating ? <Loader inline size="small" label="Deactivating…" /> : 'Deactivate'}
             </button>
-            <button className="oa-cnb" onClick={onClose}>Cancel</button>
+            <button className="oa-cnb" onClick={onClose} disabled={saving}>Cancel</button>
             <button className="oa-svb" onClick={handleSave} disabled={saving}>
               {saving ? <Loader inline size="small" label="Saving…" /> : 'Save Audit'}
             </button>

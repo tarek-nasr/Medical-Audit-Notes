@@ -6,6 +6,7 @@ import { SystemusersService } from '../../dataverse/services';
 import { BusinessunitsService } from '../../dataverse/services';
 import { useEntityList } from '../../hooks/useEntityList';
 import { fetchAllPages } from '../../utils/dataverse';
+import { fetchDistinctValues } from '../../dataverse/crossEnv';
 import { MultiCheckFilter } from '../common/MultiCheckFilter';
 import { TopScrollBar } from '../common/TopScrollBar';
 import { Pager } from '../tables/Pager';
@@ -83,6 +84,7 @@ const SELECT_FIELDS = [
   'cpg_serviceunjustified',
   'cpg_calltoaction',
   'cpg_auditnotes',
+  'cpg_ttpfupdatetocall',
   'cpg_indicationforer',
   'cpg_consultationrequest',
   'cpg_eroutcome',
@@ -110,6 +112,170 @@ type WithOwnerLookup = { _ownerid_value?: string };
 
 function odEsc(v: string): string {
   return v.replace(/'/g, "''");
+}
+
+// cpg_diagnosis holds a list of "CODE - Description" entries separated by ", " (or "," in older
+// rows); each one becomes its own option.
+function addDiagnoses(map: Map<string, string>, raw: string) {
+  const seen = new Set<string>();
+  raw.split(raw.includes(', ') ? ', ' : ',').forEach((seg) => {
+    const code = seg.trim();
+    if (!code) return;
+    const key = code.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    if (!map.has(code)) {
+      const parts = code.split(' - ');
+      const label = parts.length > 1 ? `${parts[0].trim()} — ${parts.slice(1).join(' - ').trim()}` : code;
+      map.set(code, label);
+    }
+  });
+}
+
+type Option = { value: string; label: string };
+
+interface FilterOptions {
+  paymentTypes: Option[];
+  owners: Option[];
+  auditors: Option[];
+  specialties: Option[];
+  doctors: Option[];
+  accounts: Option[];
+  diagnoses: Option[];
+  businessUnits: Option[];
+}
+
+const EMPTY_OPTIONS: FilterOptions = {
+  paymentTypes: [],
+  owners: [],
+  auditors: [],
+  specialties: [],
+  doctors: [],
+  accounts: [],
+  diagnoses: [],
+  businessUnits: [],
+};
+
+function sortedValues(values: Set<string>): Option[] {
+  return Array.from(values).sort().map((v) => ({ value: v, label: v }));
+}
+
+function sortedByLabel(map: Map<string, string>): Option[] {
+  return Array.from(map.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+}
+
+function sortedByValue(map: Map<string, string>): Option[] {
+  return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([value, label]) => ({ value, label }));
+}
+
+// Filter-dropdown options survive leaving and returning to the page; Refresh Data reloads them.
+let cachedOptions: FilterOptions | null = null;
+
+const ENTITY_SET = 'cpg_ksa_ermedicalauditnotes';
+const ENTITY_LOGICAL_NAME = 'cpg_ksa_ermedicalauditnote';
+// FetchXML twin of BASE_FILTER. Dataverse stores empty strings as null, so not-null also covers
+// the OData `ne ''` clause.
+const BASE_FETCH_CONDITIONS =
+  '<condition attribute="cpg_diagnosis" operator="not-null"/><condition attribute="statecode" operator="eq" value="0"/>';
+const FORMATTED = '@OData.Community.Display.V1.FormattedValue';
+
+function distinctRows(attribute: string) {
+  return fetchDistinctValues(ENTITY_SET, ENTITY_LOGICAL_NAME, attribute, BASE_FETCH_CONDITIONS);
+}
+
+function distinctText(attribute: string, trim = false) {
+  return async () => {
+    const values = new Set<string>();
+    (await distinctRows(attribute)).forEach((r) => {
+      const v = r[attribute];
+      if (typeof v === 'string' && v) values.add(trim ? v.trim() : v);
+    });
+    return sortedValues(values);
+  };
+}
+
+// Lookups come back as `_<attr>_value` plus the display name in its FormattedValue annotation, so
+// no separate users/business-units download is needed.
+function distinctLookup(attribute: string) {
+  return async () => {
+    const key = `_${attribute}_value`;
+    const map = new Map<string, string>();
+    (await distinctRows(attribute)).forEach((r) => {
+      const id = r[key];
+      if (typeof id === 'string' && id) map.set(id, (r[`${key}${FORMATTED}`] as string | undefined) || id);
+    });
+    return sortedByLabel(map);
+  };
+}
+
+async function distinctDiagnoses() {
+  const map = new Map<string, string>();
+  (await distinctRows('cpg_diagnosis')).forEach((r) => {
+    if (typeof r.cpg_diagnosis === 'string' && r.cpg_diagnosis) addDiagnoses(map, r.cpg_diagnosis);
+  });
+  return sortedByValue(map);
+}
+
+const DISTINCT_LOADERS: Record<keyof FilterOptions, () => Promise<Option[]>> = {
+  paymentTypes: distinctText('cpg_paymenttype'),
+  specialties: distinctText('cpg_specialtydotcare'),
+  accounts: distinctText('cpg_accounts'),
+  doctors: distinctText('cpg_doctornamedotcare', true),
+  diagnoses: distinctDiagnoses,
+  owners: distinctLookup('ownerid'),
+  auditors: distinctLookup('cpg_auditorname'),
+  businessUnits: distinctLookup('cpg_bu'),
+};
+
+// Fallback when the distinct queries fail: download every matching record (narrow select) and
+// build the options client-side. Slow on a large table, but always works.
+async function loadOptionsFullScan(): Promise<FilterOptions> {
+  const [optionRows, usersResult, businessUnitsResult] = await Promise.all([
+    fetchAllPages<Cpg_ksa_ermedicalauditnotes>((skipToken) =>
+      Cpg_ksa_ermedicalauditnotesService.getAll({ select: OPTION_SELECT_FIELDS, filter: BASE_FILTER, maxPageSize: 5000, skipToken }),
+    ),
+    fetchAllPages((skipToken) =>
+      SystemusersService.getAll({ select: ['systemuserid', 'fullname'], maxPageSize: 5000, skipToken }),
+    ),
+    fetchAllPages((skipToken) =>
+      BusinessunitsService.getAll({ select: ['businessunitid', 'name'], maxPageSize: 5000, skipToken }),
+    ),
+  ]);
+
+  const userNameById = new Map(usersResult.filter((u) => u.fullname).map((u) => [u.systemuserid, u.fullname!]));
+  const businessUnitNameById = new Map(businessUnitsResult.map((b) => [b.businessunitid, b.name]));
+
+  const paymentTypeSet = new Set<string>();
+  const specialtySet = new Set<string>();
+  const accountSet = new Set<string>();
+  const doctorSet = new Set<string>();
+  const ownerMap = new Map<string, string>();
+  const auditorMap = new Map<string, string>();
+  const businessUnitMap = new Map<string, string>();
+  const diagnosisMap = new Map<string, string>();
+
+  optionRows.forEach((r) => {
+    if (r.cpg_paymenttype) paymentTypeSet.add(r.cpg_paymenttype);
+    if (r.cpg_specialtydotcare) specialtySet.add(r.cpg_specialtydotcare);
+    if (r.cpg_accounts) accountSet.add(r.cpg_accounts);
+    if (r.cpg_doctornamedotcare) doctorSet.add(r.cpg_doctornamedotcare.trim());
+    const ownerId = (r as WithOwnerLookup)._ownerid_value;
+    if (ownerId) ownerMap.set(ownerId, userNameById.get(ownerId) || ownerId);
+    if (r._cpg_auditorname_value) auditorMap.set(r._cpg_auditorname_value, userNameById.get(r._cpg_auditorname_value) || r._cpg_auditorname_value);
+    if (r._cpg_bu_value) businessUnitMap.set(r._cpg_bu_value, businessUnitNameById.get(r._cpg_bu_value) || r._cpg_bu_value);
+    if (r.cpg_diagnosis) addDiagnoses(diagnosisMap, r.cpg_diagnosis);
+  });
+
+  return {
+    paymentTypes: sortedValues(paymentTypeSet),
+    owners: sortedByLabel(ownerMap),
+    auditors: sortedByLabel(auditorMap),
+    specialties: sortedValues(specialtySet),
+    doctors: sortedValues(doctorSet),
+    accounts: sortedValues(accountSet),
+    diagnoses: sortedByValue(diagnosisMap),
+    businessUnits: sortedByLabel(businessUnitMap),
+  };
 }
 
 // Mirrors dateInRange's semantics for the server-side OData filter: only From set → exact date
@@ -224,84 +390,36 @@ export function KsaErList() {
 
   const today = new Date().toISOString().split('T')[0];
 
-  const [options, setOptions] = useState({
-    paymentTypes: [] as { value: string; label: string }[],
-    owners: [] as { value: string; label: string }[],
-    auditors: [] as { value: string; label: string }[],
-    specialties: [] as { value: string; label: string }[],
-    doctors: [] as { value: string; label: string }[],
-    accounts: [] as { value: string; label: string }[],
-    diagnoses: [] as { value: string; label: string }[],
-    businessUnits: [] as { value: string; label: string }[],
-  });
+  // Filter-dropdown option lists: always computed from every matching record in the table, not
+  // just the TOP_ROWS default snapshot — otherwise older records outside that snapshot would
+  // silently vanish from the dropdowns as soon as the table grows past TOP_ROWS. Each list is a
+  // server-side distinct query and fills in as soon as its own query returns.
+  const [options, setOptions] = useState<FilterOptions>(() => cachedOptions ?? EMPTY_OPTIONS);
 
   useEffect(() => {
+    // First visit after a previous one reuses the cache; Refresh Data (refreshTick > 0) reloads.
+    if (refreshTick === 0 && cachedOptions) return;
     let cancelled = false;
     (async () => {
       try {
-        const [optionRows, usersResult, businessUnitsResult] = await Promise.all([
-          fetchAllPages<Cpg_ksa_ermedicalauditnotes>((skipToken) =>
-            Cpg_ksa_ermedicalauditnotesService.getAll({ select: OPTION_SELECT_FIELDS, filter: BASE_FILTER, maxPageSize: 5000, skipToken }),
-          ),
-          fetchAllPages((skipToken) =>
-            SystemusersService.getAll({ select: ['systemuserid', 'fullname'], maxPageSize: 5000, skipToken }),
-          ),
-          fetchAllPages((skipToken) =>
-            BusinessunitsService.getAll({ select: ['businessunitid', 'name'], maxPageSize: 5000, skipToken }),
-          ),
-        ]);
-        if (cancelled) return;
-
-        const userNameById = new Map(usersResult.filter((u) => u.fullname).map((u) => [u.systemuserid, u.fullname!]));
-        const businessUnitNameById = new Map(businessUnitsResult.map((b) => [b.businessunitid, b.name]));
-
-        const paymentTypeSet = new Set<string>();
-        const specialtySet = new Set<string>();
-        const accountSet = new Set<string>();
-        const doctorSet = new Set<string>();
-        const ownerMap = new Map<string, string>();
-        const auditorMap = new Map<string, string>();
-        const businessUnitMap = new Map<string, string>();
-        const diagnosisMap = new Map<string, string>();
-
-        optionRows.forEach((r) => {
-          if (r.cpg_paymenttype) paymentTypeSet.add(r.cpg_paymenttype);
-          if (r.cpg_specialtydotcare) specialtySet.add(r.cpg_specialtydotcare);
-          if (r.cpg_accounts) accountSet.add(r.cpg_accounts);
-          if (r.cpg_doctornamedotcare) doctorSet.add(r.cpg_doctornamedotcare.trim());
-          const ownerId = (r as WithOwnerLookup)._ownerid_value;
-          if (ownerId) ownerMap.set(ownerId, userNameById.get(ownerId) || ownerId);
-          if (r._cpg_auditorname_value) auditorMap.set(r._cpg_auditorname_value, userNameById.get(r._cpg_auditorname_value) || r._cpg_auditorname_value);
-          if (r._cpg_bu_value) businessUnitMap.set(r._cpg_bu_value, businessUnitNameById.get(r._cpg_bu_value) || r._cpg_bu_value);
-          if (r.cpg_diagnosis) {
-            const seen = new Set<string>();
-            r.cpg_diagnosis.split(r.cpg_diagnosis.includes(', ') ? ', ' : ',').forEach((seg) => {
-              const code = seg.trim();
-              if (!code) return;
-              const key = code.toLowerCase();
-              if (seen.has(key)) return;
-              seen.add(key);
-              if (!diagnosisMap.has(code)) {
-                const parts = code.split(' - ');
-                const label = parts.length > 1 ? `${parts[0].trim()} — ${parts.slice(1).join(' - ').trim()}` : code;
-                diagnosisMap.set(code, label);
-              }
-            });
-          }
-        });
-
-        setOptions({
-          paymentTypes: Array.from(paymentTypeSet).sort().map((v) => ({ value: v, label: v })),
-          owners: Array.from(ownerMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
-          auditors: Array.from(auditorMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
-          specialties: Array.from(specialtySet).sort().map((v) => ({ value: v, label: v })),
-          doctors: Array.from(doctorSet).sort().map((v) => ({ value: v, label: v })),
-          accounts: Array.from(accountSet).sort().map((v) => ({ value: v, label: v })),
-          diagnoses: Array.from(diagnosisMap.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([value, label]) => ({ value, label })),
-          businessUnits: Array.from(businessUnitMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
-        });
-      } catch (err) {
-        if (!cancelled) toast('Load failed', err instanceof Error ? err.message : 'Could not load filter options.', 'alert');
+        const loaded = { ...EMPTY_OPTIONS };
+        await Promise.all(
+          (Object.keys(DISTINCT_LOADERS) as (keyof FilterOptions)[]).map(async (key) => {
+            const list = await DISTINCT_LOADERS[key]();
+            loaded[key] = list;
+            if (!cancelled) setOptions((prev) => ({ ...prev, [key]: list }));
+          }),
+        );
+        cachedOptions = loaded;
+      } catch (distinctErr) {
+        console.warn('Distinct filter-option queries failed; falling back to a full table scan.', distinctErr);
+        try {
+          const full = await loadOptionsFullScan();
+          cachedOptions = full;
+          if (!cancelled) setOptions(full);
+        } catch (err) {
+          if (!cancelled) toast('Load failed', err instanceof Error ? err.message : 'Could not load filter options.', 'alert');
+        }
       }
     })();
     return () => {

@@ -16,6 +16,7 @@ import {
 import { Cpg_medicalauditnotesService } from '../../dataverse/services';
 import { Cpg_ksalostopportunitiesService } from '../../dataverse/services';
 import type { Cpg_ksalostopportunities } from '../../generated/models/Cpg_ksalostopportunitiesModel';
+import { Cpg_ksalostopportunitiescpg_status } from '../../generated/models/Cpg_ksalostopportunitiesModel';
 import { Cpg_overusesService } from '../../dataverse/services';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
 import { SystemusersService } from '../../dataverse/services';
@@ -92,7 +93,8 @@ interface FormState {
   aiAccuracy: string;
 }
 
-const LO_STATUS: Record<number, string> = { 769380000: 'Pending', 769380001: 'In Progress', 769380002: 'Closed' };
+// Labels come from the Dataverse choice set (Pending / Approved / Rejected).
+const LO_STATUS: Record<number, string> = Cpg_ksalostopportunitiescpg_status;
 const LO_TYPE_CLV = 769380001;
 const LO_TYPE_CMP = 769380000;
 
@@ -1193,10 +1195,10 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
         <div className="oa-mft">
           <span className="oa-sm"></span>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="oa-obtn danger" onClick={handleDeactivate} disabled={deactivating}>
+            <button className="oa-obtn danger" onClick={handleDeactivate} disabled={deactivating || saving}>
               {deactivating ? <Loader inline size="small" label="Deactivating…" /> : 'Deactivate'}
             </button>
-            <button className="oa-cnb" onClick={onClose}>Cancel</button>
+            <button className="oa-cnb" onClick={onClose} disabled={saving}>Cancel</button>
             <button className="oa-svb" onClick={handleSave} disabled={saving}>
               {saving ? <Loader inline size="small" label="Saving…" /> : 'Save Audit'}
             </button>

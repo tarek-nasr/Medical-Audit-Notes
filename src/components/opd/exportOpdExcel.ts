@@ -6,6 +6,9 @@ import type { Cpg_overuses } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusesService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
+import { Cpg_egy_medicationauditnotescpg_calltoaction, Cpg_egy_medicationauditnotescpg_diseasestatus, Cpg_egy_medicationauditnotescpg_followuprequests, Cpg_egy_medicationauditnotescpg_gendername, Cpg_egy_medicationauditnotescpg_opportunity, Cpg_egy_medicationauditnotescpg_ttpstatus, Cpg_egy_medicationauditnotescpg_visitstatus } from '../../generated/models/Cpg_egy_medicationauditnotesModel';
+import { Cpg_egy_lostopportunitiescpg_status, Cpg_egy_lostopportunitiescpg_type } from '../../generated/models/Cpg_egy_lostopportunitiesModel';
+import { formatted, label } from '../../utils/exportLabels';
 
 function bool(v?: boolean | null): string {
   return v === true ? 'Yes' : v === false ? 'No' : '';
@@ -37,12 +40,14 @@ function deduplicateDiagnosis(raw?: string): string {
     .join(', ');
 }
 
+const LO_TYPE_CLV = 769380001;
+
 function lostOpportunitySummary(list: Cpg_egy_lostopportunities[] | undefined): { count: number; detail: string } {
   if (!list || !list.length) return { count: 0, detail: '' };
   const parts = list.map((r) => {
-    const isCLV = r.cpg_typename === 'CLV';
-    const clvCmpPart = isCLV ? `CLV: ${r.cpg_clvname || ''}` : `CMP: ${r.cpg_cmpname || ''}`;
-    return `[Type: ${r.cpg_typename || ''}, ${clvCmpPart}, Price: ${r.cpg_price != null ? r.cpg_price : ''}, Status: ${r.cpg_statusname || ''}, Physician's Comment: ${r.cpg_physicianscomment || ''}, Medical Audit Comment: ${r.cpg_medicalauditcomment || ''}]`;
+    const clvCmpPart = r.cpg_type === LO_TYPE_CLV ? `CLV: ${formatted(r, '_cpg_clv_value')}` : `CMP: ${formatted(r, '_cpg_cmp_value')}`;
+    const price = r.cpg_price ?? r.cpg_clvprice;
+    return `[Type: ${label(Cpg_egy_lostopportunitiescpg_type, r.cpg_type)}, ${clvCmpPart}, Price: ${price != null ? price : ''}, Status: ${label(Cpg_egy_lostopportunitiescpg_status, r.cpg_status)}, Physician's Comment: ${r.cpg_physicianscomment || ''}, Medical Audit Comment: ${r.cpg_medicalauditcomment || ''}]`;
   });
   return { count: list.length, detail: parts.join(',') };
 }
@@ -69,6 +74,7 @@ export async function exportOpdToExcel(rows: Cpg_egy_medicationauditnotes[]): Pr
           'cpg_medicalauditcomment',
           'cpg_physicianscomment',
           'cpg_price',
+          'cpg_clvprice',
           '_cpg_clv_value',
           '_cpg_cmp_value',
           '_cpg_patient_value',
@@ -110,12 +116,10 @@ export async function exportOpdToExcel(rows: Cpg_egy_medicationauditnotes[]): Pr
     const ov = overuseSummary(ovByParent.get(v.cpg_egy_medicationauditnoteid));
     return {
       'File Reviewed': v.cpg_filereviewed || '',
-      'Auditor Name': v.cpg_auditornamename || '',
+      'Auditor Name': formatted(v, '_cpg_auditorname_value'),
       'Audit Date': date(v.cpg_auditdate),
-      Owner: v.owneridname || '',
-      'Created By': v.createdbyname || '',
       'Created On': date(v.createdon),
-      'Business Unit': v.cpg_businessunitname || '',
+      'Business Unit': formatted(v, '_cpg_businessunit_value'),
       'Episode key': v.cpg_episodekey || '',
       'File Number/Patient ID': v.cpg_filenumberpatientid || '',
       'Patient Name': v.cpg_patientname || '',
@@ -124,23 +128,23 @@ export async function exportOpdToExcel(rows: Cpg_egy_medicationauditnotes[]): Pr
       'Payment Type': v.cpg_paymenttype || '',
       Accounts: v.cpg_accounts || '',
       'Sub Accounts': v.cpg_subaccounts || '',
-      Gender: v.cpg_gendernamename || '',
+      Gender: label(Cpg_egy_medicationauditnotescpg_gendername, v.cpg_gendername),
       'Mobile Number': v.cpg_mobilenumber || '',
       Diagnosis: deduplicateDiagnosis(v.cpg_diagnosis2),
       'Doctor Name (DotCare)': v.cpg_doctornamedotcare || '',
-      'Doctor Name': v.cpg_doctornamename || '',
+      'Doctor Name': formatted(v, '_cpg_doctorname_value'),
       'Doctor Email': v.cpg_doctoremail || '',
       'Specialty (DotCare)': v.cpg_specialtydotcare || '',
-      Specialties: v.cpg_specialtiesname || '',
+      Specialties: formatted(v, '_cpg_specialties_value'),
       'Specialty.Code': v.cpg_specialtycode || '',
       '2nd Diagnosis': v.cpg_nddiagnosis || '',
       'Final Diagnosis': v.cpg_finaldiagnosis || '',
-      'Visit Status': v.cpg_visitstatusname || '',
-      'Disease Status': v.cpg_diseasestatusname || '',
-      'Clinical Outcome Status': v.cpg_ttpstatusname || '',
-      'Follow Up Requests': v.cpg_followuprequestsname || '',
-      'Risk Factor 1': v.cpg_riskfactor1name || '',
-      'Risk factor 2': v.cpg_riskfactor2name || '',
+      'Visit Status': label(Cpg_egy_medicationauditnotescpg_visitstatus, v.cpg_visitstatus),
+      'Disease Status': label(Cpg_egy_medicationauditnotescpg_diseasestatus, v.cpg_diseasestatus),
+      'Clinical Outcome Status': label(Cpg_egy_medicationauditnotescpg_ttpstatus, v.cpg_ttpstatus),
+      'Follow Up Requests': label(Cpg_egy_medicationauditnotescpg_followuprequests, v.cpg_followuprequests),
+      'Risk Factor 1': formatted(v, '_cpg_riskfactor1_value'),
+      'Risk factor 2': formatted(v, '_cpg_riskfactor2_value'),
       'Risk Factor 3': v.cpg_riskfactor3 || '',
       'Lab Finding': v.cpg_labfinding || '',
       'Rad Finding': v.cpg_radfinding || '',
@@ -169,11 +173,11 @@ export async function exportOpdToExcel(rows: Cpg_egy_medicationauditnotes[]): Pr
       'Comprehensiveness Date To Call': date(v.cpg_comprehensivenessdatetocall),
       Wellness: v.cpg_wellness || '',
       'Well Leads Date': date(v.cpg_wellleadsdate),
-      'Screening Programs': v.cpg_screeningprogramsname || '',
-      'Medical Teams/COE': v.cpg_medicalteamscoename || '',
+      'Screening Programs': formatted(v, '_cpg_screeningprograms_value'),
+      'Medical Teams/COE': formatted(v, '_cpg_medicalteamscoe_value'),
       'Service Unjustified': v.cpg_serviceunjustified || '',
-      Opportunity: v.cpg_opportunityname || '',
-      'Call to Action': v.cpg_calltoactionname || '',
+      Opportunity: label(Cpg_egy_medicationauditnotescpg_opportunity, v.cpg_opportunity),
+      'Call to Action': label(Cpg_egy_medicationauditnotescpg_calltoaction, v.cpg_calltoaction),
       'Audit Note': v.cpg_auditnote || '',
       'Lost Opportunities Count': lo.count,
       'Lost Opportunities Detail': lo.detail,

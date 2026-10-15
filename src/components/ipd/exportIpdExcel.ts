@@ -1,12 +1,39 @@
 import * as XLSX from 'xlsx';
 import type { Ipd_visits } from '../../generated/models/Ipd_visitsModel';
+import { Ipd_visitscpg_admissionstatus } from '../../generated/models/Ipd_visitsModel';
 import type { Cpg_egy_ipdmedicalaudits } from '../../generated/models/Cpg_egy_ipdmedicalauditsModel';
+import {
+  Cpg_egy_ipdmedicalauditscpg_auditteam,
+  Cpg_egy_ipdmedicalauditscpg_clinicalassessment,
+  Cpg_egy_ipdmedicalauditscpg_comprehensiveopportunity,
+  Cpg_egy_ipdmedicalauditscpg_cpgcompliancestatus,
+  Cpg_egy_ipdmedicalauditscpg_discharge,
+  Cpg_egy_ipdmedicalauditscpg_finaldiagnosis,
+  Cpg_egy_ipdmedicalauditscpg_handover,
+  Cpg_egy_ipdmedicalauditscpg_history,
+  Cpg_egy_ipdmedicalauditscpg_icd10accuracy,
+  Cpg_egy_ipdmedicalauditscpg_icdchosen,
+  Cpg_egy_ipdmedicalauditscpg_isavteassessmentavailableforthepatient,
+  Cpg_egy_ipdmedicalauditscpg_isthecoagulationstatuscorrect,
+  Cpg_egy_ipdmedicalauditscpg_isthevtescoreaccurate,
+  Cpg_egy_ipdmedicalauditscpg_managementplanpresence,
+  Cpg_egy_ipdmedicalauditscpg_managementplanquality,
+  Cpg_egy_ipdmedicalauditscpg_morbiditytriggertypes,
+  Cpg_egy_ipdmedicalauditscpg_operativenotes,
+  Cpg_egy_ipdmedicalauditscpg_operativenotesmatchoperationcode,
+  Cpg_egy_ipdmedicalauditscpg_patientclinicaloutcome,
+  Cpg_egy_ipdmedicalauditscpg_postoperativeinstructionsdocumentedandclear,
+  Cpg_egy_ipdmedicalauditscpg_preanesthesiadocumentation,
+  Cpg_egy_ipdmedicalauditscpg_provisionaldiagnosis,
+} from '../../generated/models/Cpg_egy_ipdmedicalauditsModel';
 import type { Cpg_clinicalfindings } from '../../generated/models/Cpg_clinicalfindingsModel';
+import { Cpg_clinicalfindingscpg_findingcategory, Cpg_clinicalfindingscpg_findingseverity } from '../../generated/models/Cpg_clinicalfindingsModel';
 import { Cpg_clinicalfindingsService } from '../../dataverse/services';
 import type { Cpg_overuses } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusesService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
+import { formatted, label, labels } from '../../utils/exportLabels';
 
 function bool(v?: boolean | null): string {
   return v === true ? 'Yes' : v === false ? 'No' : '';
@@ -25,7 +52,7 @@ function date(v?: string): string {
 function findingsSummary(list: Cpg_clinicalfindings[] | undefined): { count: number; detail: string } {
   if (!list || !list.length) return { count: 0, detail: '' };
   const parts = list.map((r) => {
-    return `[Finding: ${r.cpg_findingtext || ''}, Category: ${r.cpg_findingcategoryname || ''}, Severity: ${r.cpg_findingseverityname || ''}, Repeat: ${bool(r.cpg_findingrepeated)}, Corr. Action: ${r.cpg_correctiveaction || ''}, Corr. Owner: ${r.cpg_correctivetaskownername || ''}, Prev. Action: ${r.cpg_preventiveaction || ''}, Prev. Owner: ${r.cpg_preventivetaskownername || ''}]`;
+    return `[Finding: ${r.cpg_findingtext || ''}, Category: ${label(Cpg_clinicalfindingscpg_findingcategory, r.cpg_findingcategory)}, Severity: ${label(Cpg_clinicalfindingscpg_findingseverity, r.cpg_findingseverity)}, Repeat: ${bool(r.cpg_findingrepeated)}, Corr. Action: ${r.cpg_correctiveaction || ''}, Corr. Owner: ${formatted(r, '_cpg_correctivetaskowner_value')}, Prev. Action: ${r.cpg_preventiveaction || ''}, Prev. Owner: ${formatted(r, '_cpg_preventivetaskowner_value')}]`;
   });
   return { count: list.length, detail: parts.join(',') };
 }
@@ -107,7 +134,7 @@ export async function exportIpdToExcel(visits: Ipd_visits[], auditMap: Map<strin
       'Patient Phone': v.cpg_phonenumber || '',
       'Patient Age': num(v.cpg_patientage),
       'Business Unit': v.ipd_bu || '',
-      'Admission Status': v.cpg_admissionstatusname || '',
+      'Admission Status': label(Ipd_visitscpg_admissionstatus, v.cpg_admissionstatus),
       'Main Specialty': v.ipd_mainspecialty || '',
       Diagnosis: v.ipd_diagnosis || '',
       'Actual Class': v.ipd_actualclass || '',
@@ -123,47 +150,44 @@ export async function exportIpdToExcel(visits: Ipd_visits[], auditMap: Map<strin
       'Medical Discharge Date': date(v.ipd_medicaldischargedate),
       'Examination Date': date(v.ipd_examinationdate),
       'Episode Key': v.ipd_episodekey || '',
-      'Visit Owner': v.owneridname || '',
 
       // Audit
       'Audit Status': a ? 'Audited' : 'Pending',
-      'Auditor Name': a?.cpg_auditornamename || '',
-      'Audit Team': a?.cpg_auditteamname || '',
+      'Auditor Name': formatted(a, '_cpg_auditorname_value'),
+      'Audit Team': label(Cpg_egy_ipdmedicalauditscpg_auditteam, a?.cpg_auditteam),
       'Audit Date': a ? date(a.cpg_auditdate || a.modifiedon) : '',
-      'Audit Owner': a?.owneridname || '',
-      'Audit Created By': a?.createdbyname || '',
-      'Audit Created On': a ? date(a.createdon) : '',
       'File Reviewed': a?.cpg_filereviewed || '',
-      'Provisional Diagnosis': a?.cpg_provisionaldiagnosisname || '',
-      'Final Diagnosis': a?.cpg_finaldiagnosisname || '',
-      'ICD Chosen': a?.cpg_icdchosenname || '',
-      'ICD-10 Accuracy': a?.cpg_icd10accuracyname || '',
-      History: a?.cpg_historyname || '',
-      'Clinical Assessment': a?.cpg_clinicalassessmentname || '',
-      Handover: a?.cpg_handovername || '',
-      Discharge: a?.cpg_dischargename || '',
-      'Management Plan Presence': a?.cpg_managementplanpresencename || '',
-      'Management Plan Quality': a?.cpg_managementplanqualityname || '',
+      'Provisional Diagnosis': label(Cpg_egy_ipdmedicalauditscpg_provisionaldiagnosis, a?.cpg_provisionaldiagnosis),
+      'Final Diagnosis': label(Cpg_egy_ipdmedicalauditscpg_finaldiagnosis, a?.cpg_finaldiagnosis),
+      'ICD Chosen': label(Cpg_egy_ipdmedicalauditscpg_icdchosen, a?.cpg_icdchosen),
+      'ICD-10 Accuracy': label(Cpg_egy_ipdmedicalauditscpg_icd10accuracy, a?.cpg_icd10accuracy),
+      History: label(Cpg_egy_ipdmedicalauditscpg_history, a?.cpg_history),
+      'Clinical Assessment': label(Cpg_egy_ipdmedicalauditscpg_clinicalassessment, a?.cpg_clinicalassessment),
+      Handover: label(Cpg_egy_ipdmedicalauditscpg_handover, a?.cpg_handover),
+      Discharge: label(Cpg_egy_ipdmedicalauditscpg_discharge, a?.cpg_discharge),
+      'Management Plan Presence': label(Cpg_egy_ipdmedicalauditscpg_managementplanpresence, a?.cpg_managementplanpresence),
+      'Management Plan Quality': label(Cpg_egy_ipdmedicalauditscpg_managementplanquality, a?.cpg_managementplanquality),
       'Management Plan Comment': a?.cpg_managementplancomment || '',
-      'VTE Assessment Available?': a?.cpg_isavteassessmentavailableforthepatientname || '',
-      'Coagulation Status Correct?': a?.cpg_isthecoagulationstatuscorrectname || '',
-      'VTE Score Accurate?': a?.cpg_isthevtescoreaccuratename || '',
-      'CPG Compliance Status': a?.cpg_cpgcompliancestatusname || '',
+      'VTE Assessment Available?': label(Cpg_egy_ipdmedicalauditscpg_isavteassessmentavailableforthepatient, a?.cpg_isavteassessmentavailableforthepatient),
+      'Coagulation Status Correct?': label(Cpg_egy_ipdmedicalauditscpg_isthecoagulationstatuscorrect, a?.cpg_isthecoagulationstatuscorrect),
+      'VTE Score Accurate?': label(Cpg_egy_ipdmedicalauditscpg_isthevtescoreaccurate, a?.cpg_isthevtescoreaccurate),
+      'CPG Compliance Status': label(Cpg_egy_ipdmedicalauditscpg_cpgcompliancestatus, a?.cpg_cpgcompliancestatus),
       '30-Day Readmission': a ? bool(a.cpg_dayreadmission) : '',
       'Morbidity Trigger': a ? bool(a.cpg_morbiditytrigger) : '',
       'Morbidity Discussed': a ? bool(a.cpg_morbiditydiscussed) : '',
       'Morbidity Finalized': a ? bool(a.cpg_morbidityfinalized) : '',
-      'Morbidity Trigger Types': a?.cpg_morbiditytriggertypesname || '',
-      'Comprehensive Opportunity': a?.cpg_comprehensiveopportunityname || '',
+      'Morbidity Trigger Types': labels(Cpg_egy_ipdmedicalauditscpg_morbiditytriggertypes, a?.cpg_morbiditytriggertypes),
+      'Comprehensive Opportunity': labels(Cpg_egy_ipdmedicalauditscpg_comprehensiveopportunity, a?.cpg_comprehensiveopportunity),
       'Comprehensive Call to Action': a ? date(a.cpg_comprehensivecalltoaction) : '',
-      'Patient Clinical Outcome': a?.cpg_patientclinicaloutcomename || '',
+      'Patient Clinical Outcome': label(Cpg_egy_ipdmedicalauditscpg_patientclinicaloutcome, a?.cpg_patientclinicaloutcome),
       'Operative Case': a ? bool(a.cpg_operativecase) : '',
-      'Pre Anesthesia Documentation': a?.cpg_preanesthesiadocumentationname || '',
-      'Operative Notes Match Operation Code?': a?.cpg_operativenotesmatchoperationcodename || '',
+      'Pre Anesthesia Documentation': label(Cpg_egy_ipdmedicalauditscpg_preanesthesiadocumentation, a?.cpg_preanesthesiadocumentation),
+      'Operative Notes Match Operation Code?': label(Cpg_egy_ipdmedicalauditscpg_operativenotesmatchoperationcode, a?.cpg_operativenotesmatchoperationcode),
       'Auditor Comments on OR Notes': a?.cpg_auditorcommentsonornotes || '',
       'Indication for Surgery Documentation?': a ? bool(a.cpg_indicationforsurgerydocumentation) : '',
-      'Operative Notes': a?.cpg_operativenotesname || '',
-      'Post Operative Instructions Documented and Clear': a?.cpg_postoperativeinstructionsdocumentedandclearname || '',
+      'Operative Notes': label(Cpg_egy_ipdmedicalauditscpg_operativenotes, a?.cpg_operativenotes),
+      'Post Operative Instructions Documented and Clear': label(Cpg_egy_ipdmedicalauditscpg_postoperativeinstructionsdocumentedandclear, a?.cpg_postoperativeinstructionsdocumentedandclear),
+      'Audit Notes': a?.cpg_auditnotes || '',
 
       'Clinical Findings Count': cf.count,
       'Clinical Findings Detail': cf.detail,

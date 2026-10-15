@@ -7,6 +7,7 @@ import type { Cpg_egy_ipdmedicalaudits } from '../../generated/models/Cpg_egy_ip
 import { SystemusersService } from '../../dataverse/services';
 import { useEntityList } from '../../hooks/useEntityList';
 import { fetchAllPages } from '../../utils/dataverse';
+import { fetchDistinctValues } from '../../dataverse/crossEnv';
 import { MultiCheckFilter } from '../common/MultiCheckFilter';
 import { TopScrollBar } from '../common/TopScrollBar';
 import { Pager } from '../tables/Pager';
@@ -88,6 +89,7 @@ const AUDIT_SELECT_FIELDS = [
   'cpg_indicationforsurgerydocumentation',
   'cpg_operativenotes',
   'cpg_postoperativeinstructionsdocumentedandclear',
+  'cpg_auditnotes',
 ];
 
 const TOP_ROWS = 5000;
@@ -111,6 +113,120 @@ function dateInRange(d: string, from: string, to: string): boolean {
   if (from && to) return d >= from && d <= to;
   const only = from || to;
   return d === only;
+}
+
+type Option = { value: string; label: string };
+
+interface FilterOptions {
+  owners: Option[];
+  auditors: Option[];
+  specialties: Option[];
+  floors: Option[];
+  actualClasses: Option[];
+  effectiveClasses: Option[];
+  businessUnits: Option[];
+}
+
+const EMPTY_OPTIONS: FilterOptions = {
+  owners: [],
+  auditors: [],
+  specialties: [],
+  floors: [],
+  actualClasses: [],
+  effectiveClasses: [],
+  businessUnits: [],
+};
+
+function sortedValues(values: Set<string>): Option[] {
+  return Array.from(values).sort().map((v) => ({ value: v, label: v }));
+}
+
+function sortedByLabel(map: Map<string, string>): Option[] {
+  return Array.from(map.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+}
+
+// Filter-dropdown options survive leaving and returning to the page; Refresh Data reloads them.
+let cachedOptions: FilterOptions | null = null;
+
+const VISIT_SET = 'ipd_visits';
+const VISIT_LOGICAL_NAME = 'ipd_visit';
+const AUDIT_SET = 'cpg_egy_ipdmedicalaudits';
+const AUDIT_LOGICAL_NAME = 'cpg_egy_ipdmedicalaudit';
+// Same rows loadAudits() keeps: active audits that are linked to a visit.
+const AUDIT_FETCH_CONDITIONS =
+  '<condition attribute="statecode" operator="eq" value="0"/><condition attribute="cpg_ipdvisit" operator="not-null"/>';
+const FORMATTED = '@OData.Community.Display.V1.FormattedValue';
+
+function distinctVisitText(attribute: string) {
+  return async () => {
+    const values = new Set<string>();
+    (await fetchDistinctValues(VISIT_SET, VISIT_LOGICAL_NAME, attribute)).forEach((r) => {
+      const v = r[attribute];
+      if (typeof v === 'string' && v) values.add(v);
+    });
+    return sortedValues(values);
+  };
+}
+
+// Lookups come back as `_<attr>_value` plus the display name in its FormattedValue annotation, so
+// no separate users download is needed.
+function distinctLookup(entitySet: string, logicalName: string, attribute: string, conditions = '') {
+  return async () => {
+    const key = `_${attribute}_value`;
+    const map = new Map<string, string>();
+    (await fetchDistinctValues(entitySet, logicalName, attribute, conditions)).forEach((r) => {
+      const id = r[key];
+      if (typeof id === 'string' && id) map.set(id, (r[`${key}${FORMATTED}`] as string | undefined) || id);
+    });
+    return sortedByLabel(map);
+  };
+}
+
+const DISTINCT_LOADERS: Record<keyof FilterOptions, () => Promise<Option[]>> = {
+  owners: distinctLookup(VISIT_SET, VISIT_LOGICAL_NAME, 'ownerid'),
+  auditors: distinctLookup(AUDIT_SET, AUDIT_LOGICAL_NAME, 'cpg_auditorname', AUDIT_FETCH_CONDITIONS),
+  specialties: distinctVisitText('ipd_mainspecialty'),
+  floors: distinctVisitText('ipd_floor'),
+  actualClasses: distinctVisitText('ipd_actualclass'),
+  effectiveClasses: distinctVisitText('ipd_effectiveclass'),
+  businessUnits: distinctVisitText('ipd_bu'),
+};
+
+// Fallback when the distinct queries fail: download every visit (narrow select) and build the
+// visit-level options client-side. Auditors then come from the loaded audit records instead.
+async function loadVisitOptionsFullScan(): Promise<Omit<FilterOptions, 'auditors'>> {
+  const [visitOwnerRows, userRows] = await Promise.all([
+    fetchAllPages<Ipd_visits>((skipToken) =>
+      Ipd_visitsService.getAll({ select: ['ipd_visitid', 'ipd_mainspecialty', 'ipd_floor', 'ipd_actualclass', 'ipd_effectiveclass', 'ipd_bu', '_ownerid_value'], maxPageSize: 5000, skipToken }),
+    ),
+    fetchAllPages((skipToken) => SystemusersService.getAll({ select: ['systemuserid', 'fullname'], maxPageSize: 5000, skipToken })),
+  ]);
+  const userNameById = new Map(userRows.filter((u) => u.fullname).map((u) => [u.systemuserid, u.fullname!]));
+
+  const specialtySet = new Set<string>();
+  const floorSet = new Set<string>();
+  const actualClassSet = new Set<string>();
+  const effectiveClassSet = new Set<string>();
+  const businessUnitSet = new Set<string>();
+  const ownerMap = new Map<string, string>();
+  visitOwnerRows.forEach((r) => {
+    if (r.ipd_mainspecialty) specialtySet.add(r.ipd_mainspecialty);
+    if (r.ipd_floor) floorSet.add(r.ipd_floor);
+    if (r.ipd_actualclass) actualClassSet.add(r.ipd_actualclass);
+    if (r.ipd_effectiveclass) effectiveClassSet.add(r.ipd_effectiveclass);
+    if (r.ipd_bu) businessUnitSet.add(r.ipd_bu);
+    const ownerId = (r as WithOwnerLookup)._ownerid_value;
+    if (ownerId) ownerMap.set(ownerId, userNameById.get(ownerId) || ownerId);
+  });
+
+  return {
+    owners: sortedByLabel(ownerMap),
+    specialties: sortedValues(specialtySet),
+    floors: sortedValues(floorSet),
+    actualClasses: sortedValues(actualClassSet),
+    effectiveClasses: sortedValues(effectiveClassSet),
+    businessUnits: sortedValues(businessUnitSet),
+  };
 }
 
 interface VisitFilterState {
@@ -223,56 +339,37 @@ export function IpdList() {
 
   useEffect(loadAudits, [refreshTick, toast]);
 
-  const [options, setOptions] = useState({
-    owners: [] as { value: string; label: string }[],
-    auditors: [] as { value: string; label: string }[],
-    specialties: [] as { value: string; label: string }[],
-    floors: [] as { value: string; label: string }[],
-    actualClasses: [] as { value: string; label: string }[],
-    effectiveClasses: [] as { value: string; label: string }[],
-    businessUnits: [] as { value: string; label: string }[],
-  });
+  // Filter-dropdown option lists: always computed from every visit in the table, not just the
+  // TOP_ROWS default snapshot. Each list is a server-side distinct query and fills in as soon as
+  // its own query returns.
+  const [options, setOptions] = useState<FilterOptions>(() => cachedOptions ?? EMPTY_OPTIONS);
+  // Set when the distinct queries fail, so Auditor Name falls back to the loaded audit records.
+  const [auditorsFromAudits, setAuditorsFromAudits] = useState(false);
 
   useEffect(() => {
+    // First visit after a previous one reuses the cache; Refresh Data (refreshTick > 0) reloads.
+    if (refreshTick === 0 && cachedOptions) return;
     let cancelled = false;
     (async () => {
       try {
-        const [visitOwnerRows, userRows] = await Promise.all([
-          fetchAllPages<Ipd_visits>((skipToken) =>
-            Ipd_visitsService.getAll({ select: ['ipd_visitid', 'ipd_mainspecialty', 'ipd_floor', 'ipd_actualclass', 'ipd_effectiveclass', 'ipd_bu', '_ownerid_value'], maxPageSize: 5000, skipToken }),
-          ),
-          fetchAllPages((skipToken) => SystemusersService.getAll({ select: ['systemuserid', 'fullname'], maxPageSize: 5000, skipToken })),
-        ]);
-        if (cancelled) return;
-        const userNameById = new Map(userRows.filter((u) => u.fullname).map((u) => [u.systemuserid, u.fullname!]));
-
-        const specialtySet = new Set<string>();
-        const floorSet = new Set<string>();
-        const actualClassSet = new Set<string>();
-        const effectiveClassSet = new Set<string>();
-        const businessUnitSet = new Set<string>();
-        const ownerMap = new Map<string, string>();
-        visitOwnerRows.forEach((r) => {
-          if (r.ipd_mainspecialty) specialtySet.add(r.ipd_mainspecialty);
-          if (r.ipd_floor) floorSet.add(r.ipd_floor);
-          if (r.ipd_actualclass) actualClassSet.add(r.ipd_actualclass);
-          if (r.ipd_effectiveclass) effectiveClassSet.add(r.ipd_effectiveclass);
-          if (r.ipd_bu) businessUnitSet.add(r.ipd_bu);
-          const ownerId = (r as WithOwnerLookup)._ownerid_value;
-          if (ownerId) ownerMap.set(ownerId, userNameById.get(ownerId) || ownerId);
-        });
-
-        setOptions({
-          owners: Array.from(ownerMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
-          auditors: [], // populated once audits are joined, below
-          specialties: Array.from(specialtySet).sort().map((v) => ({ value: v, label: v })),
-          floors: Array.from(floorSet).sort().map((v) => ({ value: v, label: v })),
-          actualClasses: Array.from(actualClassSet).sort().map((v) => ({ value: v, label: v })),
-          effectiveClasses: Array.from(effectiveClassSet).sort().map((v) => ({ value: v, label: v })),
-          businessUnits: Array.from(businessUnitSet).sort().map((v) => ({ value: v, label: v })),
-        });
-      } catch (err) {
-        if (!cancelled) toast('Load failed', err instanceof Error ? err.message : 'Could not load filter options.', 'alert');
+        const loaded = { ...EMPTY_OPTIONS };
+        await Promise.all(
+          (Object.keys(DISTINCT_LOADERS) as (keyof FilterOptions)[]).map(async (key) => {
+            const list = await DISTINCT_LOADERS[key]();
+            loaded[key] = list;
+            if (!cancelled) setOptions((prev) => ({ ...prev, [key]: list }));
+          }),
+        );
+        cachedOptions = loaded;
+      } catch (distinctErr) {
+        console.warn('Distinct filter-option queries failed; falling back to a full table scan.', distinctErr);
+        if (!cancelled) setAuditorsFromAudits(true);
+        try {
+          const visitOptions = await loadVisitOptionsFullScan();
+          if (!cancelled) setOptions((prev) => ({ ...prev, ...visitOptions }));
+        } catch (err) {
+          if (!cancelled) toast('Load failed', err instanceof Error ? err.message : 'Could not load filter options.', 'alert');
+        }
       }
     })();
     return () => {
@@ -281,20 +378,18 @@ export function IpdList() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshTick]);
 
-  // Auditor options only exist once the audit map is joined (they're audit-level, not visit-level).
-  useEffect(() => {
+  // Fallback only: auditor options built from the joined audit map (they're audit-level, not visit-level).
+  const auditorOptions = useMemo(() => {
+    if (!auditorsFromAudits) return options.auditors;
     const auditorMap = new Map<string, string>();
     auditMap.forEach((a) => {
       if (a._cpg_auditorname_value) {
-        const formatted = (a as unknown as Record<string, string>)['_cpg_auditorname_value@OData.Community.Display.V1.FormattedValue'];
+        const formatted = (a as unknown as Record<string, string>)[`_cpg_auditorname_value${FORMATTED}`];
         auditorMap.set(a._cpg_auditorname_value, formatted || a._cpg_auditorname_value);
       }
     });
-    setOptions((prev) => ({
-      ...prev,
-      auditors: Array.from(auditorMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
-    }));
-  }, [auditMap]);
+    return sortedByLabel(auditorMap);
+  }, [auditMap, auditorsFromAudits, options.auditors]);
 
   const [serverFilteredRows, setServerFilteredRows] = useState<Ipd_visits[] | null>(null);
   const [filtering, setFiltering] = useState(false);
@@ -554,7 +649,7 @@ export function IpdList() {
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Auditor Name</label>
-            <MultiCheckFilter options={options.auditors} selected={auditors} onChange={(s) => { setAuditors(s); setPage(1); }} placeholder="All Auditors" />
+            <MultiCheckFilter options={auditorOptions}selected={auditors} onChange={(s) => { setAuditors(s); setPage(1); }} placeholder="All Auditors" />
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Owner</label>

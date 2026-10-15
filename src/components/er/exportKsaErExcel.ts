@@ -6,6 +6,9 @@ import type { Cpg_overuses } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusesService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
+import { Cpg_ksa_ermedicalauditnotescpg_calltoaction, Cpg_ksa_ermedicalauditnotescpg_consultationrequest, Cpg_ksa_ermedicalauditnotescpg_damareason, Cpg_ksa_ermedicalauditnotescpg_diseasestatus, Cpg_ksa_ermedicalauditnotescpg_eroutcome, Cpg_ksa_ermedicalauditnotescpg_followuprequests, Cpg_ksa_ermedicalauditnotescpg_gender, Cpg_ksa_ermedicalauditnotescpg_opportunity, Cpg_ksa_ermedicalauditnotescpg_ttpstatus } from '../../generated/models/Cpg_ksa_ermedicalauditnotesModel';
+import { Cpg_ksalostopportunitiescpg_status, Cpg_ksalostopportunitiescpg_type } from '../../generated/models/Cpg_ksalostopportunitiesModel';
+import { formatted, label } from '../../utils/exportLabels';
 
 function bool(v?: boolean | null): string {
   return v === true ? 'Yes' : v === false ? 'No' : '';
@@ -37,12 +40,14 @@ function deduplicateDiagnosis(raw?: string): string {
     .join(', ');
 }
 
+const LO_TYPE_CLV = 769380001;
+
 function lostOpportunitySummary(list: Cpg_ksalostopportunities[] | undefined): { count: number; detail: string } {
   if (!list || !list.length) return { count: 0, detail: '' };
   const parts = list.map((r) => {
-    const isCLV = r.cpg_typename === 'CLV';
-    const clvCmpPart = isCLV ? `CLV: ${r.cpg_clvname || ''}` : `CMP: ${r.cpg_cmpname || ''}`;
-    return `[Type: ${r.cpg_typename || ''}, ${clvCmpPart}, Price: ${r.cpg_price != null ? r.cpg_price : ''}, Status: ${r.cpg_statusname || ''}, Physician's Comment: ${r.cpg_physicianscomment || ''}, Medical Audit Comment: ${r.cpg_medicalauditcomment || ''}]`;
+    const clvCmpPart = r.cpg_type === LO_TYPE_CLV ? `CLV: ${formatted(r, '_cpg_clv_value')}` : `CMP: ${formatted(r, '_cpg_cmp_value')}`;
+    const price = r.cpg_price ?? r.cr18c_clvprice;
+    return `[Type: ${label(Cpg_ksalostopportunitiescpg_type, r.cpg_type)}, ${clvCmpPart}, Price: ${price != null ? price : ''}, Status: ${label(Cpg_ksalostopportunitiescpg_status, r.cpg_status)}, Physician's Comment: ${r.cpg_physicianscomment || ''}, Medical Audit Comment: ${r.cpg_medicalauditcomment || ''}]`;
   });
   return { count: list.length, detail: parts.join(',') };
 }
@@ -64,7 +69,7 @@ export async function exportKsaErToExcel(rows: Cpg_ksa_ermedicalauditnotes[]): P
   const [loList, ovList] = await Promise.all([
     fetchAllPages((skipToken) =>
       Cpg_ksalostopportunitiesService.getAll({
-        select: ['cpg_ksalostopportunityid', 'cpg_type', 'cpg_status', 'cpg_medicalauditcomment', 'cpg_physicianscomment', '_cpg_clv_value', '_cpg_cmp_value', '_cpg_patienter_value'],
+        select: ['cpg_ksalostopportunityid', 'cpg_type', 'cpg_status', 'cpg_medicalauditcomment', 'cpg_physicianscomment', 'cpg_price', 'cr18c_clvprice', '_cpg_clv_value', '_cpg_cmp_value', '_cpg_patienter_value'],
         filter: 'statecode eq 0 and _cpg_patienter_value ne null',
         maxPageSize: 2000,
         skipToken,
@@ -103,12 +108,10 @@ export async function exportKsaErToExcel(rows: Cpg_ksa_ermedicalauditnotes[]): P
     const ov = overuseSummary(ovByParent.get(v.cpg_ksa_ermedicalauditnoteid));
     return {
       'File Reviewed': v.cpg_filereviewed || '',
-      'Auditor Name': v.cpg_auditornamename || '',
+      'Auditor Name': formatted(v, '_cpg_auditorname_value'),
       'Audit Date': date(v.cpg_auditdate),
-      Owner: v.owneridname || '',
-      'Created By': v.createdbyname || '',
       'Created On': date(v.createdon),
-      'Business Unit': v.cpg_buname || '',
+      'Business Unit': formatted(v, '_cpg_bu_value'),
       'Episode key': v.cpg_episodekey || '',
       'File Number/Patient ID': v.cpg_filenumberpatientid || '',
       'Patient Name': v.cpg_patientname || '',
@@ -117,22 +120,22 @@ export async function exportKsaErToExcel(rows: Cpg_ksa_ermedicalauditnotes[]): P
       'Payment Type': v.cpg_paymenttype || '',
       Accounts: v.cpg_accounts || '',
       'Sub Accounts': v.cpg_subaccounts || '',
-      Gender: v.cpg_gendername || '',
+      Gender: label(Cpg_ksa_ermedicalauditnotescpg_gender, v.cpg_gender),
       'Mobile Number': v.cpg_mobilenumber || '',
       Diagnosis: deduplicateDiagnosis(v.cpg_diagnosis),
       'Doctor Name (DotCare)': v.cpg_doctornamedotcare || '',
-      'Doctor Name': v.cpg_doctornamename || '',
+      'Doctor Name': formatted(v, '_cpg_doctorname_value'),
       'Doctor Email': v.cpg_doctoremail || '',
       'Specialty (DotCare)': v.cpg_specialtydotcare || '',
-      Specialties: v.cpg_specialtiesname || '',
+      Specialties: formatted(v, '_cpg_specialties_value'),
       'Specialty Code': v.cpg_specialtycode || '',
       '2nd Diagnosis': v.cpg_nddiagnosis || '',
       'Final Diagnosis': v.cpg_finaldiagnosis || '',
-      'Disease Status': v.cpg_diseasestatusname || '',
-      'Clinical Outcome Status': v.cpg_ttpstatusname || '',
-      'Follow Up Requests': v.cpg_followuprequestsname || '',
-      'Risk Factor 1': v.cpg_riskfactor1name || '',
-      'Risk Factor 2': v.cpg_riskfactor2name || '',
+      'Disease Status': label(Cpg_ksa_ermedicalauditnotescpg_diseasestatus, v.cpg_diseasestatus),
+      'Clinical Outcome Status': label(Cpg_ksa_ermedicalauditnotescpg_ttpstatus, v.cpg_ttpstatus),
+      'Follow Up Requests': label(Cpg_ksa_ermedicalauditnotescpg_followuprequests, v.cpg_followuprequests),
+      'Risk Factor 1': formatted(v, '_cpg_riskfactor1_value'),
+      'Risk Factor 2': formatted(v, '_cpg_riskfactor2_value'),
       'Risk Factor 3': v.cpg_riskfactor3 || '',
       'Lab Finding': v.cpg_labfinding || '',
       'Rad Finding': v.cpg_radfinding || '',
@@ -146,10 +149,10 @@ export async function exportKsaErToExcel(rows: Cpg_ksa_ermedicalauditnotes[]): P
       History: bool(v.cpg_history),
       'ICD-10 Diagnosis Accuracy': bool(v.cpg_icd10diagnosisaccuracy),
       'Indication For ER': bool(v.cpg_indicationforer),
-      'Consultation Request': v.cpg_consultationrequestname || '',
-      'ER Outcome': v.cpg_eroutcomename || '',
-      'DAMA Reason': v.cpg_damareasonname || '',
-      'Recommendation For TTP/FUP': v.cpg_recommendationforttpfupname || '',
+      'Consultation Request': label(Cpg_ksa_ermedicalauditnotescpg_consultationrequest, v.cpg_consultationrequest),
+      'ER Outcome': label(Cpg_ksa_ermedicalauditnotescpg_eroutcome, v.cpg_eroutcome),
+      'DAMA Reason': label(Cpg_ksa_ermedicalauditnotescpg_damareason, v.cpg_damareason),
+      'Recommendation For TTP/FUP': formatted(v, '_cpg_recommendationforttpfup_value'),
       'TTP/FUP Date To Call': date(v.cpg_ttpfupdatetocall),
       'Services Requested': num(v.cpg_servicesrequested),
       'Services Done': num(v.cpg_servicesdone),
@@ -164,8 +167,8 @@ export async function exportKsaErToExcel(rows: Cpg_ksa_ermedicalauditnotes[]): P
       'Recommendation For Comprehensiveness': v.cpg_recommendationforcomprehensiveness || '',
       'Comprehensiveness Date To Call': date(v.cpg_comprehensivenessdatetocall),
       'Service Unjustified': v.cpg_serviceunjustified || '',
-      Opportunity: v.cpg_opportunityname || '',
-      'Call to Action': v.cpg_calltoactionname || '',
+      Opportunity: label(Cpg_ksa_ermedicalauditnotescpg_opportunity, v.cpg_opportunity),
+      'Call to Action': label(Cpg_ksa_ermedicalauditnotescpg_calltoaction, v.cpg_calltoaction),
       'Audit Notes': v.cpg_auditnotes || '',
       'Lost Opportunities Count': lo.count,
       'Lost Opportunities Detail': lo.detail,

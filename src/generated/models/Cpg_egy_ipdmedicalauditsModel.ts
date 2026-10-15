@@ -153,7 +153,8 @@ export type Cpg_egy_ipdmedicalauditscpg_morbiditytriggertypes = keyof typeof Cpg
 export const Cpg_egy_ipdmedicalauditscpg_operativenotes = {
   769380000: 'Fulfilling',
   769380001: 'Partially',
-  769380002: 'N/A'
+  769380002: 'N/A',
+  769380003: 'Missing'
 } as const;
 export type Cpg_egy_ipdmedicalauditscpg_operativenotes = keyof typeof Cpg_egy_ipdmedicalauditscpg_operativenotes;
 export const Cpg_egy_ipdmedicalauditscpg_operativenotesmatchoperationcode = {
@@ -199,6 +200,7 @@ export type Cpg_egy_ipdmedicalauditsstatuscode = keyof typeof Cpg_egy_ipdmedical
 
 export interface Cpg_egy_ipdmedicalauditsBase {
   cpg_auditdate?: string;
+  cpg_auditnotes?: string;
   cpg_auditorcommentsonornotes?: string;
   "cpg_AuditorName@odata.bind"?: string;
   cpg_auditteam?: Cpg_egy_ipdmedicalauditscpg_auditteam;

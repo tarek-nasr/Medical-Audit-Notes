@@ -81,6 +81,7 @@ interface FormState {
   indicationForSurgeryDocumentation: YesNo;
   operativeNotes: string;
   postOperativeInstructions: string;
+  auditNotes: string;
 }
 
 interface OveruseRow {
@@ -162,6 +163,7 @@ function initialForm(a: Cpg_egy_ipdmedicalaudits | null): FormState {
       indicationForSurgeryDocumentation: null,
       operativeNotes: '',
       postOperativeInstructions: '',
+      auditNotes: '',
     };
   }
   return {
@@ -196,6 +198,7 @@ function initialForm(a: Cpg_egy_ipdmedicalaudits | null): FormState {
     indicationForSurgeryDocumentation: a.cpg_indicationforsurgerydocumentation ?? null,
     operativeNotes: a.cpg_operativenotes != null ? String(a.cpg_operativenotes) : '',
     postOperativeInstructions: a.cpg_postoperativeinstructionsdocumentedandclear != null ? String(a.cpg_postoperativeinstructionsdocumentedandclear) : '',
+    auditNotes: a.cpg_auditnotes || '',
   };
 }
 
@@ -398,6 +401,7 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
     }
     if (form.managementPlanComment.length > MAX_TEXT_LEN) return `Management Plan Comment: maximum allowed length is ${MAX_TEXT_LEN} characters`;
     if (form.auditorCommentsOnOrNotes.length > MAX_TEXT_LEN) return `Auditor Comments on OR Notes: maximum allowed length is ${MAX_TEXT_LEN} characters`;
+    if (form.auditNotes.length > MAX_TEXT_LEN) return `Audit Notes: maximum allowed length is ${MAX_TEXT_LEN} characters`;
 
     for (let i = 0; i < findingRows.length; i++) {
       const r = findingRows[i];
@@ -493,6 +497,7 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
         cpg_comprehensiveopportunity: form.comprehensiveOpportunity.size ? (Array.from(form.comprehensiveOpportunity).map(Number) as never) : undefined,
         cpg_comprehensivecalltoaction: form.comprehensiveCallToAction || undefined,
         cpg_operativecase: form.operativeCase ?? false,
+        cpg_auditnotes: form.auditNotes || (audit ? (null as never) : undefined),
       };
 
       if (form.operativeCase === true) {
@@ -936,6 +941,14 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
                   </>
                 )}
               </div>
+
+              <div className="oa-fs">
+                <div className="oa-fst">Audit Notes</div>
+                <div className="oa-fg">
+                  <label className="oa-fl">Audit Notes <span className="oa-fl-hint">({form.auditNotes.length}/{MAX_TEXT_LEN})</span></label>
+                  <textarea className="oa-fc" rows={3} maxLength={MAX_TEXT_LEN} value={form.auditNotes} onChange={(e) => setField('auditNotes', e.target.value)} />
+                </div>
+              </div>
             </div>
           )}
 
@@ -1090,10 +1103,10 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
         <div className="oa-mft">
           <span className="oa-sm" />
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="oa-obtn danger" onClick={handleDeactivate} disabled={deactivating || !audit}>
+            <button className="oa-obtn danger" onClick={handleDeactivate} disabled={deactivating || saving || !audit}>
               {deactivating ? <Loader inline size="small" label="Deactivating…" /> : 'Deactivate'}
             </button>
-            <button className="oa-cnb" onClick={onClose}>Cancel</button>
+            <button className="oa-cnb" onClick={onClose} disabled={saving}>Cancel</button>
             <button className="oa-svb" onClick={handleSave} disabled={saving}>
               {saving ? <Loader inline size="small" label="Saving…" /> : 'Save Audit'}
             </button>

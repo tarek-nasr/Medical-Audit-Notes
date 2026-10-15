@@ -8,7 +8,7 @@ import { MicrosoftDataverseService } from '../generated/services/MicrosoftDatave
  * hit the app's home environment — so every table goes through the connector's
  * *WithOrganization operations, which take the target org explicitly.
  */
-export const DATA_ORG_URL = 'https://org319b4ea9.crm4.dynamics.com';
+export const DATA_ORG_URL = 'https://org319b4ea9.crm4.dynamics.com/';
 
 const PREFER = 'return=representation';
 // The Web API only returns "<field>@OData.Community.Display.V1.FormattedValue" annotations (lookup
@@ -65,6 +65,46 @@ function fromWire<T>(row: T, multiSelectFields: readonly string[]): T {
     if (typeof v === 'string') r[f] = v ? v.split(',').map(Number) : [];
   }
   return row;
+}
+
+const DISTINCT_PAGE_SIZE = 5000;
+
+/**
+ * Every distinct non-null value of one column in DATA_ORG_URL, via a FetchXML `distinct` query —
+ * the server returns one row per value instead of every record, which is what makes filter
+ * dropdowns cheap to build. `conditions` is extra FetchXML <condition> markup ANDed with the
+ * column's own not-null check. Lookup columns come back as `_<attr>_value` plus its
+ * FormattedValue annotation (the display name). Throws on any failure so callers can fall back.
+ */
+export async function fetchDistinctValues(
+  entitySet: string,
+  entityLogicalName: string,
+  attribute: string,
+  conditions = '',
+): Promise<Record<string, unknown>[]> {
+  const all: Record<string, unknown>[] = [];
+  let previousFirst = '';
+  for (let page = 1; ; page++) {
+    const fetchXml =
+      `<fetch distinct="true" count="${DISTINCT_PAGE_SIZE}" page="${page}">` +
+      `<entity name="${entityLogicalName}"><attribute name="${attribute}"/><order attribute="${attribute}"/>` +
+      `<filter type="and"><condition attribute="${attribute}" operator="not-null"/>${conditions}</filter>` +
+      `</entity></fetch>`;
+    const result = await MicrosoftDataverseService.ListRecordsWithOrganization(
+      DATA_ORG_URL, entitySet, ANNOTATIONS, ACCEPT,
+      undefined, undefined, undefined, undefined, undefined, undefined,
+      fetchXml,
+    );
+    if (!result.success) throw new Error(result.error?.message ?? `Failed to load distinct ${attribute}.`);
+    const rows = (result.data?.value as Record<string, unknown>[] | undefined) ?? [];
+    // Guard against the connector ignoring `page` and returning page 1 forever.
+    const first = rows.length ? JSON.stringify(rows[0]) : '';
+    if (page > 1 && first && first === previousFirst) throw new Error(`Paging not honored for distinct ${attribute}.`);
+    previousFirst = first;
+    all.push(...rows);
+    if (rows.length < DISTINCT_PAGE_SIZE) break;
+  }
+  return all;
 }
 
 /**

@@ -5,6 +5,7 @@ import { Cpg_egy_dentalauditnotesescpg_calltoaction } from '../../generated/mode
 import { SystemusersService } from '../../dataverse/services';
 import { useEntityList } from '../../hooks/useEntityList';
 import { fetchAllPages } from '../../utils/dataverse';
+import { fetchDistinctValues } from '../../dataverse/crossEnv';
 import { MultiCheckFilter } from '../common/MultiCheckFilter';
 import { TopScrollBar } from '../common/TopScrollBar';
 import { Pager } from '../tables/Pager';
@@ -38,6 +39,11 @@ const SELECT_FIELDS = [
   'cpg_filereviewed',
   'cpg_auditdate',
   'cpg_auditnotes',
+  'cpg_doctoremail',
+  'cpg_clvcount',
+  'cpg_clvvalue',
+  'cpg_ttpcount',
+  'cpg_ttpvalue',
   'cpg_revieweddr',
   'cpg_documentationcompliance',
   'cpg_ttpcompliance',
@@ -72,6 +78,116 @@ function odEsc(v: string): string {
 function dedupeCaseInsensitive(map: Map<string, string>, raw: string) {
   const key = raw.trim().toLowerCase();
   if (key && !map.has(key)) map.set(key, raw.trim());
+}
+
+type Option = { value: string; label: string };
+
+interface FilterOptions {
+  paymentTypes: Option[];
+  owners: Option[];
+  auditors: Option[];
+  specialties: Option[];
+  doctors: Option[];
+  businessUnits: Option[];
+}
+
+const EMPTY_OPTIONS: FilterOptions = {
+  paymentTypes: [],
+  owners: [],
+  auditors: [],
+  specialties: [],
+  doctors: [],
+  businessUnits: [],
+};
+
+function sortedByLabel(map: Map<string, string>): Option[] {
+  return Array.from(map.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+}
+
+// Filter-dropdown options survive leaving and returning to the page; Refresh Data reloads them.
+let cachedOptions: FilterOptions | null = null;
+
+const ENTITY_SET = 'cpg_egy_dentalauditnoteses';
+const ENTITY_LOGICAL_NAME = 'cpg_egy_dentalauditnotes';
+// FetchXML twin of BASE_FILTER.
+const BASE_FETCH_CONDITIONS = '<condition attribute="statecode" operator="eq" value="0"/>';
+const FORMATTED = '@OData.Community.Display.V1.FormattedValue';
+
+function distinctRows(attribute: string) {
+  return fetchDistinctValues(ENTITY_SET, ENTITY_LOGICAL_NAME, attribute, BASE_FETCH_CONDITIONS);
+}
+
+function distinctText(attribute: string) {
+  return async () => {
+    const map = new Map<string, string>();
+    (await distinctRows(attribute)).forEach((r) => {
+      const v = r[attribute];
+      if (typeof v === 'string' && v) dedupeCaseInsensitive(map, v);
+    });
+    return sortedByLabel(map);
+  };
+}
+
+// Lookups come back as `_<attr>_value` plus the display name in its FormattedValue annotation, so
+// no separate users download is needed.
+function distinctLookup(attribute: string) {
+  return async () => {
+    const key = `_${attribute}_value`;
+    const map = new Map<string, string>();
+    (await distinctRows(attribute)).forEach((r) => {
+      const id = r[key];
+      if (typeof id === 'string' && id) map.set(id, (r[`${key}${FORMATTED}`] as string | undefined) || id);
+    });
+    return sortedByLabel(map);
+  };
+}
+
+const DISTINCT_LOADERS: Record<keyof FilterOptions, () => Promise<Option[]>> = {
+  paymentTypes: distinctText('cpg_paymenttype'),
+  specialties: distinctText('cpg_specialty'),
+  doctors: distinctText('cpg_doctornamedotcare'),
+  businessUnits: distinctText('cpg_bu'),
+  owners: distinctLookup('ownerid'),
+  auditors: distinctLookup('cpg_auditorname'),
+};
+
+// Fallback when the distinct queries fail: download every matching record (narrow select) and
+// build the options client-side. Slow on a large table, but always works.
+async function loadOptionsFullScan(): Promise<FilterOptions> {
+  const [optionRows, usersResult] = await Promise.all([
+    fetchAllPages<Cpg_egy_dentalauditnoteses>((skipToken) =>
+      Cpg_egy_dentalauditnotesesService.getAll({ select: OPTION_SELECT_FIELDS, filter: BASE_FILTER, maxPageSize: 5000, skipToken }),
+    ),
+    fetchAllPages((skipToken) => SystemusersService.getAll({ select: ['systemuserid', 'fullname'], maxPageSize: 5000, skipToken })),
+  ]);
+
+  const userNameById = new Map(usersResult.filter((u) => u.fullname).map((u) => [u.systemuserid, u.fullname!]));
+
+  const paymentTypeMap = new Map<string, string>();
+  const ownerMap = new Map<string, string>();
+  const auditorMap = new Map<string, string>();
+  const specialtyMap = new Map<string, string>();
+  const doctorMap = new Map<string, string>();
+  const businessUnitMap = new Map<string, string>();
+
+  optionRows.forEach((r) => {
+    if (r.cpg_paymenttype) dedupeCaseInsensitive(paymentTypeMap, r.cpg_paymenttype);
+    if (r.cpg_specialty) dedupeCaseInsensitive(specialtyMap, r.cpg_specialty);
+    if (r.cpg_doctornamedotcare) dedupeCaseInsensitive(doctorMap, r.cpg_doctornamedotcare);
+    if (r.cpg_bu) dedupeCaseInsensitive(businessUnitMap, r.cpg_bu);
+    const ownerId = (r as WithOwnerLookup)._ownerid_value;
+    if (ownerId) ownerMap.set(ownerId, userNameById.get(ownerId) || ownerId);
+    if (r._cpg_auditorname_value) auditorMap.set(r._cpg_auditorname_value, userNameById.get(r._cpg_auditorname_value) || r._cpg_auditorname_value);
+  });
+
+  return {
+    paymentTypes: sortedByLabel(paymentTypeMap),
+    owners: sortedByLabel(ownerMap),
+    auditors: sortedByLabel(auditorMap),
+    specialties: sortedByLabel(specialtyMap),
+    doctors: sortedByLabel(doctorMap),
+    businessUnits: sortedByLabel(businessUnitMap),
+  };
 }
 
 function buildDateRangeFilter(field: string, fromV: string, toV: string): string {
@@ -183,56 +299,36 @@ export function EgyDentalList() {
 
   const today = new Date().toISOString().split('T')[0];
 
-  const [options, setOptions] = useState({
-    paymentTypes: [] as { value: string; label: string }[],
-    owners: [] as { value: string; label: string }[],
-    auditors: [] as { value: string; label: string }[],
-    specialties: [] as { value: string; label: string }[],
-    doctors: [] as { value: string; label: string }[],
-    businessUnits: [] as { value: string; label: string }[],
-  });
+  // Filter-dropdown option lists: always computed from every matching record in the table, not
+  // just the TOP_ROWS default snapshot — otherwise older records outside that snapshot would
+  // silently vanish from the dropdowns as soon as the table grows past TOP_ROWS. Each list is a
+  // server-side distinct query and fills in as soon as its own query returns.
+  const [options, setOptions] = useState<FilterOptions>(() => cachedOptions ?? EMPTY_OPTIONS);
 
   useEffect(() => {
+    // First visit after a previous one reuses the cache; Refresh Data (refreshTick > 0) reloads.
+    if (refreshTick === 0 && cachedOptions) return;
     let cancelled = false;
     (async () => {
       try {
-        const [optionRows, usersResult] = await Promise.all([
-          fetchAllPages<Cpg_egy_dentalauditnoteses>((skipToken) =>
-            Cpg_egy_dentalauditnotesesService.getAll({ select: OPTION_SELECT_FIELDS, filter: BASE_FILTER, maxPageSize: 5000, skipToken }),
-          ),
-          fetchAllPages((skipToken) => SystemusersService.getAll({ select: ['systemuserid', 'fullname'], maxPageSize: 5000, skipToken })),
-        ]);
-        if (cancelled) return;
-
-        const userNameById = new Map(usersResult.filter((u) => u.fullname).map((u) => [u.systemuserid, u.fullname!]));
-
-        const paymentTypeMap = new Map<string, string>();
-        const ownerMap = new Map<string, string>();
-        const auditorMap = new Map<string, string>();
-        const specialtyMap = new Map<string, string>();
-        const doctorMap = new Map<string, string>();
-        const businessUnitMap = new Map<string, string>();
-
-        optionRows.forEach((r) => {
-          if (r.cpg_paymenttype) dedupeCaseInsensitive(paymentTypeMap, r.cpg_paymenttype);
-          if (r.cpg_specialty) dedupeCaseInsensitive(specialtyMap, r.cpg_specialty);
-          if (r.cpg_doctornamedotcare) dedupeCaseInsensitive(doctorMap, r.cpg_doctornamedotcare);
-          if (r.cpg_bu) dedupeCaseInsensitive(businessUnitMap, r.cpg_bu);
-          const ownerId = (r as WithOwnerLookup)._ownerid_value;
-          if (ownerId) ownerMap.set(ownerId, userNameById.get(ownerId) || ownerId);
-          if (r._cpg_auditorname_value) auditorMap.set(r._cpg_auditorname_value, userNameById.get(r._cpg_auditorname_value) || r._cpg_auditorname_value);
-        });
-
-        setOptions({
-          paymentTypes: Array.from(paymentTypeMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
-          owners: Array.from(ownerMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
-          auditors: Array.from(auditorMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
-          specialties: Array.from(specialtyMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
-          doctors: Array.from(doctorMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
-          businessUnits: Array.from(businessUnitMap.entries()).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
-        });
-      } catch (err) {
-        if (!cancelled) toast('Load failed', err instanceof Error ? err.message : 'Could not load filter options.', 'alert');
+        const loaded = { ...EMPTY_OPTIONS };
+        await Promise.all(
+          (Object.keys(DISTINCT_LOADERS) as (keyof FilterOptions)[]).map(async (key) => {
+            const list = await DISTINCT_LOADERS[key]();
+            loaded[key] = list;
+            if (!cancelled) setOptions((prev) => ({ ...prev, [key]: list }));
+          }),
+        );
+        cachedOptions = loaded;
+      } catch (distinctErr) {
+        console.warn('Distinct filter-option queries failed; falling back to a full table scan.', distinctErr);
+        try {
+          const full = await loadOptionsFullScan();
+          cachedOptions = full;
+          if (!cancelled) setOptions(full);
+        } catch (err) {
+          if (!cancelled) toast('Load failed', err instanceof Error ? err.message : 'Could not load filter options.', 'alert');
+        }
       }
     })();
     return () => {

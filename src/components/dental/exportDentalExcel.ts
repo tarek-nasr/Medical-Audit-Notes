@@ -12,6 +12,9 @@ import { Cpg_ksa_clvdentalsService } from '../../dataverse/services';
 import { Cpg_egy_ttp_dentalsService } from '../../dataverse/services';
 import { Cpg_ksa_ttp_dentalsService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
+import { Cpg_egy_dentalauditnotesescpg_calltoaction } from '../../generated/models/Cpg_egy_dentalauditnotesesModel';
+import { Cpg_ksa_dentalauditnotesescpg_calltoaction } from '../../generated/models/Cpg_ksa_dentalauditnotesesModel';
+import { formatted, label } from '../../utils/exportLabels';
 
 function bool(v?: boolean | null): string {
   return v === true ? 'Yes' : v === false ? 'No' : '';
@@ -91,16 +94,15 @@ export async function exportEgyDentalToExcel(rows: Cpg_egy_dentalauditnoteses[])
     });
     return {
       'File Reviewed': v.cpg_filereviewed || '',
-      'Auditor Name': v.cpg_auditornamename || '',
+      'Auditor Name': formatted(v, '_cpg_auditorname_value'),
       'Audit Date': date(v.cpg_auditdate),
-      Owner: v.owneridname || '',
       'Created On': date(v.createdon),
       'Patient Name': v.cpg_patientname || '',
       'File Number/Patient ID': v.cpg_filenumberpatientid || '',
       'Mobile Number': v.cpg_mobilenumber || '',
       'Examination Date': date(v.cpg_date),
       'Doctor Name (DotCare)': v.cpg_doctornamedotcare || '',
-      'Doctor Name': v.cpg_doctornamename || '',
+      'Doctor Name': formatted(v, '_cpg_doctorname_value'),
       'Doctor Email': v.cpg_doctoremail || '',
       Specialty: v.cpg_specialty || '',
       Account: v.cpg_account || '',
@@ -110,7 +112,7 @@ export async function exportEgyDentalToExcel(rows: Cpg_egy_dentalauditnoteses[])
       'Follow Up': v.cpg_followup || '',
       'Documentation Compliance': bool(v.cpg_documentationcompliance),
       'TTP Compliance': bool(v.cpg_ttpcompliance),
-      'Call to Action': v.cpg_calltoactionname || '',
+      'Call to Action': label(Cpg_egy_dentalauditnotesescpg_calltoaction, v.cpg_calltoaction),
       'Reviewed Dr.': v.cpg_revieweddr || '',
       'Audit Notes': v.cpg_auditnotes || '',
       'CLV Count': num(v.cpg_clvcount),
@@ -165,16 +167,15 @@ export async function exportKsaDentalToExcel(rows: Cpg_ksa_dentalauditnoteses[])
     });
     return {
       'File Reviewed': v.cpg_filereviewed || '',
-      'Auditor Name': v.cpg_auditornamename || '',
+      'Auditor Name': formatted(v, '_cpg_auditorname_value'),
       'Audit Date': date(v.cpg_auditdate),
-      Owner: v.owneridname || '',
       'Created On': date(v.createdon),
       'Patient Name': v.cpg_patientname || '',
       'File Number/Patient ID': v.cpg_filenumberpatientid || '',
       'Mobile Number': v.cpg_mobilenumber || '',
       'Examination Date': date(v.cpg_date),
       'Doctor Name (DotCare)': v.cpg_doctornamedotcare || '',
-      'Doctor Name': v.cpg_doctornamename || '',
+      'Doctor Name': formatted(v, '_cpg_doctorname_value'),
       'Doctor Email': v.cpg_doctoremail || '',
       Specialty: v.cpg_specialty || '',
       Account: v.cpg_account || '',
@@ -184,7 +185,7 @@ export async function exportKsaDentalToExcel(rows: Cpg_ksa_dentalauditnoteses[])
       'Follow Up': v.cpg_followup || '',
       'Documentation Compliance': bool(v.cpg_documentationcompliance),
       'TTP Compliance': bool(v.cpg_ttpcompliance),
-      'Call to Action': v.cpg_calltoactionname || '',
+      'Call to Action': label(Cpg_ksa_dentalauditnotesescpg_calltoaction, v.cpg_calltoaction),
       'Reviewed Dr.': v.cpg_revieweddr || '',
       'Audit Notes': v.cpg_auditnotes || '',
       'CLV Count': num(v.cpg_clvcount),
