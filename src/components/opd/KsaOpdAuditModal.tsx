@@ -90,6 +90,7 @@ interface FormState {
   historyAi: string;
   treatmentPlanAi: string;
   arabicTreatmentPlanAi: string;
+  comorbiditiesAi: string;
   aiAccuracy: string;
 }
 
@@ -206,6 +207,7 @@ function initialForm(r: Cpg_medicalauditnotes): FormState {
     historyAi: r.cpg_historyai || '',
     treatmentPlanAi: r.cpg_treatmentplanai || '',
     arabicTreatmentPlanAi: r.cpg_arabictreatmentplanai || '',
+    comorbiditiesAi: r.cpg_comorbiditiesai || '',
     aiAccuracy: r.cpg_aiaccuracy != null ? String(r.cpg_aiaccuracy) : '',
   };
 }
@@ -228,7 +230,8 @@ const LENGTH_LIMITED_FIELDS: { key: keyof FormState; label: string }[] = [
   { key: 'diagnosisAi', label: 'Diagnosis (AI)' },
   { key: 'historyAi', label: 'History (AI)' },
   { key: 'treatmentPlanAi', label: 'Treatment Plan (AI)' },
-  { key: 'arabicTreatmentPlanAi', label: 'Treatment Plan (AI, Arabic)' },
+  { key: 'arabicTreatmentPlanAi', label: 'Arabic Treatment Plan AI' },
+  { key: 'comorbiditiesAi', label: 'Comorbidities AI' },
 ];
 const MAX_TEXT_LEN = 2000;
 const MAX_SERVICE_VAL = 10000;
@@ -571,6 +574,7 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
         cpg_historyai: form.historyAi || undefined,
         cpg_treatmentplanai: form.treatmentPlanAi || undefined,
         cpg_arabictreatmentplanai: form.arabicTreatmentPlanAi || undefined,
+        cpg_comorbiditiesai: form.comorbiditiesAi || undefined,
         cpg_aiaccuracy: form.aiAccuracy ? (parseInt(form.aiAccuracy, 10) as never) : undefined,
       };
       // Doctor Name only ever writes cpg_DoctorName — cpg_AuditorName (who actually performed
@@ -733,6 +737,49 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
                       placeholder="Search specialty…"
                       search={(q) => (q ? refLists.specialties.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.specialties).slice(0, 40)}
                     />
+                  </div>
+                </div>
+              </div>
+
+              <div className="oa-fs">
+                <div className="oa-fst">AI Analyzer Data</div>
+                <div className="oa-fg3">
+                  <div className="oa-fg">
+                    <label className="oa-fl">Chief Complain (AI)</label>
+                    <textarea className="oa-fc" disabled value={form.chiefComplainAi} onChange={(e) => setField('chiefComplainAi', e.target.value)} />
+                    {errors.chiefComplainAi && <div className="oa-fc-err">{errors.chiefComplainAi}</div>}
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Clinical Examination (AI)</label>
+                    <textarea className="oa-fc" disabled value={form.clinicalExaminationAi} onChange={(e) => setField('clinicalExaminationAi', e.target.value)} />
+                    {errors.clinicalExaminationAi && <div className="oa-fc-err">{errors.clinicalExaminationAi}</div>}
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Diagnosis (AI)</label>
+                    <textarea className="oa-fc" disabled value={form.diagnosisAi} onChange={(e) => setField('diagnosisAi', e.target.value)} />
+                    {errors.diagnosisAi && <div className="oa-fc-err">{errors.diagnosisAi}</div>}
+                  </div>
+
+                  <div className="oa-fg">
+                    <label className="oa-fl">History (AI)</label>
+                    <textarea className="oa-fc" disabled value={form.historyAi} onChange={(e) => setField('historyAi', e.target.value)} />
+                    {errors.historyAi && <div className="oa-fc-err">{errors.historyAi}</div>}
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Treatment Plan (AI)</label>
+                    <textarea className="oa-fc" disabled value={form.treatmentPlanAi} onChange={(e) => setField('treatmentPlanAi', e.target.value)} />
+                    {errors.treatmentPlanAi && <div className="oa-fc-err">{errors.treatmentPlanAi}</div>}
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Arabic Treatment Plan AI</label>
+                    <textarea className="oa-fc" dir="rtl" disabled value={form.arabicTreatmentPlanAi} onChange={(e) => setField('arabicTreatmentPlanAi', e.target.value)} />
+                    {errors.arabicTreatmentPlanAi && <div className="oa-fc-err">{errors.arabicTreatmentPlanAi}</div>}
+                  </div>
+
+                  <div className="oa-fg">
+                    <label className="oa-fl">Comorbidities AI</label>
+                    <textarea className="oa-fc" disabled value={form.comorbiditiesAi} onChange={(e) => setField('comorbiditiesAi', e.target.value)} />
+                    {errors.comorbiditiesAi && <div className="oa-fc-err">{errors.comorbiditiesAi}</div>}
                   </div>
                 </div>
               </div>
@@ -985,54 +1032,12 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
                     <textarea className="oa-fc" rows={3} value={form.auditNote} onChange={(e) => setField('auditNote', e.target.value)} />
                     {errors.auditNote && <div className="oa-fc-err">{errors.auditNote}</div>}
                   </div>
-                </div>
-              </div>
-
-              <div className="oa-fs">
-                <div className="oa-fst">AI Analyzer Data</div>
-                <div className="oa-fg3">
-                  <div className="oa-fg">
-                    <label className="oa-fl">Chief Complain (AI)</label>
-                    <textarea className="oa-fc" value={form.chiefComplainAi} onChange={(e) => setField('chiefComplainAi', e.target.value)} />
-                    {errors.chiefComplainAi && <div className="oa-fc-err">{errors.chiefComplainAi}</div>}
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Clinical Examination (AI)</label>
-                    <textarea className="oa-fc" value={form.clinicalExaminationAi} onChange={(e) => setField('clinicalExaminationAi', e.target.value)} />
-                    {errors.clinicalExaminationAi && <div className="oa-fc-err">{errors.clinicalExaminationAi}</div>}
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Diagnosis (AI)</label>
-                    <textarea className="oa-fc" value={form.diagnosisAi} onChange={(e) => setField('diagnosisAi', e.target.value)} />
-                    {errors.diagnosisAi && <div className="oa-fc-err">{errors.diagnosisAi}</div>}
-                  </div>
-
-                  <div className="oa-fg">
-                    <label className="oa-fl">History (AI)</label>
-                    <textarea className="oa-fc" value={form.historyAi} onChange={(e) => setField('historyAi', e.target.value)} />
-                    {errors.historyAi && <div className="oa-fc-err">{errors.historyAi}</div>}
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Treatment Plan (AI)</label>
-                    <textarea className="oa-fc" value={form.treatmentPlanAi} onChange={(e) => setField('treatmentPlanAi', e.target.value)} />
-                    {errors.treatmentPlanAi && <div className="oa-fc-err">{errors.treatmentPlanAi}</div>}
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Treatment Plan (AI, Arabic)</label>
-                    <textarea className="oa-fc" dir="rtl" value={form.arabicTreatmentPlanAi} onChange={(e) => setField('arabicTreatmentPlanAi', e.target.value)} />
-                    {errors.arabicTreatmentPlanAi && <div className="oa-fc-err">{errors.arabicTreatmentPlanAi}</div>}
-                  </div>
-
                   <div className="oa-fg">
                     <label className="oa-fl">AI Accuracy</label>
                     <select className="oa-fc" value={form.aiAccuracy} onChange={(e) => setField('aiAccuracy', e.target.value)}>
                       <option value="">-- Select --</option>
                       {enumToOptions(Cpg_medicalauditnotescpg_aiaccuracy).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">AI Reviewed</label>
-                    <input className="oa-fc" disabled value={record.cpg_aireviewed == null ? '–' : record.cpg_aireviewed ? 'Yes' : 'No'} />
                   </div>
                 </div>
               </div>

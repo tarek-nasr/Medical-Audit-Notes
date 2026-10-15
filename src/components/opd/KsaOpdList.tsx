@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Cpg_medicalauditnotesService } from '../../dataverse/services';
 import type { Cpg_medicalauditnotes, Cpg_medicalauditnotesBase } from '../../generated/models/Cpg_medicalauditnotesModel';
+import { Cpg_medicalauditnotescpg_aiaccuracy } from '../../generated/models/Cpg_medicalauditnotesModel';
+import { enumToOptions } from './enumOptions';
 import { SystemusersService } from '../../dataverse/services';
 import { BusinessunitsService } from '../../dataverse/services';
 import { useEntityList } from '../../hooks/useEntityList';
@@ -95,6 +97,7 @@ const SELECT_FIELDS = [
   'cpg_historyai',
   'cpg_treatmentplanai',
   'cpg_arabictreatmentplanai',
+  'cpg_comorbiditiesai',
   'cpg_aiaccuracy',
   'cpg_aireviewed',
 ];
@@ -298,6 +301,8 @@ interface FilterState {
   search: string;
   auditStatusFilter: string;
   paymentTypeFilter: string;
+  aiAccuracyFilter: string;
+  aiReviewedFilter: string;
   owners: Set<string>;
   auditors: Set<string>;
   specialties: Set<string>;
@@ -331,6 +336,10 @@ function buildODataFilter(f: FilterState): string {
   // case-insensitive, so a plain `eq` still matches every casing. tolower() isn't needed, and
   // this environment rejects it outright (0x8006088a "The 'tolower' function isn't supported").
   if (f.paymentTypeFilter) parts.push(`cpg_paymenttype eq '${odEsc(f.paymentTypeFilter)}'`);
+  if (f.aiAccuracyFilter) parts.push(`cpg_aiaccuracy eq ${parseInt(f.aiAccuracyFilter, 10)}`);
+  // "No" also covers records where AI Reviewed was never set.
+  if (f.aiReviewedFilter === 'yes') parts.push('cpg_aireviewed eq true');
+  else if (f.aiReviewedFilter === 'no') parts.push('(cpg_aireviewed eq false or cpg_aireviewed eq null)');
   if (f.owners.size) parts.push(`(${Array.from(f.owners).map((x) => `_ownerid_value eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.auditors.size) parts.push(`(${Array.from(f.auditors).map((x) => `_cpg_auditorname_value eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `cpg_specialtydotcare eq '${odEsc(x)}'`).join(' or ')})`);
@@ -377,6 +386,8 @@ export function KsaOpdList() {
   const [search, setSearch] = useState('');
   const [auditStatusFilter, setAuditStatusFilter] = useState('');
   const [paymentTypeFilter, setPaymentTypeFilter] = useState('');
+  const [aiAccuracyFilter, setAiAccuracyFilter] = useState('');
+  const [aiReviewedFilter, setAiReviewedFilter] = useState('');
   const [owners, setOwners] = useState<Set<string>>(new Set());
   const [auditors, setAuditors] = useState<Set<string>>(new Set());
   const [examDateFrom, setExamDateFrom] = useState('');
@@ -452,6 +463,8 @@ export function KsaOpdList() {
         search,
         auditStatusFilter,
         paymentTypeFilter,
+        aiAccuracyFilter,
+        aiReviewedFilter,
         owners,
         auditors,
         specialties,
@@ -464,7 +477,7 @@ export function KsaOpdList() {
         auditDateFrom,
         auditDateTo,
       }),
-    [search, auditStatusFilter, paymentTypeFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo],
+    [search, auditStatusFilter, paymentTypeFilter, aiAccuracyFilter, aiReviewedFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo],
   );
 
   useEffect(() => {
@@ -522,6 +535,8 @@ export function KsaOpdList() {
       const audit = isAudited(r);
       const matchesAudit = !auditStatusFilter || (auditStatusFilter === 'yes' ? audit : !audit);
       const matchesPayment = !paymentTypeFilter || (r.cpg_paymenttype || '').toLowerCase() === paymentTypeFilter;
+      const matchesAiAccuracy = !aiAccuracyFilter || String(r.cpg_aiaccuracy ?? '') === aiAccuracyFilter;
+      const matchesAiReviewed = !aiReviewedFilter || (aiReviewedFilter === 'yes' ? r.cpg_aireviewed === true : r.cpg_aireviewed !== true);
       const matchesOwner = owners.size === 0 || owners.has((r as WithOwnerLookup)._ownerid_value || '');
       const matchesAuditor = auditors.size === 0 || auditors.has(r._cpg_auditorname_value || '');
       const matchesSpecialty = specialties.size === 0 || specialties.has((r.cpg_specialtydotcare || '').toLowerCase());
@@ -535,6 +550,8 @@ export function KsaOpdList() {
         matchesSearch &&
         matchesAudit &&
         matchesPayment &&
+        matchesAiAccuracy &&
+        matchesAiReviewed &&
         matchesOwner &&
         matchesAuditor &&
         matchesSpecialty &&
@@ -551,7 +568,7 @@ export function KsaOpdList() {
       return ok;
     });
     return { rows: result, audited, pending };
-  }, [sourceRows, search, auditStatusFilter, paymentTypeFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo]);
+  }, [sourceRows, search, auditStatusFilter, paymentTypeFilter, aiAccuracyFilter, aiReviewedFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo]);
 
   const sorted = useMemo(() => {
     const accessor = SORT_ACCESSORS[sortKey];
@@ -570,6 +587,8 @@ export function KsaOpdList() {
     setSearch('');
     setAuditStatusFilter('');
     setPaymentTypeFilter('');
+    setAiAccuracyFilter('');
+    setAiReviewedFilter('');
     setOwners(new Set());
     setAuditors(new Set());
     setExamDateFrom('');
@@ -670,6 +689,21 @@ export function KsaOpdList() {
             <select className="oa-sel" value={paymentTypeFilter} onChange={(e) => { setPaymentTypeFilter(e.target.value); setPage(1); }}>
               <option value="">All</option>
               {options.paymentTypes.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+            </select>
+          </div>
+          <div className="oa-f-col">
+            <label className="oa-f-lbl">AI Accuracy</label>
+            <select className="oa-sel" value={aiAccuracyFilter} onChange={(e) => { setAiAccuracyFilter(e.target.value); setPage(1); }}>
+              <option value="">All</option>
+              {enumToOptions(Cpg_medicalauditnotescpg_aiaccuracy).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </div>
+          <div className="oa-f-col">
+            <label className="oa-f-lbl">AI Reviewed</label>
+            <select className="oa-sel" value={aiReviewedFilter} onChange={(e) => { setAiReviewedFilter(e.target.value); setPage(1); }}>
+              <option value="">All</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
             </select>
           </div>
           <div className="oa-f-col">
