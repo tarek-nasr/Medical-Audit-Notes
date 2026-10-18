@@ -1010,10 +1010,10 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
                               </select>
                             </td>
                             <td className={inv(`ou:${row.key}:auditorComment`)} style={{ minWidth: 160 }}>
-                              <textarea className="oa-fc oa-fc-grow" rows={1} disabled={!isYes} value={row.auditorComment} onChange={(e) => updateOveruseRow(row.key, { auditorComment: e.target.value })} />
+                              <textarea className="oa-fc oa-fc-grow" rows={1} disabled={!isYes} maxLength={MAX_TEXT_LEN} value={row.auditorComment} onChange={(e) => updateOveruseRow(row.key, { auditorComment: e.target.value })} />
                             </td>
                             <td style={{ minWidth: 160 }}>
-                              <textarea className="oa-fc oa-fc-grow" rows={1} disabled={!isYes} value={row.physicianReply} onChange={(e) => updateOveruseRow(row.key, { physicianReply: e.target.value })} />
+                              <textarea className="oa-fc oa-fc-grow" rows={1} disabled={!isYes} maxLength={MAX_TEXT_LEN} value={row.physicianReply} onChange={(e) => updateOveruseRow(row.key, { physicianReply: e.target.value })} />
                             </td>
                             <td>
                               <button className="oa-dr" title="Remove" onClick={() => removeOveruseRow(row.key)}>✕</button>
@@ -1055,7 +1055,7 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
                       {findingRows.map((row) => (
                         <tr key={row.key}>
                           <td className={inv(`cf:${row.key}:findingText`)} style={{ minWidth: 160 }}>
-                            <textarea className="oa-fc oa-fc-grow" rows={1} value={row.findingText} onChange={(e) => updateFindingRow(row.key, { findingText: e.target.value })} />
+                            <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_TEXT_LEN} value={row.findingText} onChange={(e) => updateFindingRow(row.key, { findingText: e.target.value })} />
                           </td>
                           <td className={inv(`cf:${row.key}:category`)} style={{ minWidth: 150 }}>
                             <select className="oa-fc" value={row.category} onChange={(e) => updateFindingRow(row.key, { category: e.target.value })}>
@@ -1076,13 +1076,13 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
                             </select>
                           </td>
                           <td className={inv(`cf:${row.key}:correctiveAction`)} style={{ minWidth: 160 }}>
-                            <textarea className="oa-fc oa-fc-grow" rows={1} value={row.correctiveAction} onChange={(e) => updateFindingRow(row.key, { correctiveAction: e.target.value })} />
+                            <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_TEXT_LEN} value={row.correctiveAction} onChange={(e) => updateFindingRow(row.key, { correctiveAction: e.target.value })} />
                           </td>
                           <td className={inv(`cf:${row.key}:correctiveOwner`)} style={{ minWidth: 180 }}>
                             <SearchableSelect value={row.correctiveOwner} onChange={(v) => updateFindingRow(row.key, { correctiveOwner: v })} search={searchDoctors} placeholder="Search user…" />
                           </td>
                           <td style={{ minWidth: 160 }}>
-                            <textarea className="oa-fc oa-fc-grow" rows={1} value={row.preventiveAction} onChange={(e) => updateFindingRow(row.key, { preventiveAction: e.target.value })} />
+                            <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_TEXT_LEN} value={row.preventiveAction} onChange={(e) => updateFindingRow(row.key, { preventiveAction: e.target.value })} />
                           </td>
                           <td style={{ minWidth: 180 }}>
                             <SearchableSelect value={row.preventiveOwner} onChange={(v) => updateFindingRow(row.key, { preventiveOwner: v })} search={searchDoctors} placeholder="Search user…" />

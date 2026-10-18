@@ -1100,10 +1100,10 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
                               </select>
                             </td>
                             <td style={{ minWidth: 160 }}>
-                              <textarea className="oa-fc" value={row.medicalAuditComment} onChange={(e) => updateLoRow(row.key, { medicalAuditComment: e.target.value })} />
+                              <textarea className="oa-fc" maxLength={MAX_TEXT_LEN} value={row.medicalAuditComment} onChange={(e) => updateLoRow(row.key, { medicalAuditComment: e.target.value })} />
                             </td>
                             <td style={{ minWidth: 160 }}>
-                              <textarea className="oa-fc" value={row.physicianComment} onChange={(e) => updateLoRow(row.key, { physicianComment: e.target.value })} />
+                              <textarea className="oa-fc" maxLength={MAX_TEXT_LEN} value={row.physicianComment} onChange={(e) => updateLoRow(row.key, { physicianComment: e.target.value })} />
                             </td>
                             <td>
                               <button className="oa-dr" title="Remove" onClick={() => removeLoRow(row.key)}>✕</button>
@@ -1176,10 +1176,10 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
                               </select>
                             </td>
                             <td className={inv(`ou:${row.key}:auditorComment`)} style={{ minWidth: 160 }}>
-                              <textarea className="oa-fc oa-fc-grow" rows={1} disabled={!isYes} value={row.auditorComment} onChange={(e) => updateOveruseRow(row.key, { auditorComment: e.target.value })} />
+                              <textarea className="oa-fc oa-fc-grow" rows={1} disabled={!isYes} maxLength={MAX_TEXT_LEN} value={row.auditorComment} onChange={(e) => updateOveruseRow(row.key, { auditorComment: e.target.value })} />
                             </td>
                             <td style={{ minWidth: 160 }}>
-                              <textarea className="oa-fc oa-fc-grow" rows={1} disabled={!isYes} value={row.physicianReply} onChange={(e) => updateOveruseRow(row.key, { physicianReply: e.target.value })} />
+                              <textarea className="oa-fc oa-fc-grow" rows={1} disabled={!isYes} maxLength={MAX_TEXT_LEN} value={row.physicianReply} onChange={(e) => updateOveruseRow(row.key, { physicianReply: e.target.value })} />
                             </td>
                             <td>
                               <button className="oa-dr" title="Remove" onClick={() => removeOveruseRow(row.key)}>✕</button>

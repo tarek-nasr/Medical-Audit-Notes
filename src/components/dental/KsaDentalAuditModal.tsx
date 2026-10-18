@@ -102,6 +102,8 @@ async function fetchKsaTtpPrice(id: string): Promise<number | undefined> {
 }
 
 const MAX_TEXT_LEN = 2000;
+// cpg_revieweddr is a single-line text column capped at 100 characters in Dataverse.
+const MAX_REVIEWED_DR_LEN = 100;
 
 export function KsaDentalAuditModal({ record, onClose, onSaved, onDeactivated }: KsaDentalAuditModalProps) {
   const toast = useToast();
@@ -263,6 +265,7 @@ export function KsaDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
     const next: Record<string, string> = {};
     if (!form.doctor) next.doctor = 'Doctor Name is required';
     if (!form.reviewedDr.trim()) next.reviewedDr = 'Reviewed Dr. is required';
+    else if (form.reviewedDr.length > MAX_REVIEWED_DR_LEN) next.reviewedDr = `Reviewed Dr.: maximum allowed length is ${MAX_REVIEWED_DR_LEN} characters (current: ${form.reviewedDr.length})`;
     if (form.auditNotes.length > MAX_TEXT_LEN) next.auditNotes = `Audit Notes: maximum allowed length is ${MAX_TEXT_LEN} characters (current: ${form.auditNotes.length})`;
     for (const row of loRows) {
       const field = row.type === LO_TYPE_CLV ? 'clv' : 'ttp';
@@ -410,7 +413,7 @@ export function KsaDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
                     {errors.doctor && <div className="oa-fc-err">{errors.doctor}</div>}
                   </div>
                   <div className={`oa-fg${inv('reviewedDr')}`}>
-                    <label className="oa-fl">Reviewed Dr. <span className="req">* Required</span></label>
+                    <label className="oa-fl">Reviewed Dr. <span className="req">* Required</span> <span className="oa-fl-hint">({form.reviewedDr.length}/{MAX_REVIEWED_DR_LEN})</span></label>
                     <input className="oa-fc" value={form.reviewedDr} onChange={(e) => setField('reviewedDr', e.target.value)} />
                     {errors.reviewedDr && <div className="oa-fc-err">{errors.reviewedDr}</div>}
                   </div>
@@ -519,10 +522,10 @@ export function KsaDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
                               </select>
                             </td>
                             <td style={{ minWidth: 160 }}>
-                              <textarea className="oa-fc" value={row.dentistComment} onChange={(e) => updateLoRow(row.key, { dentistComment: e.target.value })} />
+                              <textarea className="oa-fc" maxLength={MAX_TEXT_LEN} value={row.dentistComment} onChange={(e) => updateLoRow(row.key, { dentistComment: e.target.value })} />
                             </td>
                             <td style={{ minWidth: 160 }}>
-                              <textarea className="oa-fc" value={row.auditComment} onChange={(e) => updateLoRow(row.key, { auditComment: e.target.value })} />
+                              <textarea className="oa-fc" maxLength={MAX_TEXT_LEN} value={row.auditComment} onChange={(e) => updateLoRow(row.key, { auditComment: e.target.value })} />
                             </td>
                             <td>
                               <button className="oa-dr" title="Remove" onClick={() => removeLoRow(row.key)}>✕</button>
