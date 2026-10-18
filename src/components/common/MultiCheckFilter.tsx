@@ -11,9 +11,10 @@ interface MultiCheckFilterProps {
   onChange: (next: Set<string>) => void;
   placeholder: string;
   disabled?: boolean;
+  loading?: boolean;
 }
 
-export function MultiCheckFilter({ options, selected, onChange, placeholder, disabled }: MultiCheckFilterProps) {
+export function MultiCheckFilter({ options, selected, onChange, placeholder, disabled, loading }: MultiCheckFilterProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const rootRef = useRef<HTMLDivElement>(null);
@@ -49,7 +50,7 @@ export function MultiCheckFilter({ options, selected, onChange, placeholder, dis
             <input className="oa-ms-srch" autoFocus placeholder="Search..." value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <div className="oa-ms-list">
-            {filtered.length === 0 && <div style={{ padding: 15, textAlign: 'center', fontSize: 11, color: 'var(--muted)' }}>No options</div>}
+            {filtered.length === 0 && <div style={{ padding: 15, textAlign: 'center', fontSize: 11, color: 'var(--muted)' }}>{loading ? 'Loading…' : 'No options'}</div>}
             {filtered.map((opt) => (
               <div key={opt.value} className={`oa-mso${selected.has(opt.value) ? ' chk' : ''}`} onClick={() => toggle(opt.value)}>
                 <input type="checkbox" readOnly checked={selected.has(opt.value)} />

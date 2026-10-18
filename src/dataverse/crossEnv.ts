@@ -8,7 +8,7 @@ import { MicrosoftDataverseService } from '../generated/services/MicrosoftDatave
  * hit the app's home environment — so every table goes through the connector's
  * *WithOrganization operations, which take the target org explicitly.
  */
-export const DATA_ORG_URL = 'https://org319b4ea9.crm4.dynamics.com/';
+export const DATA_ORG_URL = 'https://org19eaa06a.crm4.dynamics.com/';
 
 const PREFER = 'return=representation';
 // The Web API only returns "<field>@OData.Community.Display.V1.FormattedValue" annotations (lookup
@@ -68,6 +68,7 @@ function fromWire<T>(row: T, multiSelectFields: readonly string[]): T {
 }
 
 const DISTINCT_PAGE_SIZE = 5000;
+const DISTINCT_PARALLEL_PAGES = 4;
 
 /**
  * Every distinct non-null value of one column in DATA_ORG_URL, via a FetchXML `distinct` query —
@@ -82,9 +83,7 @@ export async function fetchDistinctValues(
   attribute: string,
   conditions = '',
 ): Promise<Record<string, unknown>[]> {
-  const all: Record<string, unknown>[] = [];
-  let previousFirst = '';
-  for (let page = 1; ; page++) {
+  const fetchPage = async (page: number) => {
     const fetchXml =
       `<fetch distinct="true" count="${DISTINCT_PAGE_SIZE}" page="${page}">` +
       `<entity name="${entityLogicalName}"><attribute name="${attribute}"/><order attribute="${attribute}"/>` +
@@ -96,15 +95,26 @@ export async function fetchDistinctValues(
       fetchXml,
     );
     if (!result.success) throw new Error(result.error?.message ?? `Failed to load distinct ${attribute}.`);
-    const rows = (result.data?.value as Record<string, unknown>[] | undefined) ?? [];
-    // Guard against the connector ignoring `page` and returning page 1 forever.
-    const first = rows.length ? JSON.stringify(rows[0]) : '';
-    if (page > 1 && first && first === previousFirst) throw new Error(`Paging not honored for distinct ${attribute}.`);
-    previousFirst = first;
-    all.push(...rows);
-    if (rows.length < DISTINCT_PAGE_SIZE) break;
+    return (result.data?.value as Record<string, unknown>[] | undefined) ?? [];
+  };
+
+  // Page 1 alone first (most columns fit in it); beyond that, pages are requested in parallel
+  // batches — high-cardinality columns such as the comma-joined diagnosis list span many pages,
+  // and fetching them one at a time is what made those dropdowns slow.
+  const all = await fetchPage(1);
+  if (all.length < DISTINCT_PAGE_SIZE) return all;
+  let previousFirst = JSON.stringify(all[0]);
+  for (let start = 2; ; start += DISTINCT_PARALLEL_PAGES) {
+    const batch = await Promise.all(Array.from({ length: DISTINCT_PARALLEL_PAGES }, (_, i) => fetchPage(start + i)));
+    for (const rows of batch) {
+      // Guard against the connector ignoring `page` and returning page 1 forever.
+      const first = rows.length ? JSON.stringify(rows[0]) : '';
+      if (first && first === previousFirst) throw new Error(`Paging not honored for distinct ${attribute}.`);
+      previousFirst = first;
+      all.push(...rows);
+      if (rows.length < DISTINCT_PAGE_SIZE) return all;
+    }
   }
-  return all;
 }
 
 /**

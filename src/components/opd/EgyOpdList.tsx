@@ -128,16 +128,16 @@ function dedupeCaseInsensitive(map: Map<string, string>, raw: string) {
   if (key && !map.has(key)) map.set(key, raw.trim());
 }
 
+// Descriptions can contain commas themselves ("Hypertension (essential, primary)"), so only a
+// comma followed by the next ICD code ("I10 -", "E11.71 -") starts a new entry.
+const DIAGNOSIS_SEPARATOR = /\s*,\s*(?=[A-Z]\d[0-9A-Z](?:\.[0-9A-Z]{1,4})?\s*-)/;
+
 // cpg_diagnosis2 holds a comma-separated list of "CODE - Description" entries; each one becomes
 // its own option.
 function addDiagnoses(map: Map<string, string>, raw: string) {
-  raw.split(',').forEach((seg) => {
+  raw.split(DIAGNOSIS_SEPARATOR).forEach((seg) => {
     const code = seg.trim();
-    if (code && !map.has(code)) {
-      const parts = code.split(' - ');
-      const label = parts.length > 1 ? `${parts[0].trim()} — ${parts.slice(1).join(' - ').trim()}` : code;
-      map.set(code, label);
-    }
+    if (code) map.set(code, code);
   });
 }
 
@@ -221,6 +221,7 @@ const DISTINCT_LOADERS: Record<keyof FilterOptions, () => Promise<Option[]>> = {
   auditors: distinctLookup('cpg_auditorname'),
   businessUnits: distinctLookup('cpg_businessunit'),
 };
+const OPTION_KEYS = Object.keys(DISTINCT_LOADERS) as (keyof FilterOptions)[];
 
 // Fallback when the distinct queries fail: download every matching record (narrow select) and
 // build the options client-side. Slow on a large table, but always works.
@@ -402,32 +403,47 @@ export function EgyOpdList() {
   // silently vanish from the dropdowns as soon as the table grows past TOP_ROWS. Each list is a
   // server-side distinct query and fills in as soon as its own query returns.
   const [options, setOptions] = useState<FilterOptions>(() => cachedOptions ?? EMPTY_OPTIONS);
+  const [loadingOptions, setLoadingOptions] = useState<Set<keyof FilterOptions>>(() => new Set(cachedOptions ? [] : OPTION_KEYS));
 
   useEffect(() => {
     // First visit after a previous one reuses the cache; Refresh Data (refreshTick > 0) reloads.
     if (refreshTick === 0 && cachedOptions) return;
     let cancelled = false;
+    setLoadingOptions(new Set(OPTION_KEYS));
+    const markLoaded = (keys: (keyof FilterOptions)[]) => {
+      if (!cancelled) setLoadingOptions((prev) => new Set([...prev].filter((k) => !keys.includes(k))));
+    };
     (async () => {
-      try {
-        const loaded = { ...EMPTY_OPTIONS };
-        await Promise.all(
-          (Object.keys(DISTINCT_LOADERS) as (keyof FilterOptions)[]).map(async (key) => {
+      const loaded = { ...EMPTY_OPTIONS };
+      const failed: (keyof FilterOptions)[] = [];
+      await Promise.all(
+        OPTION_KEYS.map(async (key) => {
+          try {
             const list = await DISTINCT_LOADERS[key]();
             loaded[key] = list;
             if (!cancelled) setOptions((prev) => ({ ...prev, [key]: list }));
-          }),
-        );
-        cachedOptions = loaded;
-      } catch (distinctErr) {
-        console.warn('Distinct filter-option queries failed; falling back to a full table scan.', distinctErr);
+            markLoaded([key]);
+          } catch (distinctErr) {
+            console.warn(`Distinct ${key} query failed; falling back to a full table scan.`, distinctErr);
+            failed.push(key);
+          }
+        }),
+      );
+      // Only the lists whose distinct query failed wait on the (slow) full scan; the rest are
+      // already showing.
+      if (failed.length) {
         try {
           const full = await loadOptionsFullScan();
-          cachedOptions = full;
-          if (!cancelled) setOptions(full);
+          failed.forEach((key) => { loaded[key] = full[key]; });
+          if (!cancelled) setOptions((prev) => ({ ...prev, ...Object.fromEntries(failed.map((key) => [key, full[key]])) }));
         } catch (err) {
           if (!cancelled) toast('Load failed', err instanceof Error ? err.message : 'Could not load filter options.', 'alert');
+          return;
+        } finally {
+          markLoaded(failed);
         }
       }
+      cachedOptions = loaded;
     })();
     return () => {
       cancelled = true;
@@ -668,11 +684,11 @@ export function EgyOpdList() {
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Owner</label>
-            <MultiCheckFilter options={options.owners} selected={owners} onChange={(s) => { setOwners(s); setPage(1); }} placeholder="All Owners" />
+            <MultiCheckFilter options={options.owners} loading={loadingOptions.has('owners')} selected={owners} onChange={(s) => { setOwners(s); setPage(1); }} placeholder="All Owners" />
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Auditor Name</label>
-            <MultiCheckFilter options={options.auditors} selected={auditors} onChange={(s) => { setAuditors(s); setPage(1); }} placeholder="All Auditors" />
+            <MultiCheckFilter options={options.auditors} loading={loadingOptions.has('auditors')} selected={auditors} onChange={(s) => { setAuditors(s); setPage(1); }} placeholder="All Auditors" />
           </div>
           <div className="oa-f-col range">
             <label className="oa-f-lbl">Examination Date Range</label>
@@ -690,23 +706,23 @@ export function EgyOpdList() {
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Specialty</label>
-            <MultiCheckFilter options={options.specialties} selected={specialties} onChange={(s) => { setSpecialties(s); setPage(1); }} placeholder="All Specialties" />
+            <MultiCheckFilter options={options.specialties} loading={loadingOptions.has('specialties')} selected={specialties} onChange={(s) => { setSpecialties(s); setPage(1); }} placeholder="All Specialties" />
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Doctor Name</label>
-            <MultiCheckFilter options={options.doctors} selected={doctors} onChange={(s) => { setDoctors(s); setPage(1); }} placeholder="All Doctors" />
+            <MultiCheckFilter options={options.doctors} loading={loadingOptions.has('doctors')} selected={doctors} onChange={(s) => { setDoctors(s); setPage(1); }} placeholder="All Doctors" />
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Account</label>
-            <MultiCheckFilter options={options.accounts} selected={accounts} onChange={(s) => { setAccounts(s); setPage(1); }} placeholder="All Accounts" />
+            <MultiCheckFilter options={options.accounts} loading={loadingOptions.has('accounts')} selected={accounts} onChange={(s) => { setAccounts(s); setPage(1); }} placeholder="All Accounts" />
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Diagnosis</label>
-            <MultiCheckFilter options={options.diagnoses} selected={diagnoses} onChange={(s) => { setDiagnoses(s); setPage(1); }} placeholder="All Diagnoses" />
+            <MultiCheckFilter options={options.diagnoses} loading={loadingOptions.has('diagnoses')} selected={diagnoses} onChange={(s) => { setDiagnoses(s); setPage(1); }} placeholder="All Diagnoses" />
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Business Unit</label>
-            <MultiCheckFilter options={options.businessUnits} selected={businessUnits} onChange={(s) => { setBusinessUnits(s); setPage(1); }} placeholder="All Units" />
+            <MultiCheckFilter options={options.businessUnits} loading={loadingOptions.has('businessUnits')} selected={businessUnits} onChange={(s) => { setBusinessUnits(s); setPage(1); }} placeholder="All Units" />
           </div>
         </div>
       </div>

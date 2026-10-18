@@ -114,21 +114,21 @@ function odEsc(v: string): string {
   return v.replace(/'/g, "''");
 }
 
+// Descriptions can contain commas themselves ("Hypertension (essential, primary)"), so only a
+// comma followed by the next ICD code ("I10 -", "E11.71 -") starts a new entry.
+const DIAGNOSIS_SEPARATOR = /\s*,\s*(?=[A-Z]\d[0-9A-Z](?:\.[0-9A-Z]{1,4})?\s*-)/;
+
 // cpg_diagnosis holds a list of "CODE - Description" entries separated by ", " (or "," in older
 // rows); each one becomes its own option.
 function addDiagnoses(map: Map<string, string>, raw: string) {
   const seen = new Set<string>();
-  raw.split(raw.includes(', ') ? ', ' : ',').forEach((seg) => {
+  raw.split(DIAGNOSIS_SEPARATOR).forEach((seg) => {
     const code = seg.trim();
     if (!code) return;
     const key = code.toLowerCase();
     if (seen.has(key)) return;
     seen.add(key);
-    if (!map.has(code)) {
-      const parts = code.split(' - ');
-      const label = parts.length > 1 ? `${parts[0].trim()} — ${parts.slice(1).join(' - ').trim()}` : code;
-      map.set(code, label);
-    }
+    if (!map.has(code)) map.set(code, code);
   });
 }
 
