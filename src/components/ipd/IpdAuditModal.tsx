@@ -205,6 +205,7 @@ function initialForm(a: Cpg_egy_ipdmedicalaudits | null): FormState {
 export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }: IpdAuditModalProps) {
   const toast = useToast();
   const [tab, setTab] = useState<'audit' | 'overuse' | 'finding'>('audit');
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState<FormState>(() => initialForm(audit));
   const [overuseRows, setOveruseRows] = useState<OveruseRow[]>([]);
   const [deletedOveruseIds, setDeletedOveruseIds] = useState<string[]>([]);
@@ -337,8 +338,21 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [findingRows.length]);
 
+  function clearErrors(keys: string[]) {
+    setErrors((prev) => {
+      if (!keys.some((k) => k in prev)) return prev;
+      const rest = { ...prev };
+      keys.forEach((k) => delete rest[k]);
+      return rest;
+    });
+  }
+  // ' oa-invalid' when `key` failed the last save attempt — appended to the field wrapper's class.
+  const inv = (key: string) => (errors[key] ? ' oa-invalid' : '');
+  const tabHasErr = (prefix: string) => Object.keys(errors).some((k) => (prefix ? k.startsWith(prefix) : !k.includes(':')));
+
   function setField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
+    clearErrors([key]);
   }
 
   function setComprehensiveOpportunity(next: Set<string>) {
@@ -365,6 +379,7 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
   }
   function updateOveruseRow(key: string, patch: Partial<OveruseRow>) {
     setOveruseRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+    clearErrors(Object.keys(patch).map((field) => `ou:${key}:${field}`));
   }
 
   function addFindingRow() {
@@ -379,84 +394,63 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
   }
   function updateFindingRow(key: string, patch: Partial<FindingRow>) {
     setFindingRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+    clearErrors(Object.keys(patch).map((field) => `cf:${key}:${field}`));
   }
 
+  // Collects every failing field at once so they can all be highlighted; returns the message for
+  // the first one (Audit Record fields first, then Clinical Findings, then Overuses).
   function validate(): string | null {
-    if (!form.auditTeam) return 'Audit Team is required';
-    if (!form.provisionalDiagnosis) return 'Provisional Diagnosis is required';
-    if (!form.finalDiagnosis) return 'Final Diagnosis is required';
-    if (!form.icdChosen) return 'ICD Chosen is required';
+    const next: Record<string, string> = {};
+    if (!form.auditTeam) next.auditTeam = 'Audit Team is required';
+    if (!form.provisionalDiagnosis) next.provisionalDiagnosis = 'Provisional Diagnosis is required';
+    if (!form.finalDiagnosis) next.finalDiagnosis = 'Final Diagnosis is required';
+    if (!form.icdChosen) next.icdChosen = 'ICD Chosen is required';
     const managementCommentIsRequired =
       form.managementPlanPresence === '769380001' ||
       (form.managementPlanPresence === '769380000' && form.managementPlanQuality === '769380001');
     if (managementCommentIsRequired && !form.managementPlanComment.trim()) {
-      return 'Comment is required when Management Plan is Absent or Quality is Inadequate';
+      next.managementPlanComment = 'Comment is required when Management Plan is Absent or Quality is Inadequate';
     }
     if (
       form.operativeCase === true &&
       (form.operativeNotesMatchOperationCode === '769380001' || form.operativeNotesMatchOperationCode === '769380002') &&
       !form.auditorCommentsOnOrNotes.trim()
     ) {
-      return 'Auditor Comments on OR Notes is required';
+      next.auditorCommentsOnOrNotes = 'Auditor Comments on OR Notes is required';
     }
-    if (form.managementPlanComment.length > MAX_TEXT_LEN) return `Management Plan Comment: maximum allowed length is ${MAX_TEXT_LEN} characters`;
-    if (form.auditorCommentsOnOrNotes.length > MAX_TEXT_LEN) return `Auditor Comments on OR Notes: maximum allowed length is ${MAX_TEXT_LEN} characters`;
-    if (form.auditNotes.length > MAX_TEXT_LEN) return `Audit Notes: maximum allowed length is ${MAX_TEXT_LEN} characters`;
+    if (form.managementPlanComment.length > MAX_TEXT_LEN) next.managementPlanComment = `Management Plan Comment: maximum allowed length is ${MAX_TEXT_LEN} characters`;
+    if (form.auditorCommentsOnOrNotes.length > MAX_TEXT_LEN) next.auditorCommentsOnOrNotes = `Auditor Comments on OR Notes: maximum allowed length is ${MAX_TEXT_LEN} characters`;
+    if (form.auditNotes.length > MAX_TEXT_LEN) next.auditNotes = `Audit Notes: maximum allowed length is ${MAX_TEXT_LEN} characters`;
 
-    for (let i = 0; i < findingRows.length; i++) {
-      const r = findingRows[i];
-      if (!r.findingText.trim()) {
-        setTab('finding');
-        return `Finding is required (Finding row ${i + 1})`;
-      }
-      if (!r.category) {
-        setTab('finding');
-        return `Category is required (Finding row ${i + 1})`;
-      }
-      if (!r.severity) {
-        setTab('finding');
-        return `Severity is required (Finding row ${i + 1})`;
-      }
-      if (r.repeated == null) {
-        setTab('finding');
-        return `Repeat? is required (Finding row ${i + 1})`;
-      }
-      if (!r.correctiveAction.trim()) {
-        setTab('finding');
-        return `Corr. Action is required (Finding row ${i + 1})`;
-      }
-      if (!r.correctiveOwner) {
-        setTab('finding');
-        return `Corr. Owner is required (Finding row ${i + 1})`;
-      }
-    }
-    for (let i = 0; i < overuseRows.length; i++) {
-      const r = overuseRows[i];
-      if (r.overuse !== true) continue;
-      if (!r.category) {
-        setTab('overuse');
-        return `Overuse Category is required (Overuse row ${i + 1})`;
-      }
-      if (!r.reason) {
-        setTab('overuse');
-        return `Overuse Reason is required (Overuse row ${i + 1})`;
-      }
-      if (r.documentationGap == null) {
-        setTab('overuse');
-        return `Gap is required (Overuse row ${i + 1})`;
-      }
-      if (!r.auditorComment.trim()) {
-        setTab('overuse');
-        return `Audit Comment is required (Overuse row ${i + 1})`;
-      }
-    }
-    return null;
+    findingRows.forEach((r, i) => {
+      const row = `(Finding row ${i + 1})`;
+      if (!r.findingText.trim()) next[`cf:${r.key}:findingText`] = `Finding is required ${row}`;
+      if (!r.category) next[`cf:${r.key}:category`] = `Category is required ${row}`;
+      if (!r.severity) next[`cf:${r.key}:severity`] = `Severity is required ${row}`;
+      if (r.repeated == null) next[`cf:${r.key}:repeated`] = `Repeat? is required ${row}`;
+      if (!r.correctiveAction.trim()) next[`cf:${r.key}:correctiveAction`] = `Corr. Action is required ${row}`;
+      if (!r.correctiveOwner) next[`cf:${r.key}:correctiveOwner`] = `Corr. Owner is required ${row}`;
+    });
+    overuseRows.forEach((r, i) => {
+      if (r.overuse !== true) return;
+      const row = `(Overuse row ${i + 1})`;
+      if (!r.category) next[`ou:${r.key}:category`] = `Overuse Category is required ${row}`;
+      if (!r.reason) next[`ou:${r.key}:reason`] = `Overuse Reason is required ${row}`;
+      if (r.documentationGap == null) next[`ou:${r.key}:documentationGap`] = `Gap is required ${row}`;
+      if (!r.auditorComment.trim()) next[`ou:${r.key}:auditorComment`] = `Audit Comment is required ${row}`;
+    });
+    setErrors(next);
+    const keys = Object.keys(next);
+    if (!keys.length) return null;
+    const first = keys.find((k) => !k.includes(':')) ?? keys.find((k) => k.startsWith('cf:')) ?? keys[0];
+    setTab(first.startsWith('cf:') ? 'finding' : first.startsWith('ou:') ? 'overuse' : 'audit');
+    return next[first];
   }
 
   async function handleSave() {
     const err = validate();
     if (err) {
-      toast(err, 'Please correct the highlighted field.', 'alert');
+      toast(err, 'Please correct the highlighted fields.', 'alert');
       return;
     }
     setSaving(true);
@@ -656,11 +650,11 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
         </div>
 
         <div className="oa-mts">
-          <button className={`oa-mt${tab === 'audit' ? ' active' : ''}`} onClick={() => setTab('audit')}>Audit Record</button>
-          <button className={`oa-mt${tab === 'overuse' ? ' active' : ''}`} onClick={() => setTab('overuse')}>
+          <button className={`oa-mt${tab === 'audit' ? ' active' : ''}${tabHasErr('') ? ' has-err' : ''}`} onClick={() => setTab('audit')}>Audit Record</button>
+          <button className={`oa-mt${tab === 'overuse' ? ' active' : ''}${tabHasErr('ou:') ? ' has-err' : ''}`} onClick={() => setTab('overuse')}>
             Overuse <span className="oa-tc">{overuseRows.length}</span>
           </button>
-          <button className={`oa-mt${tab === 'finding' ? ' active' : ''}`} onClick={() => setTab('finding')}>
+          <button className={`oa-mt${tab === 'finding' ? ' active' : ''}${tabHasErr('cf:') ? ' has-err' : ''}`} onClick={() => setTab('finding')}>
             Clinical Finding Requiring Correction <span className="oa-tc">{findingRows.length}</span>
           </button>
         </div>
@@ -668,7 +662,7 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
         <div className="oa-mbody">
           {tab === 'audit' && (
             <div className="oa-tp active">
-              <div className="oa-fs">
+              <div className={`oa-fs${inv('auditTeam')}`}>
                 <div className="oa-fst">Audit Team <span className="req">* Required</span></div>
                 <div className="oa-yn-wrap" style={{ maxWidth: 400 }}>
                   <button type="button" className={`oa-yn-btn${form.auditTeam === '769380000' ? ' on' : ''}`} disabled={isAudited} onClick={() => setField('auditTeam', '769380000')}>
@@ -678,24 +672,27 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
                     Medical Audit
                   </button>
                 </div>
+                {errors.auditTeam && <div className="oa-fc-err">{errors.auditTeam}</div>}
               </div>
 
               <div className="oa-fs">
                 <div className="oa-fst">Diagnosis &amp; Clinical Outcome</div>
                 <div className="oa-fg3">
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('provisionalDiagnosis')}`}>
                     <label className="oa-fl">Provisional Diagnosis <span className="req">* Required</span></label>
                     <select className="oa-fc" value={form.provisionalDiagnosis} onChange={(e) => setField('provisionalDiagnosis', e.target.value)}>
                       <option value="">-- Select --</option>
                       {enumToOptions(Cpg_egy_ipdmedicalauditscpg_provisionaldiagnosis).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
+                    {errors.provisionalDiagnosis && <div className="oa-fc-err">{errors.provisionalDiagnosis}</div>}
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('finalDiagnosis')}`}>
                     <label className="oa-fl">Final Diagnosis <span className="req">* Required</span></label>
                     <select className="oa-fc" value={form.finalDiagnosis} onChange={(e) => setField('finalDiagnosis', e.target.value)}>
                       <option value="">-- Select --</option>
                       {enumToOptions(Cpg_egy_ipdmedicalauditscpg_finaldiagnosis).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
+                    {errors.finalDiagnosis && <div className="oa-fc-err">{errors.finalDiagnosis}</div>}
                   </div>
                   <div className="oa-fg">
                     <label className="oa-fl">Patient Clinical Outcome</label>
@@ -710,12 +707,13 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
               <div className="oa-fs">
                 <div className="oa-fst">ICD-10 Coding</div>
                 <div className="oa-fg3">
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('icdChosen')}`}>
                     <label className="oa-fl">ICD Chosen <span className="req">* Required</span></label>
                     <select className="oa-fc" value={form.icdChosen} onChange={(e) => setField('icdChosen', e.target.value)}>
                       <option value="">-- Select --</option>
                       {enumToOptions(Cpg_egy_ipdmedicalauditscpg_icdchosen).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
+                    {errors.icdChosen && <div className="oa-fc-err">{errors.icdChosen}</div>}
                   </div>
                   {showIcd10Accuracy && (
                     <div className="oa-fg">
@@ -800,9 +798,10 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
                     </div>
                   )}
                   {showManagementComment && (
-                    <div className="oa-fg s3">
+                    <div className={`oa-fg s3${inv('managementPlanComment')}`}>
                       <label className="oa-fl">Management Plan Comment {managementCommentRequired && <span className="req">* Required</span>}</label>
                       <textarea className="oa-fc" rows={2} value={form.managementPlanComment} onChange={(e) => setField('managementPlanComment', e.target.value)} />
+                      {errors.managementPlanComment && <div className="oa-fc-err">{errors.managementPlanComment}</div>}
                     </div>
                   )}
                   <div className="oa-fg">
@@ -909,9 +908,10 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
                         </select>
                       </div>
                       {showOrNotesComment && (
-                        <div className="oa-fg">
+                        <div className={`oa-fg${inv('auditorCommentsOnOrNotes')}`}>
                           <label className="oa-fl">Auditor Comments on OR Notes <span className="req">* Required</span></label>
                           <textarea className="oa-fc" value={form.auditorCommentsOnOrNotes} onChange={(e) => setField('auditorCommentsOnOrNotes', e.target.value)} />
+                          {errors.auditorCommentsOnOrNotes && <div className="oa-fc-err">{errors.auditorCommentsOnOrNotes}</div>}
                         </div>
                       )}
                     </div>
@@ -944,9 +944,10 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
 
               <div className="oa-fs">
                 <div className="oa-fst">Audit Notes</div>
-                <div className="oa-fg">
+                <div className={`oa-fg${inv('auditNotes')}`}>
                   <label className="oa-fl">Audit Notes <span className="oa-fl-hint">({form.auditNotes.length}/{MAX_TEXT_LEN})</span></label>
                   <textarea className="oa-fc" rows={3} maxLength={MAX_TEXT_LEN} value={form.auditNotes} onChange={(e) => setField('auditNotes', e.target.value)} />
+                  {errors.auditNotes && <div className="oa-fc-err">{errors.auditNotes}</div>}
                 </div>
               </div>
             </div>
@@ -990,25 +991,25 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
                                 {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                               </select>
                             </td>
-                            <td style={{ minWidth: 150 }}>
+                            <td className={inv(`ou:${row.key}:category`)} style={{ minWidth: 150 }}>
                               <select className="oa-fc" disabled={!isYes} value={row.category} onChange={(e) => updateOveruseRow(row.key, { category: e.target.value })}>
                                 <option value="">-- Select --</option>
                                 {enumToOptions(Cpg_overusescpg_overusecategory).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                               </select>
                             </td>
-                            <td style={{ minWidth: 150 }}>
+                            <td className={inv(`ou:${row.key}:reason`)} style={{ minWidth: 150 }}>
                               <select className="oa-fc" disabled={!isYes} value={row.reason} onChange={(e) => updateOveruseRow(row.key, { reason: e.target.value })}>
                                 <option value="">-- Select --</option>
                                 {enumToOptions(Cpg_overusescpg_overusereason).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                               </select>
                             </td>
-                            <td style={{ minWidth: 90 }}>
+                            <td className={inv(`ou:${row.key}:documentationGap`)} style={{ minWidth: 90 }}>
                               <select className="oa-fc" disabled={!isYes} value={ynValue(row.documentationGap)} onChange={(e) => updateOveruseRow(row.key, { documentationGap: parseYn(e.target.value) })}>
                                 <option value="">-- Select --</option>
                                 {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                               </select>
                             </td>
-                            <td style={{ minWidth: 160 }}>
+                            <td className={inv(`ou:${row.key}:auditorComment`)} style={{ minWidth: 160 }}>
                               <textarea className="oa-fc oa-fc-grow" rows={1} disabled={!isYes} value={row.auditorComment} onChange={(e) => updateOveruseRow(row.key, { auditorComment: e.target.value })} />
                             </td>
                             <td style={{ minWidth: 160 }}>
@@ -1053,31 +1054,31 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
                     <tbody>
                       {findingRows.map((row) => (
                         <tr key={row.key}>
-                          <td style={{ minWidth: 160 }}>
+                          <td className={inv(`cf:${row.key}:findingText`)} style={{ minWidth: 160 }}>
                             <textarea className="oa-fc oa-fc-grow" rows={1} value={row.findingText} onChange={(e) => updateFindingRow(row.key, { findingText: e.target.value })} />
                           </td>
-                          <td style={{ minWidth: 150 }}>
+                          <td className={inv(`cf:${row.key}:category`)} style={{ minWidth: 150 }}>
                             <select className="oa-fc" value={row.category} onChange={(e) => updateFindingRow(row.key, { category: e.target.value })}>
                               <option value="">-- Select --</option>
                               {enumToOptions(Cpg_clinicalfindingscpg_findingcategory).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                             </select>
                           </td>
-                          <td style={{ minWidth: 120 }}>
+                          <td className={inv(`cf:${row.key}:severity`)} style={{ minWidth: 120 }}>
                             <select className="oa-fc" value={row.severity} onChange={(e) => updateFindingRow(row.key, { severity: e.target.value })}>
                               <option value="">-- Select --</option>
                               {enumToOptions(Cpg_clinicalfindingscpg_findingseverity).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                             </select>
                           </td>
-                          <td style={{ minWidth: 90 }}>
+                          <td className={inv(`cf:${row.key}:repeated`)} style={{ minWidth: 90 }}>
                             <select className="oa-fc" value={ynValue(row.repeated)} onChange={(e) => updateFindingRow(row.key, { repeated: parseYn(e.target.value) })}>
                               <option value="">-- Select --</option>
                               {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                             </select>
                           </td>
-                          <td style={{ minWidth: 160 }}>
+                          <td className={inv(`cf:${row.key}:correctiveAction`)} style={{ minWidth: 160 }}>
                             <textarea className="oa-fc oa-fc-grow" rows={1} value={row.correctiveAction} onChange={(e) => updateFindingRow(row.key, { correctiveAction: e.target.value })} />
                           </td>
-                          <td style={{ minWidth: 180 }}>
+                          <td className={inv(`cf:${row.key}:correctiveOwner`)} style={{ minWidth: 180 }}>
                             <SearchableSelect value={row.correctiveOwner} onChange={(v) => updateFindingRow(row.key, { correctiveOwner: v })} search={searchDoctors} placeholder="Search user…" />
                           </td>
                           <td style={{ minWidth: 160 }}>

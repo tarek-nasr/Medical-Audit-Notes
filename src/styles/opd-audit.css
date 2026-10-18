@@ -164,6 +164,12 @@
 .oa-fc:disabled { background: var(--canvas); color: var(--dim); cursor: not-allowed; }
 textarea.oa-fc { height: auto; resize: vertical; min-height: 52px; }
 .oa-fc-err { color: var(--danger); font-size: 11px; margin-top: 3px; }
+/* Failed save validation: put .oa-invalid on the field's wrapper (an .oa-fg or a grid <td>). */
+.oa-invalid .oa-fc, .oa-invalid .oa-lu-trig, .oa-invalid .oa-ms-trig, .oa-invalid .oa-yn-wrap { border-color: var(--danger) !important; background-color: var(--danger-soft); }
+.oa-invalid .oa-fc:focus, .oa-invalid .oa-lu.open .oa-lu-trig { box-shadow: 0 0 0 3px var(--danger-soft); }
+.oa-fg.oa-invalid > .oa-fl, .oa-fs.oa-invalid > .oa-fst { color: var(--danger); }
+.oa-mt.has-err { color: var(--danger); }
+.oa-mt.has-err::after { content: '●'; font-size: 9px; color: var(--danger); }
 
 @media (max-width: 900px) { .oa-fg3 { grid-template-columns: repeat(2, 1fr); } .oa-fg3 .oa-fg.s3, .oa-fg3 .oa-fg.s2 { grid-column: span 2; } }
 @media (max-width: 560px) { .oa-fg2, .oa-fg3 { grid-template-columns: 1fr; } .oa-fg3 .oa-fg.s3, .oa-fg3 .oa-fg.s2 { grid-column: span 1; } .oa-vbar { grid-template-columns: repeat(2, 1fr); } .oa-modal { max-width: 100%; } }

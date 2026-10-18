@@ -428,8 +428,21 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
     };
   }, [record]);
 
+  function clearErrors(keys: string[]) {
+    setErrors((prev) => {
+      if (!keys.some((k) => k in prev)) return prev;
+      const rest = { ...prev };
+      keys.forEach((k) => delete rest[k]);
+      return rest;
+    });
+  }
+  // ' oa-invalid' when `key` failed the last save attempt — appended to the field wrapper's class.
+  const inv = (key: string) => (errors[key] ? ' oa-invalid' : '');
+  const tabHasErr = (prefix: string) => Object.keys(errors).some((k) => (prefix ? k.startsWith(prefix) : !k.includes(':')));
+
   function setField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
+    clearErrors([key]);
   }
 
   function addLoRow() {
@@ -447,6 +460,7 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
   }
   function updateLoRow(key: string, patch: Partial<LoRow>) {
     setLoRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+    clearErrors(Object.keys(patch).map((field) => `lo:${key}:${field}`));
   }
 
   function addOveruseRow() {
@@ -461,74 +475,57 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
   }
   function updateOveruseRow(key: string, patch: Partial<OveruseRow>) {
     setOveruseRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+    clearErrors(Object.keys(patch).map((field) => `ou:${key}:${field}`));
   }
 
   const genderLabel = record.cpg_gendername != null ? Cpg_medicalauditnotescpg_gendername[record.cpg_gendername] : undefined;
 
+  // Collects every failing field at once so they can all be highlighted; returns the message for
+  // the first one (Audit Record fields first, then Lost Opportunities, then Overuses).
   function validate(): string | null {
-    if (!form.doctor) return 'Doctor Name is required';
-    if (!form.specialty) return 'Specialties is required';
-    if (form.servicesRequested === '') return 'Services Requested is required';
+    const next: Record<string, string> = {};
+    if (!form.doctor) next.doctor = 'Doctor Name is required';
+    if (!form.specialty) next.specialty = 'Specialties is required';
+    if (form.servicesRequested === '') next.servicesRequested = 'Services Requested is required';
     const svcFields: [keyof FormState, string][] = [
       ['servicesRequested', 'Services Requested'],
       ['servicesRequired', 'Services Required'],
       ['servicesDone', 'Services Done'],
     ];
-    const svcErrors: Record<string, string> = {};
     for (const [key, label] of svcFields) {
       const v = form[key] as string;
       if (v !== '') {
         const n = Number(v);
-        if (!Number.isInteger(n) || n < 0 || n > MAX_SERVICE_VAL) svcErrors[key] = `${label} must be a whole number between 0 and ${MAX_SERVICE_VAL.toLocaleString()}`;
+        if (!Number.isInteger(n) || n < 0 || n > MAX_SERVICE_VAL) next[key] = `${label} must be a whole number between 0 and ${MAX_SERVICE_VAL.toLocaleString()}`;
       }
     }
-    if (Object.keys(svcErrors).length) {
-      setErrors(svcErrors);
-      return Object.values(svcErrors)[0];
+    for (const { key, label } of LENGTH_LIMITED_FIELDS) {
+      const v = form[key] as string;
+      if (v.length > MAX_TEXT_LEN) next[key] = `${label}: maximum allowed length is ${MAX_TEXT_LEN} characters (current: ${v.length})`;
     }
     for (const row of loRows) {
-      const hasVal = row.type === LO_TYPE_CLV ? !!row.clv : !!row.cmp;
-      if (!hasVal) {
-        setTab('lo');
-        return 'CLV / CMP is required for all Lost Opportunity rows';
-      }
+      const field = row.type === LO_TYPE_CLV ? 'clv' : 'cmp';
+      if (!row[field]) next[`lo:${row.key}:${field}`] = 'CLV / CMP is required for all Lost Opportunity rows';
     }
     for (const row of overuseRows) {
       if (row.overuse !== true) continue;
-      if (!row.category) {
-        setTab('overuse');
-        return 'Overuse Category is required';
-      }
-      if (!row.reason) {
-        setTab('overuse');
-        return 'Overuse Reason is required';
-      }
-      if (row.documentationGap === null) {
-        setTab('overuse');
-        return 'Documentation Gap is required';
-      }
-      if (!row.auditorComment.trim()) {
-        setTab('overuse');
-        return 'Auditor Comment is required';
-      }
+      if (!row.category) next[`ou:${row.key}:category`] = 'Overuse Category is required';
+      if (!row.reason) next[`ou:${row.key}:reason`] = 'Overuse Reason is required';
+      if (row.documentationGap === null) next[`ou:${row.key}:documentationGap`] = 'Documentation Gap is required';
+      if (!row.auditorComment.trim()) next[`ou:${row.key}:auditorComment`] = 'Auditor Comment is required';
     }
-    const lenErrors: Record<string, string> = {};
-    for (const { key, label } of LENGTH_LIMITED_FIELDS) {
-      const v = form[key] as string;
-      if (v.length > MAX_TEXT_LEN) lenErrors[key] = `${label}: maximum allowed length is ${MAX_TEXT_LEN} characters (current: ${v.length})`;
-    }
-    if (Object.keys(lenErrors).length) {
-      setErrors(lenErrors);
-      return Object.values(lenErrors)[0];
-    }
-    setErrors({});
-    return null;
+    setErrors(next);
+    const keys = Object.keys(next);
+    if (!keys.length) return null;
+    const first = keys.find((k) => !k.includes(':')) ?? keys.find((k) => k.startsWith('lo:')) ?? keys[0];
+    setTab(first.startsWith('lo:') ? 'lo' : first.startsWith('ou:') ? 'overuse' : 'audit');
+    return next[first];
   }
 
   async function handleSave() {
     const err = validate();
     if (err) {
-      toast(err, 'Please correct the highlighted field.', 'alert');
+      toast(err, 'Please correct the highlighted fields.', 'alert');
       return;
     }
     setSaving(true);
@@ -710,11 +707,11 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
         </div>
 
         <div className="oa-mts">
-          <button className={`oa-mt${tab === 'audit' ? ' active' : ''}`} onClick={() => setTab('audit')}>Audit Record</button>
-          <button className={`oa-mt${tab === 'lo' ? ' active' : ''}`} onClick={() => setTab('lo')}>
+          <button className={`oa-mt${tab === 'audit' ? ' active' : ''}${tabHasErr('') ? ' has-err' : ''}`} onClick={() => setTab('audit')}>Audit Record</button>
+          <button className={`oa-mt${tab === 'lo' ? ' active' : ''}${tabHasErr('lo:') ? ' has-err' : ''}`} onClick={() => setTab('lo')}>
             Lost Opportunities <span className="oa-tc">{loRows.length}</span>
           </button>
-          <button className={`oa-mt${tab === 'overuse' ? ' active' : ''}`} onClick={() => setTab('overuse')}>
+          <button className={`oa-mt${tab === 'overuse' ? ' active' : ''}${tabHasErr('ou:') ? ' has-err' : ''}`} onClick={() => setTab('overuse')}>
             Overuses <span className="oa-tc">{overuseRows.length}</span>
           </button>
         </div>
@@ -725,11 +722,12 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
               <div className="oa-fs">
                 <div className="oa-fst">Doctor Information</div>
                 <div className="oa-fg3">
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('doctor')}`}>
                     <label className="oa-fl">Doctor Name <span className="req">* Required</span></label>
                     <SearchableSelect value={form.doctor} onChange={(v) => setField('doctor', v)} search={searchDoctors} placeholder="Search doctor…" />
+                    {errors.doctor && <div className="oa-fc-err">{errors.doctor}</div>}
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('specialty')}`}>
                     <label className="oa-fl">Specialties <span className="req">* Required</span></label>
                     <SearchableSelect
                       value={form.specialty}
@@ -737,6 +735,7 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
                       placeholder="Search specialty…"
                       search={(q) => (q ? refLists.specialties.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.specialties).slice(0, 40)}
                     />
+                    {errors.specialty && <div className="oa-fc-err">{errors.specialty}</div>}
                   </div>
                 </div>
               </div>
@@ -744,39 +743,39 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
               <div className="oa-fs">
                 <div className="oa-fst">AI Analyzer Data</div>
                 <div className="oa-fg3">
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('chiefComplainAi')}`}>
                     <label className="oa-fl">Chief Complain (AI)</label>
                     <textarea className="oa-fc" disabled value={form.chiefComplainAi} onChange={(e) => setField('chiefComplainAi', e.target.value)} />
                     {errors.chiefComplainAi && <div className="oa-fc-err">{errors.chiefComplainAi}</div>}
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('clinicalExaminationAi')}`}>
                     <label className="oa-fl">Clinical Examination (AI)</label>
                     <textarea className="oa-fc" disabled value={form.clinicalExaminationAi} onChange={(e) => setField('clinicalExaminationAi', e.target.value)} />
                     {errors.clinicalExaminationAi && <div className="oa-fc-err">{errors.clinicalExaminationAi}</div>}
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('diagnosisAi')}`}>
                     <label className="oa-fl">Diagnosis (AI)</label>
                     <textarea className="oa-fc" disabled value={form.diagnosisAi} onChange={(e) => setField('diagnosisAi', e.target.value)} />
                     {errors.diagnosisAi && <div className="oa-fc-err">{errors.diagnosisAi}</div>}
                   </div>
 
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('historyAi')}`}>
                     <label className="oa-fl">History (AI)</label>
                     <textarea className="oa-fc" disabled value={form.historyAi} onChange={(e) => setField('historyAi', e.target.value)} />
                     {errors.historyAi && <div className="oa-fc-err">{errors.historyAi}</div>}
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('treatmentPlanAi')}`}>
                     <label className="oa-fl">Treatment Plan (AI)</label>
                     <textarea className="oa-fc" disabled value={form.treatmentPlanAi} onChange={(e) => setField('treatmentPlanAi', e.target.value)} />
                     {errors.treatmentPlanAi && <div className="oa-fc-err">{errors.treatmentPlanAi}</div>}
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('arabicTreatmentPlanAi')}`}>
                     <label className="oa-fl">Arabic Treatment Plan AI</label>
                     <textarea className="oa-fc" dir="rtl" disabled value={form.arabicTreatmentPlanAi} onChange={(e) => setField('arabicTreatmentPlanAi', e.target.value)} />
                     {errors.arabicTreatmentPlanAi && <div className="oa-fc-err">{errors.arabicTreatmentPlanAi}</div>}
                   </div>
 
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('comorbiditiesAi')}`}>
                     <label className="oa-fl">Comorbidities AI</label>
                     <textarea className="oa-fc" disabled value={form.comorbiditiesAi} onChange={(e) => setField('comorbiditiesAi', e.target.value)} />
                     {errors.comorbiditiesAi && <div className="oa-fc-err">{errors.comorbiditiesAi}</div>}
@@ -791,12 +790,12 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
                     <label className="oa-fl">2nd Diagnosis</label>
                     <textarea className="oa-fc" value={form.ndDiagnosis} onChange={(e) => setField('ndDiagnosis', e.target.value)} />
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('finalDiagnosis')}`}>
                     <label className="oa-fl">Final Diagnosis</label>
                     <textarea className="oa-fc" value={form.finalDiagnosis} onChange={(e) => setField('finalDiagnosis', e.target.value)} />
                     {errors.finalDiagnosis && <div className="oa-fc-err">{errors.finalDiagnosis}</div>}
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('chiefComplain')}`}>
                     <label className="oa-fl">Chief Complain</label>
                     <textarea className="oa-fc" value={form.chiefComplain} onChange={(e) => setField('chiefComplain', e.target.value)} />
                     {errors.chiefComplain && <div className="oa-fc-err">{errors.chiefComplain}</div>}
@@ -890,17 +889,17 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
                     </select>
                   </div>
 
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('servicesRequested')}`}>
                     <label className="oa-fl">Services Requested <span className="req">* Required</span></label>
                     <input type="number" className="oa-fc" min={0} max={MAX_SERVICE_VAL} value={form.servicesRequested} onChange={(e) => setField('servicesRequested', e.target.value)} placeholder="0" />
                     {errors.servicesRequested && <div className="oa-fc-err">{errors.servicesRequested}</div>}
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('servicesRequired')}`}>
                     <label className="oa-fl">Services Required</label>
                     <input type="number" className="oa-fc" min={0} max={MAX_SERVICE_VAL} value={form.servicesRequired} onChange={(e) => setField('servicesRequired', e.target.value)} placeholder="0" />
                     {errors.servicesRequired && <div className="oa-fc-err">{errors.servicesRequired}</div>}
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('servicesDone')}`}>
                     <label className="oa-fl">Services Done</label>
                     <input type="number" className="oa-fc" min={0} max={MAX_SERVICE_VAL} value={form.servicesDone} onChange={(e) => setField('servicesDone', e.target.value)} placeholder="0" />
                     {errors.servicesDone && <div className="oa-fc-err">{errors.servicesDone}</div>}
@@ -924,18 +923,18 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
                       search={(q) => (q ? refLists.riskFactors.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.riskFactors).slice(0, 40)}
                     />
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('riskFactor3')}`}>
                     <label className="oa-fl">Risk Factor 3</label>
                     <textarea className="oa-fc" value={form.riskFactor3} onChange={(e) => setField('riskFactor3', e.target.value)} />
                     {errors.riskFactor3 && <div className="oa-fc-err">{errors.riskFactor3}</div>}
                   </div>
 
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('labFinding')}`}>
                     <label className="oa-fl">Lab Finding</label>
                     <textarea className="oa-fc" value={form.labFinding} onChange={(e) => setField('labFinding', e.target.value)} />
                     {errors.labFinding && <div className="oa-fc-err">{errors.labFinding}</div>}
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('ttpLane')}`}>
                     <label className="oa-fl">TTP Plane</label>
                     <textarea className="oa-fc" value={form.ttpLane} onChange={(e) => setField('ttpLane', e.target.value)} />
                     {errors.ttpLane && <div className="oa-fc-err">{errors.ttpLane}</div>}
@@ -945,12 +944,12 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
                     <input type="date" className="oa-fc" value={form.ttpLeadsDateToCall} onChange={(e) => setField('ttpLeadsDateToCall', e.target.value)} />
                   </div>
 
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('radFinding')}`}>
                     <label className="oa-fl">Rad Finding</label>
                     <textarea className="oa-fc" value={form.radFinding} onChange={(e) => setField('radFinding', e.target.value)} />
                     {errors.radFinding && <div className="oa-fc-err">{errors.radFinding}</div>}
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('recommendationForLeakage')}`}>
                     <label className="oa-fl">Recommendation For Leakage</label>
                     <textarea className="oa-fc" value={form.recommendationForLeakage} onChange={(e) => setField('recommendationForLeakage', e.target.value)} />
                     {errors.recommendationForLeakage && <div className="oa-fc-err">{errors.recommendationForLeakage}</div>}
@@ -965,17 +964,17 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
               <div className="oa-fs">
                 <div className="oa-fst">Comprehensiveness, Clinical Variance &amp; Wellness</div>
                 <div className="oa-fg3">
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('recommendationForComprehensiveness')}`}>
                     <label className="oa-fl">Recommendation For Comprehensiveness</label>
                     <textarea className="oa-fc" value={form.recommendationForComprehensiveness} onChange={(e) => setField('recommendationForComprehensiveness', e.target.value)} />
                     {errors.recommendationForComprehensiveness && <div className="oa-fc-err">{errors.recommendationForComprehensiveness}</div>}
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('recommendationForClinicalVariance')}`}>
                     <label className="oa-fl">Recommendation For Clinical Variance</label>
                     <textarea className="oa-fc" value={form.recommendationForClinicalVariance} onChange={(e) => setField('recommendationForClinicalVariance', e.target.value)} />
                     {errors.recommendationForClinicalVariance && <div className="oa-fc-err">{errors.recommendationForClinicalVariance}</div>}
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('wellness')}`}>
                     <label className="oa-fl">Wellness</label>
                     <textarea className="oa-fc" value={form.wellness} onChange={(e) => setField('wellness', e.target.value)} />
                     {errors.wellness && <div className="oa-fc-err">{errors.wellness}</div>}
@@ -1027,7 +1026,7 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
                       {enumToOptions(Cpg_medicalauditnotescpg_calltoaction).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('auditNote')}`}>
                     <label className="oa-fl">Audit Note</label>
                     <textarea className="oa-fc" rows={3} value={form.auditNote} onChange={(e) => setField('auditNote', e.target.value)} />
                     {errors.auditNote && <div className="oa-fc-err">{errors.auditNote}</div>}
@@ -1078,7 +1077,7 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
                                 <option value={LO_TYPE_CMP}>CMP</option>
                               </select>
                             </td>
-                            <td style={{ minWidth: 200 }}>
+                            <td className={inv(`lo:${row.key}:${isCLV ? 'clv' : 'cmp'}`)} style={{ minWidth: 200 }}>
                               {isCLV ? (
                                 <SearchableSelect
                                   value={row.clv}
@@ -1158,25 +1157,25 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
                                 {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                               </select>
                             </td>
-                            <td style={{ minWidth: 150 }}>
+                            <td className={inv(`ou:${row.key}:category`)} style={{ minWidth: 150 }}>
                               <select className="oa-fc" disabled={!isYes} value={row.category} onChange={(e) => updateOveruseRow(row.key, { category: e.target.value })}>
                                 <option value="">-- Select --</option>
                                 {enumToOptions(Cpg_overusescpg_overusecategory).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                               </select>
                             </td>
-                            <td style={{ minWidth: 150 }}>
+                            <td className={inv(`ou:${row.key}:reason`)} style={{ minWidth: 150 }}>
                               <select className="oa-fc" disabled={!isYes} value={row.reason} onChange={(e) => updateOveruseRow(row.key, { reason: e.target.value })}>
                                 <option value="">-- Select --</option>
                                 {enumToOptions(Cpg_overusescpg_overusereason).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                               </select>
                             </td>
-                            <td style={{ minWidth: 90 }}>
+                            <td className={inv(`ou:${row.key}:documentationGap`)} style={{ minWidth: 90 }}>
                               <select className="oa-fc" disabled={!isYes} value={ynValue(row.documentationGap)} onChange={(e) => updateOveruseRow(row.key, { documentationGap: parseYn(e.target.value) })}>
                                 <option value="">-- Select --</option>
                                 {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                               </select>
                             </td>
-                            <td style={{ minWidth: 160 }}>
+                            <td className={inv(`ou:${row.key}:auditorComment`)} style={{ minWidth: 160 }}>
                               <textarea className="oa-fc oa-fc-grow" rows={1} disabled={!isYes} value={row.auditorComment} onChange={(e) => updateOveruseRow(row.key, { auditorComment: e.target.value })} />
                             </td>
                             <td style={{ minWidth: 160 }}>

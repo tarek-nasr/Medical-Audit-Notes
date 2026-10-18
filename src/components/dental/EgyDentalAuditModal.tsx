@@ -222,8 +222,21 @@ export function EgyDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
     };
   }, [record]);
 
+  function clearErrors(keys: string[]) {
+    setErrors((prev) => {
+      if (!keys.some((k) => k in prev)) return prev;
+      const rest = { ...prev };
+      keys.forEach((k) => delete rest[k]);
+      return rest;
+    });
+  }
+  // ' oa-invalid' when `key` failed the last save attempt — appended to the field wrapper's class.
+  const inv = (key: string) => (errors[key] ? ' oa-invalid' : '');
+  const tabHasErr = (prefix: string) => Object.keys(errors).some((k) => (prefix ? k.startsWith(prefix) : !k.includes(':')));
+
   function setField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
+    clearErrors([key]);
   }
 
   function addLoRow() {
@@ -241,30 +254,32 @@ export function EgyDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
   }
   function updateLoRow(key: string, patch: Partial<LoRow>) {
     setLoRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+    clearErrors(Object.keys(patch).map((field) => `lo:${key}:${field}`));
   }
 
+  // Collects every failing field at once so they can all be highlighted; returns the message for
+  // the first one (Audit Record fields first, then Lost Opportunities).
   function validate(): string | null {
-    if (!form.doctor) return 'Doctor Name is required';
-    if (!form.reviewedDr.trim()) return 'Reviewed Dr. is required';
+    const next: Record<string, string> = {};
+    if (!form.doctor) next.doctor = 'Doctor Name is required';
+    if (!form.reviewedDr.trim()) next.reviewedDr = 'Reviewed Dr. is required';
+    if (form.auditNotes.length > MAX_TEXT_LEN) next.auditNotes = `Audit Notes: maximum allowed length is ${MAX_TEXT_LEN} characters (current: ${form.auditNotes.length})`;
     for (const row of loRows) {
-      const hasVal = row.type === LO_TYPE_CLV ? !!row.clv : !!row.ttp;
-      if (!hasVal) {
-        setTab('lo');
-        return 'CLV / TTP is required for all Lost Opportunity rows';
-      }
+      const field = row.type === LO_TYPE_CLV ? 'clv' : 'ttp';
+      if (!row[field]) next[`lo:${row.key}:${field}`] = 'CLV / TTP is required for all Lost Opportunity rows';
     }
-    if (form.auditNotes.length > MAX_TEXT_LEN) {
-      setErrors({ auditNotes: `Audit Notes: maximum allowed length is ${MAX_TEXT_LEN} characters (current: ${form.auditNotes.length})` });
-      return `Audit Notes: maximum allowed length is ${MAX_TEXT_LEN} characters`;
-    }
-    setErrors({});
-    return null;
+    setErrors(next);
+    const keys = Object.keys(next);
+    if (!keys.length) return null;
+    const first = keys.find((k) => !k.includes(':')) ?? keys[0];
+    setTab(first.startsWith('lo:') ? 'lo' : 'audit');
+    return next[first];
   }
 
   async function handleSave() {
     const err = validate();
     if (err) {
-      toast(err, 'Please correct the highlighted field.', 'alert');
+      toast(err, 'Please correct the highlighted fields.', 'alert');
       return;
     }
     setSaving(true);
@@ -377,8 +392,8 @@ export function EgyDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
         </div>
 
         <div className="oa-mts">
-          <button className={`oa-mt${tab === 'audit' ? ' active' : ''}`} onClick={() => setTab('audit')}>Audit Record</button>
-          <button className={`oa-mt${tab === 'lo' ? ' active' : ''}`} onClick={() => setTab('lo')}>
+          <button className={`oa-mt${tab === 'audit' ? ' active' : ''}${tabHasErr('') ? ' has-err' : ''}`} onClick={() => setTab('audit')}>Audit Record</button>
+          <button className={`oa-mt${tab === 'lo' ? ' active' : ''}${tabHasErr('lo:') ? ' has-err' : ''}`} onClick={() => setTab('lo')}>
             Lost Opportunities <span className="oa-tc">{loRows.length}</span>
           </button>
         </div>
@@ -389,13 +404,15 @@ export function EgyDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
               <div className="oa-fs">
                 <div className="oa-fst">Doctor &amp; Auditor Information</div>
                 <div className="oa-fg2">
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('doctor')}`}>
                     <label className="oa-fl">Doctor Name <span className="req">* Required</span></label>
                     <SearchableSelect value={form.doctor} onChange={(v) => setField('doctor', v)} search={searchDoctors} placeholder="Search doctor…" />
+                    {errors.doctor && <div className="oa-fc-err">{errors.doctor}</div>}
                   </div>
-                  <div className="oa-fg">
+                  <div className={`oa-fg${inv('reviewedDr')}`}>
                     <label className="oa-fl">Reviewed Dr. <span className="req">* Required</span></label>
                     <input className="oa-fc" value={form.reviewedDr} onChange={(e) => setField('reviewedDr', e.target.value)} />
+                    {errors.reviewedDr && <div className="oa-fc-err">{errors.reviewedDr}</div>}
                   </div>
                 </div>
               </div>
@@ -430,7 +447,7 @@ export function EgyDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
               <div className="oa-fs">
                 <div className="oa-fst">Audit Notes</div>
                 <div className="oa-fg3">
-                  <div className="oa-fg s3">
+                  <div className={`oa-fg s3${inv('auditNotes')}`}>
                     <textarea className="oa-fc" rows={4} value={form.auditNotes} onChange={(e) => setField('auditNotes', e.target.value)} />
                     {errors.auditNotes && <div className="oa-fc-err">{errors.auditNotes}</div>}
                   </div>
@@ -473,7 +490,7 @@ export function EgyDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
                                 <option value={LO_TYPE_CLV}>CLV</option>
                               </select>
                             </td>
-                            <td style={{ minWidth: 200 }}>
+                            <td className={inv(`lo:${row.key}:${isCLV ? 'clv' : 'ttp'}`)} style={{ minWidth: 200 }}>
                               {isCLV ? (
                                 <SearchableSelect
                                   value={row.clv}

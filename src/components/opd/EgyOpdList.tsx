@@ -409,7 +409,6 @@ export function EgyOpdList() {
     // First visit after a previous one reuses the cache; Refresh Data (refreshTick > 0) reloads.
     if (refreshTick === 0 && cachedOptions) return;
     let cancelled = false;
-    setLoadingOptions(new Set(OPTION_KEYS));
     const markLoaded = (keys: (keyof FilterOptions)[]) => {
       if (!cancelled) setLoadingOptions((prev) => new Set([...prev].filter((k) => !keys.includes(k))));
     };
@@ -516,6 +515,7 @@ export function EgyOpdList() {
 
   function handleRefresh() {
     reload();
+    setLoadingOptions(new Set(OPTION_KEYS));
     setRefreshTick((t) => t + 1);
   }
 
