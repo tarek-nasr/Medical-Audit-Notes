@@ -67,7 +67,6 @@ interface FormState {
   servicesRequested: string;
   servicesRequired: string;
   servicesDone: string;
-  serviceUnjustified: string;
 
   recommendationForComprehensiveness: string;
   comprehensivenessDateToCall: string;
@@ -168,7 +167,6 @@ function initialForm(r: Cpg_ksa_ermedicalauditnotes): FormState {
     servicesRequested: r.cpg_servicesrequested != null ? String(r.cpg_servicesrequested) : '',
     servicesRequired: r.cpg_servicesrequired != null ? String(r.cpg_servicesrequired) : '',
     servicesDone: r.cpg_servicesdone != null ? String(r.cpg_servicesdone) : '',
-    serviceUnjustified: r.cpg_serviceunjustified || '',
 
     recommendationForComprehensiveness: r.cpg_recommendationforcomprehensiveness || '',
     comprehensivenessDateToCall: r.cpg_comprehensivenessdatetocall ? r.cpg_comprehensivenessdatetocall.substring(0, 10) : '',
@@ -190,7 +188,6 @@ const LENGTH_LIMITED_FIELDS: { key: keyof FormState; label: string }[] = [
   { key: 'labFinding', label: 'Lab Finding' },
   { key: 'radFinding', label: 'Rad Finding' },
   { key: 'riskFactor3', label: 'Risk Factor 3' },
-  { key: 'serviceUnjustified', label: 'Service Unjustified' },
   { key: 'recommendationForComprehensiveness', label: 'Recommendation for Comprehensiveness' },
   { key: 'recommendationForClinicalVariance', label: 'Recommendation for Clinical Variance' },
   { key: 'recommendationForLeakage', label: 'Recommendation for Leakage' },
@@ -508,7 +505,6 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
         cpg_servicesrequired: form.servicesRequired !== '' ? parseInt(form.servicesRequired, 10) : undefined,
         cpg_servicesrequested: form.servicesRequested !== '' ? parseInt(form.servicesRequested, 10) : undefined,
         cpg_servicesdone: form.servicesDone !== '' ? parseInt(form.servicesDone, 10) : undefined,
-        cpg_serviceunjustified: form.serviceUnjustified || undefined,
         cpg_recommendationforcomprehensiveness: form.recommendationForComprehensiveness || undefined,
         cpg_comprehensivenessdatetocall: form.comprehensivenessDateToCall || undefined,
         cpg_recommendationforclinicalvariance: form.recommendationForClinicalVariance || undefined,
@@ -857,11 +853,6 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     <label className="oa-fl">Services Done</label>
                     <input type="number" className="oa-fc" min={0} max={MAX_SERVICE_VAL} value={form.servicesDone} onChange={(e) => setField('servicesDone', e.target.value)} placeholder="0" />
                     {errors.servicesDone && <div className="oa-fc-err">{errors.servicesDone}</div>}
-                  </div>
-                  <div className={`oa-fg${inv('serviceUnjustified')}`}>
-                    <label className="oa-fl">Service Unjustified</label>
-                    <textarea className="oa-fc" value={form.serviceUnjustified} onChange={(e) => setField('serviceUnjustified', e.target.value)} />
-                    {errors.serviceUnjustified && <div className="oa-fc-err">{errors.serviceUnjustified}</div>}
                   </div>
                 </div>
               </div>
