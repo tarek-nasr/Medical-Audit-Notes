@@ -812,7 +812,7 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
                   </div>
 
                   <div className="oa-fg">
-                    <label className="oa-fl">Treatment Plan</label>
+                    <label className="oa-fl">Treatment Plan (Plan of Care)</label>
                     <select className="oa-fc" value={ynValue(form.treatmentPlan)} onChange={(e) => setField('treatmentPlan', parseYn(e.target.value))}>
                       <option value="">-- Select --</option>
                       {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
