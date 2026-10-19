@@ -120,14 +120,18 @@ function parseYn(v: string): YesNo {
   return v === '' ? null : v === 'true';
 }
 
-// This SDK never resolves OData FormattedValue annotations onto this entity's "xxxname"
-// companion properties, so a lookup's saved value can never be shown from `record` alone —
-// only its raw id (e.g. _cpg_specialties_value) actually comes back. `lookupOption` builds an
-// option from an id with a placeholder label (the id itself) so the field renders as "selected"
-// immediately instead of incorrectly appearing empty; a reconciliation effect below swaps in
-// the real display name (from useRefLists, or a targeted fetch for Doctor) once it is known.
-function lookupOption(id?: string): SelectOption | null {
-  return id ? { id, label: id } : null;
+const FORMATTED = '@OData.Community.Display.V1.FormattedValue';
+
+// Builds a picker option from a row's lookup column. Rows read through crossEnvTable carry the
+// lookup's display name in its FormattedValue annotation, so the field opens already showing the
+// name; only when that annotation is missing does the id stand in as a placeholder label, which
+// the reconciliation effects below then swap for the real name.
+function lookupOption(row: object, field: string): SelectOption | null {
+  const r = row as Record<string, unknown>;
+  const id = r[field];
+  if (typeof id !== 'string' || !id) return null;
+  const label = r[`${field}${FORMATTED}`];
+  return { id, label: typeof label === 'string' && label ? label : id };
 }
 
 function resolveOption(current: SelectOption | null, list: SelectOption[]): SelectOption | null {
@@ -138,11 +142,11 @@ function resolveOption(current: SelectOption | null, list: SelectOption[]): Sele
 
 function initialForm(r: Cpg_ksa_ermedicalauditnotes): FormState {
   return {
-    doctor: lookupOption(r._cpg_doctorname_value),
-    specialty: lookupOption(r._cpg_specialties_value),
-    riskFactor1: lookupOption(r._cpg_riskfactor1_value),
-    riskFactor2: lookupOption(r._cpg_riskfactor2_value),
-    recommendationForTtpFup: lookupOption(r._cpg_recommendationforttpfup_value),
+    doctor: lookupOption(r, '_cpg_doctorname_value'),
+    specialty: lookupOption(r, '_cpg_specialties_value'),
+    riskFactor1: lookupOption(r, '_cpg_riskfactor1_value'),
+    riskFactor2: lookupOption(r, '_cpg_riskfactor2_value'),
+    recommendationForTtpFup: lookupOption(r, '_cpg_recommendationforttpfup_value'),
 
     indicationForEr: r.cpg_indicationforer ?? null,
     consultationRequest: r.cpg_consultationrequest != null ? String(r.cpg_consultationrequest) : '',
@@ -260,8 +264,8 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
             status: (lo.cpg_status as unknown as number) ?? 769380000,
             medicalAuditComment: lo.cpg_medicalauditcomment || '',
             physicianComment: lo.cpg_physicianscomment || '',
-            clv: lookupOption(lo._cpg_clv_value),
-            cmp: lookupOption(lo._cpg_cmp_value),
+            clv: lookupOption(lo, '_cpg_clv_value'),
+            cmp: lookupOption(lo, '_cpg_cmp_value'),
           }))
         : [];
       setLoRows(rows);

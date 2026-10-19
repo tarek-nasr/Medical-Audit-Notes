@@ -134,14 +134,18 @@ function parseYn(v: string): YesNo {
   return v === '' ? null : v === 'true';
 }
 
-// This SDK never resolves OData FormattedValue annotations onto this entity's "xxxname"
-// companion properties, so a lookup's saved value can never be shown from `record` alone —
-// only its raw id (e.g. _cpg_specialties_value) actually comes back. `lookupOption` builds an
-// option from an id with a placeholder label (the id itself) so the field renders as "selected"
-// immediately instead of incorrectly appearing empty; a reconciliation effect below swaps in
-// the real display name (from useRefLists, or a targeted fetch for Doctor) once it is known.
-function lookupOption(id?: string): SelectOption | null {
-  return id ? { id, label: id } : null;
+const FORMATTED = '@OData.Community.Display.V1.FormattedValue';
+
+// Builds a picker option from a row's lookup column. Rows read through crossEnvTable carry the
+// lookup's display name in its FormattedValue annotation, so the field opens already showing the
+// name; only when that annotation is missing does the id stand in as a placeholder label, which
+// the reconciliation effects below then swap for the real name.
+function lookupOption(row: object, field: string): SelectOption | null {
+  const r = row as Record<string, unknown>;
+  const id = r[field];
+  if (typeof id !== 'string' || !id) return null;
+  const label = r[`${field}${FORMATTED}`];
+  return { id, label: typeof label === 'string' && label ? label : id };
 }
 
 // Finds a resolved display name for an id-only placeholder option in a reference list —
@@ -155,14 +159,14 @@ function resolveOption(current: SelectOption | null, list: SelectOption[]): Sele
 function initialForm(r: Cpg_medicalauditnotes): FormState {
   // Doctor Name and Auditor Name are treated as the same field in this form; fall back
   // to the auditor id only when the doctor id is entirely absent.
-  const doctor = lookupOption(r._cpg_doctorname_value) ?? lookupOption(r._cpg_auditorname_value);
+  const doctor = lookupOption(r, '_cpg_doctorname_value') ?? lookupOption(r, '_cpg_auditorname_value');
   return {
     doctor,
-    specialty: lookupOption(r._cpg_specialties_value),
-    riskFactor1: lookupOption(r._cpg_riskfactor1_value),
-    riskFactor2: lookupOption(r._cpg_riskfactor2_value),
-    screeningProgram: lookupOption(r._cpg_screeningprograms_value),
-    coe: lookupOption(r._cpg_medicalteamscoe_value),
+    specialty: lookupOption(r, '_cpg_specialties_value'),
+    riskFactor1: lookupOption(r, '_cpg_riskfactor1_value'),
+    riskFactor2: lookupOption(r, '_cpg_riskfactor2_value'),
+    screeningProgram: lookupOption(r, '_cpg_screeningprograms_value'),
+    coe: lookupOption(r, '_cpg_medicalteamscoe_value'),
 
     finalDiagnosis: r.cpg_finaldiagnosis || '',
     ndDiagnosis: r.cpg_nddiagnosis || '',
@@ -302,10 +306,10 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
             status: (lo.cpg_status as unknown as number) ?? 769380000,
             medicalAuditComment: lo.cpg_medicalauditcomment || '',
             physicianComment: lo.cpg_physicianscomment || '',
-            // cpg_clvname/cpg_cmpname never resolve (same SDK limitation) — placeholder by id,
+            // Named from the lookup's FormattedValue; any id-only placeholder left is
             // reconciled against refLists.ksaClvs/ksaCmps below once that reference data has loaded.
-            clv: lookupOption(lo._cpg_clv_value),
-            cmp: lookupOption(lo._cpg_cmp_value),
+            clv: lookupOption(lo, '_cpg_clv_value'),
+            cmp: lookupOption(lo, '_cpg_cmp_value'),
           }))
         : [];
       setLoRows(rows);

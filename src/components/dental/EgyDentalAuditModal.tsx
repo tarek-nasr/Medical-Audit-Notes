@@ -59,17 +59,23 @@ function parseYn(v: string): YesNo {
   return v === '' ? null : v === 'true';
 }
 
-// This SDK never resolves OData FormattedValue annotations onto "xxxname" companion properties,
-// so a lookup's saved value can't be shown from `record`/the LO row alone — only its raw id
-// comes back. lookupOption() renders the field as "selected" immediately with the id as a
-// placeholder label; a reconciliation effect below swaps in the real display name once fetched.
-function lookupOption(id?: string): SelectOption | null {
-  return id ? { id, label: id } : null;
+const FORMATTED = '@OData.Community.Display.V1.FormattedValue';
+
+// Builds a picker option from a row's lookup column. Rows read through crossEnvTable carry the
+// lookup's display name in its FormattedValue annotation, so the field opens already showing the
+// name; only when that annotation is missing does the id stand in as a placeholder label, which
+// the reconciliation effects below then swap for the real name.
+function lookupOption(row: object, field: string): SelectOption | null {
+  const r = row as Record<string, unknown>;
+  const id = r[field];
+  if (typeof id !== 'string' || !id) return null;
+  const label = r[`${field}${FORMATTED}`];
+  return { id, label: typeof label === 'string' && label ? label : id };
 }
 
 function initialForm(r: Cpg_egy_dentalauditnoteses): FormState {
   return {
-    doctor: lookupOption(r._cpg_doctorname_value),
+    doctor: lookupOption(r, '_cpg_doctorname_value'),
     reviewedDr: r.cpg_revieweddr || '',
     documentationCompliance: r.cpg_documentationcompliance ?? null,
     ttpCompliance: r.cpg_ttpcompliance ?? null,
@@ -151,8 +157,8 @@ export function EgyDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
             status: (lo.cpg_status as unknown as number) ?? LO_STATUS_PENDING,
             dentistComment: lo.cpg_dentistscomment || '',
             auditComment: lo.cpg_dentalauditcomment || '',
-            clv: lookupOption(lo._cpg_clv_value),
-            ttp: lookupOption(lo._cpg_ttp_value),
+            clv: lookupOption(lo, '_cpg_clv_value'),
+            ttp: lookupOption(lo, '_cpg_ttp_value'),
             clvPrice: lo.cpg_clvfinalprice ?? undefined,
             ttpPrice: lo.cpg_ttpfinalprice ?? undefined,
           }))
@@ -166,8 +172,8 @@ export function EgyDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
     };
   }, [record]);
 
-  // Reconcile the CLV/TTP placeholders (id-only labels) against their real service names, since
-  // this SDK never resolves the "...name" FormattedValue companions on the LO record itself.
+  // Fallback for CLV/TTP options that came back without a FormattedValue name (lookupOption left
+  // the id as the label): fetch their service names directly.
   useEffect(() => {
     if (!loRows.some((r) => (r.clv && r.clv.label === r.clv.id) || (r.ttp && r.ttp.label === r.ttp.id))) return;
     let cancelled = false;
