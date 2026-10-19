@@ -173,6 +173,13 @@ export function KsaErLostOpportunitiesList() {
         onSearchChange={setSearch}
         onRefresh={reload}
         refreshing={loading}
+        onReset={() => {
+          setSearch('');
+          setTypeFilter('');
+          setStatusFilter('');
+          setCreatedFrom('');
+          setCreatedTo('');
+        }}
         filters={
           <>
             <select className="header-filter-sel" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
@@ -185,19 +192,6 @@ export function KsaErLostOpportunitiesList() {
             </select>
             <input type="date" className="header-filter-date" title="Created from" max={today} value={createdFrom} onChange={(e) => setCreatedFrom(e.target.value)} />
             <input type="date" className="header-filter-date" title="Created to" min={createdFrom || undefined} max={today} disabled={!createdFrom} value={createdTo} onChange={(e) => setCreatedTo(e.target.value)} />
-            {(typeFilter || statusFilter || createdFrom || createdTo) && (
-              <button
-                className="header-filter-reset"
-                onClick={() => {
-                  setTypeFilter('');
-                  setStatusFilter('');
-                  setCreatedFrom('');
-                  setCreatedTo('');
-                }}
-              >
-                ✕ Reset
-              </button>
-            )}
           </>
         }
       />

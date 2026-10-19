@@ -168,21 +168,15 @@ export function EgyErOverusesList() {
         onSearchChange={setSearch}
         onRefresh={reload}
         refreshing={loading}
+        onReset={() => {
+          setSearch('');
+          setCreatedFrom('');
+          setCreatedTo('');
+        }}
         filters={
           <>
             <input type="date" className="header-filter-date" title="Created from" max={today} value={createdFrom} onChange={(e) => setCreatedFrom(e.target.value)} />
             <input type="date" className="header-filter-date" title="Created to" min={createdFrom || undefined} max={today} disabled={!createdFrom} value={createdTo} onChange={(e) => setCreatedTo(e.target.value)} />
-            {(createdFrom || createdTo) && (
-              <button
-                className="header-filter-reset"
-                onClick={() => {
-                  setCreatedFrom('');
-                  setCreatedTo('');
-                }}
-              >
-                ✕ Reset
-              </button>
-            )}
           </>
         }
       />
