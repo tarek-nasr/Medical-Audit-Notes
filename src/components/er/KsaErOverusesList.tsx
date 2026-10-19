@@ -8,7 +8,7 @@ import { useEntityList } from '../../hooks/useEntityList';
 import { DataTable, type DataTableColumn } from '../tables/DataTable';
 import { ListPageHeader } from '../tables/ListPageHeader';
 import { formatText, formatNumber } from '../../utils/format';
-import { fetchAllPages } from '../../utils/dataverse';
+import { fetchAllPages, fetchInChunks } from '../../utils/dataverse';
 
 // cpg_auditornameformula/cpg_auditdateformula are genuine formula columns on the audit note
 // (server-computed text, not a lookup FormattedValue companion), so — unlike most "…name"
@@ -43,14 +43,13 @@ const PATIENT_ID_CHUNK_SIZE = 50;
 
 async function fetchPatientsByIds(ids: string[]): Promise<Map<string, PatientInfo>> {
   const map = new Map<string, PatientInfo>();
-  for (let i = 0; i < ids.length; i += PATIENT_ID_CHUNK_SIZE) {
-    const chunk = ids.slice(i, i + PATIENT_ID_CHUNK_SIZE);
+  const patients = await fetchInChunks(ids, PATIENT_ID_CHUNK_SIZE, (chunk) => {
     const filter = chunk.map((id) => `cpg_ksa_ermedicalauditnoteid eq '${id}'`).join(' or ');
-    const patients = await fetchAllPages((skipToken) =>
+    return fetchAllPages((skipToken) =>
       Cpg_ksa_ermedicalauditnotesService.getAll({ select: PATIENT_SELECT, filter, maxPageSize: 2000, skipToken }),
     );
-    patients.forEach((p) => map.set(p.cpg_ksa_ermedicalauditnoteid, p));
-  }
+  });
+  patients.forEach((p) => map.set(p.cpg_ksa_ermedicalauditnoteid, p));
   return map;
 }
 

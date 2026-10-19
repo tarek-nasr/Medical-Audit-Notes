@@ -8,7 +8,7 @@ import { useEntityList } from '../../hooks/useEntityList';
 import { DataTable, type DataTableColumn } from '../tables/DataTable';
 import { ListPageHeader } from '../tables/ListPageHeader';
 import { formatText, formatNumber } from '../../utils/format';
-import { fetchAllPages } from '../../utils/dataverse';
+import { fetchAllPages, fetchInChunks } from '../../utils/dataverse';
 
 // The audit record carries its own rollup copies of the visit's patient fields (kept in sync by
 // the server), so a single hop to cpg_egy_ipdmedicalaudits is enough — no need to also join
@@ -28,14 +28,13 @@ const AUDIT_ID_CHUNK_SIZE = 50;
 
 async function fetchAuditsByIds(ids: string[]): Promise<Map<string, AuditInfo>> {
   const map = new Map<string, AuditInfo>();
-  for (let i = 0; i < ids.length; i += AUDIT_ID_CHUNK_SIZE) {
-    const chunk = ids.slice(i, i + AUDIT_ID_CHUNK_SIZE);
+  const audits = await fetchInChunks(ids, AUDIT_ID_CHUNK_SIZE, (chunk) => {
     const filter = chunk.map((id) => `cpg_egy_ipdmedicalauditid eq '${id}'`).join(' or ');
-    const audits = await fetchAllPages((skipToken) =>
+    return fetchAllPages((skipToken) =>
       Cpg_egy_ipdmedicalauditsService.getAll({ select: AUDIT_SELECT, filter, maxPageSize: 2000, skipToken }),
     );
-    audits.forEach((a) => map.set(a.cpg_egy_ipdmedicalauditid, a));
-  }
+  });
+  audits.forEach((a) => map.set(a.cpg_egy_ipdmedicalauditid, a));
   return map;
 }
 

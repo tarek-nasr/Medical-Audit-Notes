@@ -538,9 +538,9 @@ export function EgyDentalList() {
         <div className="oa-card-head">
           <span>Filter &amp; Search</span>
           <span className="oa-count-tag">{filtered.rows.length.toLocaleString()} records</span>
-          <button className="oa-rst-btn" onClick={resetFilters}>✕ Reset Filters</button>
+          <button className="oa-rst-btn" onClick={resetFilters} disabled={exporting}>✕ Reset Filters</button>
         </div>
-        <div className="oa-filters-grid">
+        <fieldset className="oa-filters-grid" disabled={exporting}>
           <div className="oa-f-col srch">
             <label className="oa-f-lbl">Search</label>
             <input className="oa-inp" placeholder="Patient, mobile, doctor, specialty…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
@@ -578,23 +578,23 @@ export function EgyDentalList() {
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Owner</label>
-            <MultiCheckFilter options={options.owners} selected={owners} onChange={(s) => { setOwners(s); setPage(1); }} placeholder="All Owners" />
+            <MultiCheckFilter disabled={exporting} options={options.owners} selected={owners} onChange={(s) => { setOwners(s); setPage(1); }} placeholder="All Owners" />
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Auditor Name</label>
-            <MultiCheckFilter options={options.auditors} selected={auditors} onChange={(s) => { setAuditors(s); setPage(1); }} placeholder="All Auditors" />
+            <MultiCheckFilter disabled={exporting} options={options.auditors} selected={auditors} onChange={(s) => { setAuditors(s); setPage(1); }} placeholder="All Auditors" />
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Specialty</label>
-            <MultiCheckFilter options={options.specialties} selected={specialties} onChange={(s) => { setSpecialties(s); setPage(1); }} placeholder="All Specialties" />
+            <MultiCheckFilter disabled={exporting} options={options.specialties} selected={specialties} onChange={(s) => { setSpecialties(s); setPage(1); }} placeholder="All Specialties" />
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Doctor Name</label>
-            <MultiCheckFilter options={options.doctors} selected={doctors} onChange={(s) => { setDoctors(s); setPage(1); }} placeholder="All Doctors" />
+            <MultiCheckFilter disabled={exporting} options={options.doctors} selected={doctors} onChange={(s) => { setDoctors(s); setPage(1); }} placeholder="All Doctors" />
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Business Unit</label>
-            <MultiCheckFilter options={options.businessUnits} selected={businessUnits} onChange={(s) => { setBusinessUnits(s); setPage(1); }} placeholder="All Units" />
+            <MultiCheckFilter disabled={exporting} options={options.businessUnits} selected={businessUnits} onChange={(s) => { setBusinessUnits(s); setPage(1); }} placeholder="All Units" />
           </div>
           <div className="oa-f-col range">
             <label className="oa-f-lbl">Examination Date Range</label>
@@ -610,7 +610,7 @@ export function EgyDentalList() {
               <input type="date" className="oa-inp" min={auditDateFrom || undefined} max={today} disabled={!auditDateFrom} value={auditDateTo} onChange={(e) => { setAuditDateTo(e.target.value); setPage(1); }} />
             </div>
           </div>
-        </div>
+        </fieldset>
       </div>
 
       <div className="oa-card">
@@ -626,7 +626,7 @@ export function EgyDentalList() {
         <div className="oa-toolbar">
           <div className="oa-toolbar-left">
             Visit List
-            <button className="oa-refresh-btn" onClick={handleRefresh} disabled={dataLoading}>
+            <button className="oa-refresh-btn" onClick={handleRefresh} disabled={dataLoading || exporting}>
               {dataLoading ? <Loader inline size="small" label="Refreshing…" /> : '↻ Refresh Data'}
             </button>
             <button

@@ -10,7 +10,7 @@ import { DataTable, type DataTableColumn } from '../tables/DataTable';
 import { ListPageHeader } from '../tables/ListPageHeader';
 import { enumToOptions } from '../opd/enumOptions';
 import { formatText, formatNumber, formatDate } from '../../utils/format';
-import { fetchAllPages } from '../../utils/dataverse';
+import { fetchAllPages, fetchInChunks } from '../../utils/dataverse';
 
 function dateInRange(d: string, from: string, to: string): boolean {
   if (!from && !to) return true;
@@ -37,14 +37,13 @@ const PATIENT_ID_CHUNK_SIZE = 50;
 
 async function fetchPatientsByIds(ids: string[]): Promise<Map<string, PatientInfo>> {
   const map = new Map<string, PatientInfo>();
-  for (let i = 0; i < ids.length; i += PATIENT_ID_CHUNK_SIZE) {
-    const chunk = ids.slice(i, i + PATIENT_ID_CHUNK_SIZE);
+  const patients = await fetchInChunks(ids, PATIENT_ID_CHUNK_SIZE, (chunk) => {
     const filter = chunk.map((id) => `cpg_egy_dentalauditnotesid eq '${id}'`).join(' or ');
-    const patients = await fetchAllPages((skipToken) =>
+    return fetchAllPages((skipToken) =>
       Cpg_egy_dentalauditnotesesService.getAll({ select: PATIENT_SELECT, filter, maxPageSize: 2000, skipToken }),
     );
-    patients.forEach((p) => map.set(p.cpg_egy_dentalauditnotesid, p));
-  }
+  });
+  patients.forEach((p) => map.set(p.cpg_egy_dentalauditnotesid, p));
   return map;
 }
 
