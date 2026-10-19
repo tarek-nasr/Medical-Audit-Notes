@@ -27,7 +27,20 @@ type TableApi = {
   getAll: (...args: never[]) => Promise<unknown>;
 };
 
-type Crud<S extends TableApi> = Pick<S, 'create' | 'update' | 'delete' | 'get' | 'getAll'>;
+/**
+ * IGetAllOptions plus `expand`: single-valued navigation property (the lookup's schema name, e.g.
+ * cpg_Patient — case-sensitive) → the related table's columns to bring back inline on each row.
+ */
+export type CrossEnvGetAllOptions = IGetAllOptions & { expand?: Record<string, readonly string[]> };
+
+type Crud<S extends TableApi> = Pick<S, 'create' | 'update' | 'delete' | 'get'> & {
+  getAll: (options?: CrossEnvGetAllOptions) => ReturnType<S['getAll']>;
+};
+
+function toExpand(expand: CrossEnvGetAllOptions['expand']): string | undefined {
+  const clauses = Object.entries(expand ?? {}).map(([nav, select]) => (select.length ? `${nav}($select=${select.join(',')})` : nav));
+  return clauses.length ? clauses.join(',') : undefined;
+}
 
 /**
  * The connector's @odata.nextLink points at its own nextLink endpoint, with the real Dataverse
@@ -149,7 +162,7 @@ export function crossEnvTable<S extends TableApi>(entitySet: string, multiSelect
       ));
     },
 
-    async getAll(options: IGetAllOptions = {}): Promise<IOperationResult<Record<string, unknown>[]>> {
+    async getAll(options: CrossEnvGetAllOptions = {}): Promise<IOperationResult<Record<string, unknown>[]>> {
       const result = await MicrosoftDataverseService.ListRecordsWithOrganization(
         DATA_ORG_URL, entitySet,
         options.maxPageSize ? `${ANNOTATIONS},odata.maxpagesize=${options.maxPageSize}` : ANNOTATIONS,
@@ -158,7 +171,8 @@ export function crossEnvTable<S extends TableApi>(entitySet: string, multiSelect
         options.select?.join(','),
         options.filter,
         options.orderBy?.join(','),
-        undefined, undefined,
+        toExpand(options.expand),
+        undefined,
         options.top,
         options.skipToken,
       );

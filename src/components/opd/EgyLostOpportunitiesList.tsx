@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Cpg_egy_lostopportunitiesService } from '../../dataverse/services';
 import type { Cpg_egy_lostopportunities } from '../../generated/models/Cpg_egy_lostopportunitiesModel';
 import { Cpg_egy_lostopportunitiescpg_type, Cpg_egy_lostopportunitiescpg_status } from '../../generated/models/Cpg_egy_lostopportunitiesModel';
-import { Cpg_egy_medicationauditnotesService } from '../../dataverse/services';
 import { BusinessunitsService } from '../../dataverse/services';
 import { useEntityList } from '../../hooks/useEntityList';
 import { useRefLists } from '../../hooks/useRefLists';
@@ -10,7 +9,7 @@ import { DataTable, type DataTableColumn } from '../tables/DataTable';
 import { ListPageHeader } from '../tables/ListPageHeader';
 import { enumToOptions } from './enumOptions';
 import { formatText, formatNumber, formatDate } from '../../utils/format';
-import { fetchAllPages, fetchInChunks } from '../../utils/dataverse';
+import { fetchAllPages } from '../../utils/dataverse';
 
 function dateInRange(d: string, from: string, to: string): boolean {
   if (!from && !to) return true;
@@ -41,7 +40,6 @@ interface PatientInfo {
 }
 
 const PATIENT_SELECT = [
-  'cpg_egy_medicationauditnoteid',
   'cpg_patientname',
   'cpg_filenumberpatientid',
   'cpg_date',
@@ -50,18 +48,10 @@ const PATIENT_SELECT = [
   '_cpg_specialties_value',
   '_cpg_businessunit_value',
 ];
-const PATIENT_ID_CHUNK_SIZE = 50;
 
-async function fetchPatientsByIds(ids: string[]): Promise<Map<string, PatientInfo>> {
-  const map = new Map<string, PatientInfo>();
-  const patients = await fetchInChunks(ids, PATIENT_ID_CHUNK_SIZE, (chunk) => {
-    const filter = chunk.map((id) => `cpg_egy_medicationauditnoteid eq '${id}'`).join(' or ');
-    return fetchAllPages((skipToken) =>
-      Cpg_egy_medicationauditnotesService.getAll({ select: PATIENT_SELECT, filter, maxPageSize: 2000, skipToken }),
-    );
-  });
-  patients.forEach((p) => map.set(p.cpg_egy_medicationauditnoteid, p));
-  return map;
+// The patient fields come back inline on each row via $expand of the cpg_Patient lookup.
+function patientOf(r: Cpg_egy_lostopportunities): PatientInfo | undefined {
+  return (r as { cpg_Patient?: PatientInfo | null }).cpg_Patient ?? undefined;
 }
 
 async function fetchBusinessUnits(): Promise<Map<string, string>> {
@@ -90,13 +80,13 @@ const LO_BASE_FILTER = '_cpg_patient_value ne null and statecode eq 0';
 
 export function EgyLostOpportunitiesList() {
   const { rows, loading, error, reload } = useEntityList((skipToken) =>
-    Cpg_egy_lostopportunitiesService.getAll({ select: LO_SELECT_FIELDS, filter: LO_BASE_FILTER, orderBy: ['createdon desc'], maxPageSize: 5000, skipToken }),
+    Cpg_egy_lostopportunitiesService.getAll({ select: LO_SELECT_FIELDS, expand: { cpg_Patient: PATIENT_SELECT }, filter: LO_BASE_FILTER, orderBy: ['createdon desc'], maxPageSize: 5000, skipToken }),
   );
   const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [createdFrom, setCreatedFrom] = useState('');
   const [createdTo, setCreatedTo] = useState('');
-  const [patientMap, setPatientMap] = useState<Map<string, PatientInfo>>(new Map());
   const [businessUnitMap, setBusinessUnitMap] = useState<Map<string, string>>(new Map());
   const today = new Date().toISOString().split('T')[0];
   const refLists = useRefLists();
@@ -104,22 +94,6 @@ export function EgyLostOpportunitiesList() {
   const clvMap = useMemo(() => new Map(refLists.clvs.map((c) => [c.id, c.label])), [refLists.clvs]);
   const cmpMap = useMemo(() => new Map(refLists.cmps.map((c) => [c.id, c.label])), [refLists.cmps]);
   const specialtyMap = useMemo(() => new Map(refLists.specialties.map((s) => [s.id, s.label])), [refLists.specialties]);
-
-  useEffect(() => {
-    const ids = Array.from(new Set(rows.map((r) => r._cpg_patient_value).filter((id): id is string => !!id)));
-    if (!ids.length) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPatientMap(new Map());
-      return;
-    }
-    let cancelled = false;
-    fetchPatientsByIds(ids).then((map) => {
-      if (!cancelled) setPatientMap(map);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [rows]);
 
   useEffect(() => {
     let cancelled = false;
@@ -133,14 +107,14 @@ export function EgyLostOpportunitiesList() {
 
   const columns: DataTableColumn<Cpg_egy_lostopportunities>[] = useMemo(
     () => [
-      { key: 'patient', header: 'Patient', render: (r) => formatText(patientMap.get(r._cpg_patient_value || '')?.cpg_patientname) },
-      { key: 'fileNumber', header: 'File Number/Patient ID', render: (r) => formatText(patientMap.get(r._cpg_patient_value || '')?.cpg_filenumberpatientid) },
-      { key: 'date', header: 'Date', render: (r) => formatDate(patientMap.get(r._cpg_patient_value || '')?.cpg_date) },
-      { key: 'diagnosis', header: 'Diagnosis', render: (r) => formatText(patientMap.get(r._cpg_patient_value || '')?.cpg_diagnosis2) },
+      { key: 'patient', header: 'Patient', render: (r) => formatText(patientOf(r)?.cpg_patientname) },
+      { key: 'fileNumber', header: 'File Number/Patient ID', render: (r) => formatText(patientOf(r)?.cpg_filenumberpatientid) },
+      { key: 'date', header: 'Date', render: (r) => formatDate(patientOf(r)?.cpg_date) },
+      { key: 'diagnosis', header: 'Diagnosis', render: (r) => formatText(patientOf(r)?.cpg_diagnosis2) },
       {
         key: 'specialties',
         header: 'Specialities',
-        render: (r) => formatText(specialtyMap.get(patientMap.get(r._cpg_patient_value || '')?._cpg_specialties_value || '')),
+        render: (r) => formatText(specialtyMap.get(patientOf(r)?._cpg_specialties_value || '')),
       },
       { key: 'type', header: 'Type', render: (r) => formatText(r.cpg_type != null ? Cpg_egy_lostopportunitiescpg_type[r.cpg_type] : undefined) },
       { key: 'clv', header: 'CLV', render: (r) => formatText(clvMap.get(r._cpg_clv_value || '')) },
@@ -153,14 +127,14 @@ export function EgyLostOpportunitiesList() {
       },
       { key: 'physicianComment', header: "Physician's Comment", render: (r) => formatText(r.cpg_physicianscomment) },
       { key: 'medicalComment', header: 'Medical Audit Comment', render: (r) => formatText(r.cpg_medicalauditcomment) },
-      { key: 'doctor', header: 'Doctor Name (Dot Care)', render: (r) => formatText(patientMap.get(r._cpg_patient_value || '')?.cpg_doctornamedotcare) },
+      { key: 'doctor', header: 'Doctor Name (Dot Care)', render: (r) => formatText(patientOf(r)?.cpg_doctornamedotcare) },
       {
         key: 'businessUnit',
         header: 'Business Unit',
-        render: (r) => formatText(businessUnitMap.get(patientMap.get(r._cpg_patient_value || '')?._cpg_businessunit_value || '')),
+        render: (r) => formatText(businessUnitMap.get(patientOf(r)?._cpg_businessunit_value || '')),
       },
     ],
-    [patientMap, clvMap, cmpMap, specialtyMap, businessUnitMap],
+    [clvMap, cmpMap, specialtyMap, businessUnitMap],
   );
 
   const filtered = useMemo(() => {
@@ -169,22 +143,23 @@ export function EgyLostOpportunitiesList() {
       const matchesSearch =
         !q ||
         [
-          patientMap.get(r._cpg_patient_value || '')?.cpg_patientname,
+          patientOf(r)?.cpg_patientname,
           clvMap.get(r._cpg_clv_value || ''),
           cmpMap.get(r._cpg_cmp_value || ''),
           r.cpg_medicalauditcomment,
           r.cpg_physicianscomment,
-          patientMap.get(r._cpg_patient_value || '')?.cpg_filenumberpatientid,
-          patientMap.get(r._cpg_patient_value || '')?.cpg_diagnosis2,
-          patientMap.get(r._cpg_patient_value || '')?.cpg_doctornamedotcare,
+          patientOf(r)?.cpg_filenumberpatientid,
+          patientOf(r)?.cpg_diagnosis2,
+          patientOf(r)?.cpg_doctornamedotcare,
         ]
           .filter(Boolean)
           .some((v) => v!.toLowerCase().includes(q));
+      const matchesType = !typeFilter || String(r.cpg_type) === typeFilter;
       const matchesStatus = !statusFilter || String(r.cpg_status) === statusFilter;
       const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(r.createdon.substring(0, 10), createdFrom, createdTo));
-      return matchesSearch && matchesStatus && matchesCreated;
+      return matchesSearch && matchesType && matchesStatus && matchesCreated;
     });
-  }, [rows, search, statusFilter, createdFrom, createdTo, patientMap, clvMap, cmpMap]);
+  }, [rows, search, typeFilter, statusFilter, createdFrom, createdTo, clvMap, cmpMap]);
 
   return (
     <div>
@@ -199,16 +174,21 @@ export function EgyLostOpportunitiesList() {
         refreshing={loading}
         filters={
           <>
+            <select className="header-filter-sel" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+              <option value="">All Types</option>
+              {enumToOptions(Cpg_egy_lostopportunitiescpg_type).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
             <select className="header-filter-sel" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
               <option value="">All Statuses</option>
               {enumToOptions(Cpg_egy_lostopportunitiescpg_status).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
             <input type="date" className="header-filter-date" title="Created from" max={today} value={createdFrom} onChange={(e) => setCreatedFrom(e.target.value)} />
             <input type="date" className="header-filter-date" title="Created to" min={createdFrom || undefined} max={today} disabled={!createdFrom} value={createdTo} onChange={(e) => setCreatedTo(e.target.value)} />
-            {(statusFilter || createdFrom || createdTo) && (
+            {(typeFilter || statusFilter || createdFrom || createdTo) && (
               <button
                 className="header-filter-reset"
                 onClick={() => {
+                  setTypeFilter('');
                   setStatusFilter('');
                   setCreatedFrom('');
                   setCreatedTo('');

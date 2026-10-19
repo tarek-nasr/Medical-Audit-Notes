@@ -2,13 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Cpg_overusesService } from '../../dataverse/services';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
 import type { Cpg_overuses } from '../../generated/models/Cpg_overusesModel';
-import { Cpg_medicalauditnotesService } from '../../dataverse/services';
 import { BusinessunitsService } from '../../dataverse/services';
 import { useEntityList } from '../../hooks/useEntityList';
 import { DataTable, type DataTableColumn } from '../tables/DataTable';
 import { ListPageHeader } from '../tables/ListPageHeader';
 import { formatText, formatNumber } from '../../utils/format';
-import { fetchAllPages, fetchInChunks } from '../../utils/dataverse';
+import { fetchAllPages } from '../../utils/dataverse';
 
 // cpg_auditornameformula/cpg_auditdateformula are genuine formula columns on the audit note
 // (server-computed text, not a lookup FormattedValue companion), so — unlike most "…name"
@@ -28,7 +27,6 @@ interface PatientInfo {
 }
 
 const PATIENT_SELECT = [
-  'cpg_medicalauditnoteid',
   'cpg_auditornameformula',
   'cpg_auditdateformula',
   'cpg_doctornamedotcare',
@@ -40,18 +38,10 @@ const PATIENT_SELECT = [
   'cpg_specialtydotcare',
   '_cpg_businessunit_value',
 ];
-const PATIENT_ID_CHUNK_SIZE = 50;
 
-async function fetchPatientsByIds(ids: string[]): Promise<Map<string, PatientInfo>> {
-  const map = new Map<string, PatientInfo>();
-  const patients = await fetchInChunks(ids, PATIENT_ID_CHUNK_SIZE, (chunk) => {
-    const filter = chunk.map((id) => `cpg_medicalauditnoteid eq '${id}'`).join(' or ');
-    return fetchAllPages((skipToken) =>
-      Cpg_medicalauditnotesService.getAll({ select: PATIENT_SELECT, filter, maxPageSize: 2000, skipToken }),
-    );
-  });
-  patients.forEach((p) => map.set(p.cpg_medicalauditnoteid, p));
-  return map;
+// The patient fields come back inline on each row via $expand of the cpg_PatientOPD_KSA lookup.
+function patientOf(r: Cpg_overuses): PatientInfo | undefined {
+  return (r as { cpg_PatientOPD_KSA?: PatientInfo | null }).cpg_PatientOPD_KSA ?? undefined;
 }
 
 async function fetchBusinessUnits(): Promise<Map<string, string>> {
@@ -91,30 +81,13 @@ function dateInRange(d: string, from: string, to: string): boolean {
 
 export function KsaOverusesList() {
   const { rows, loading, error, reload } = useEntityList((skipToken) =>
-    Cpg_overusesService.getAll({ select: OVERUSE_SELECT_FIELDS, filter: OVERUSE_BASE_FILTER, orderBy: ['createdon desc'], maxPageSize: 5000, skipToken }),
+    Cpg_overusesService.getAll({ select: OVERUSE_SELECT_FIELDS, expand: { cpg_PatientOPD_KSA: PATIENT_SELECT }, filter: OVERUSE_BASE_FILTER, orderBy: ['createdon desc'], maxPageSize: 5000, skipToken }),
   );
   const [search, setSearch] = useState('');
   const [createdFrom, setCreatedFrom] = useState('');
   const [createdTo, setCreatedTo] = useState('');
-  const [patientMap, setPatientMap] = useState<Map<string, PatientInfo>>(new Map());
   const [businessUnitMap, setBusinessUnitMap] = useState<Map<string, string>>(new Map());
   const today = new Date().toISOString().split('T')[0];
-
-  useEffect(() => {
-    const ids = Array.from(new Set(rows.map((r) => r._cpg_patientopd_ksa_value).filter((id): id is string => !!id)));
-    if (!ids.length) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPatientMap(new Map());
-      return;
-    }
-    let cancelled = false;
-    fetchPatientsByIds(ids).then((map) => {
-      if (!cancelled) setPatientMap(map);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [rows]);
 
   useEffect(() => {
     let cancelled = false;
@@ -143,28 +116,28 @@ export function KsaOverusesList() {
       { key: 'auditorComment', header: 'Auditor Comment', render: (r) => formatText(r.cpg_auditorcomment) },
       { key: 'documentationGap', header: 'Documentation Gap', render: (r) => formatYesNo(r.cpg_documentationgap) },
       { key: 'physicianReply', header: 'Physician Reply', render: (r) => formatText(r.cpg_physicianreply) },
-      { key: 'auditorName', header: 'Auditor Name', render: (r) => formatText(patientMap.get(r._cpg_patientopd_ksa_value || '')?.cpg_auditornameformula) },
-      { key: 'auditDate', header: 'Audit Date', render: (r) => formatText(patientMap.get(r._cpg_patientopd_ksa_value || '')?.cpg_auditdateformula) },
-      { key: 'doctor', header: 'Doctor Name (DotCare)', render: (r) => formatText(patientMap.get(r._cpg_patientopd_ksa_value || '')?.cpg_doctornamedotcare) },
-      { key: 'diagnosis', header: 'Diagnosis', render: (r) => formatText(patientMap.get(r._cpg_patientopd_ksa_value || '')?.cpg_diagnosis2) },
-      { key: 'patient', header: 'Patient Name', render: (r) => formatText(patientMap.get(r._cpg_patientopd_ksa_value || '')?.cpg_patientname) },
-      { key: 'fileNumber', header: 'File Number/Patient ID', render: (r) => formatText(patientMap.get(r._cpg_patientopd_ksa_value || '')?.cpg_filenumber) },
-      { key: 'age', header: 'Age', render: (r) => formatNumber(patientMap.get(r._cpg_patientopd_ksa_value || '')?.cpg_agerange) },
-      { key: 'mobile', header: 'Mobile Number', render: (r) => formatText(patientMap.get(r._cpg_patientopd_ksa_value || '')?.cpg_mobilenumber) },
-      { key: 'specialty', header: 'Specialty (DotCare)', render: (r) => formatText(patientMap.get(r._cpg_patientopd_ksa_value || '')?.cpg_specialtydotcare) },
+      { key: 'auditorName', header: 'Auditor Name', render: (r) => formatText(patientOf(r)?.cpg_auditornameformula) },
+      { key: 'auditDate', header: 'Audit Date', render: (r) => formatText(patientOf(r)?.cpg_auditdateformula) },
+      { key: 'doctor', header: 'Doctor Name (DotCare)', render: (r) => formatText(patientOf(r)?.cpg_doctornamedotcare) },
+      { key: 'diagnosis', header: 'Diagnosis', render: (r) => formatText(patientOf(r)?.cpg_diagnosis2) },
+      { key: 'patient', header: 'Patient Name', render: (r) => formatText(patientOf(r)?.cpg_patientname) },
+      { key: 'fileNumber', header: 'File Number/Patient ID', render: (r) => formatText(patientOf(r)?.cpg_filenumber) },
+      { key: 'age', header: 'Age', render: (r) => formatNumber(patientOf(r)?.cpg_agerange) },
+      { key: 'mobile', header: 'Mobile Number', render: (r) => formatText(patientOf(r)?.cpg_mobilenumber) },
+      { key: 'specialty', header: 'Specialty (DotCare)', render: (r) => formatText(patientOf(r)?.cpg_specialtydotcare) },
       {
         key: 'businessUnit',
         header: 'Business Unit',
-        render: (r) => formatText(businessUnitMap.get(patientMap.get(r._cpg_patientopd_ksa_value || '')?._cpg_businessunit_value || '')),
+        render: (r) => formatText(businessUnitMap.get(patientOf(r)?._cpg_businessunit_value || '')),
       },
     ],
-    [patientMap, businessUnitMap],
+    [businessUnitMap],
   );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
-      const patient = patientMap.get(r._cpg_patientopd_ksa_value || '');
+      const patient = patientOf(r);
       const matchesSearch =
         !q ||
         [
@@ -183,7 +156,7 @@ export function KsaOverusesList() {
       const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(r.createdon.substring(0, 10), createdFrom, createdTo));
       return matchesSearch && matchesCreated;
     });
-  }, [rows, search, createdFrom, createdTo, patientMap]);
+  }, [rows, search, createdFrom, createdTo]);
 
   return (
     <div>

@@ -2,13 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Cpg_clinicalfindingsService } from '../../dataverse/services';
 import { Cpg_clinicalfindingscpg_findingcategory, Cpg_clinicalfindingscpg_findingseverity } from '../../generated/models/Cpg_clinicalfindingsModel';
 import type { Cpg_clinicalfindings } from '../../generated/models/Cpg_clinicalfindingsModel';
-import { Cpg_egy_ipdmedicalauditsService } from '../../dataverse/services';
 import { SystemusersService } from '../../dataverse/services';
 import { useEntityList } from '../../hooks/useEntityList';
 import { DataTable, type DataTableColumn } from '../tables/DataTable';
 import { ListPageHeader } from '../tables/ListPageHeader';
 import { formatText, formatNumber } from '../../utils/format';
-import { fetchAllPages, fetchInChunks } from '../../utils/dataverse';
+import { fetchAllPages } from '../../utils/dataverse';
 
 // The audit record carries its own rollup copies of the visit's patient fields (kept in sync by
 // the server), so a single hop to cpg_egy_ipdmedicalaudits is enough — no need to also join
@@ -23,19 +22,11 @@ interface AuditInfo {
   cpg_doctorname?: string;
 }
 
-const AUDIT_SELECT = ['cpg_egy_ipdmedicalauditid', 'cpg_patientname', 'cpg_patientcode', 'cpg_patientphone', 'cpg_patientage', 'cpg_specialty', 'cpg_diagnosis', 'cpg_doctorname'];
-const AUDIT_ID_CHUNK_SIZE = 50;
+const AUDIT_SELECT = ['cpg_patientname', 'cpg_patientcode', 'cpg_patientphone', 'cpg_patientage', 'cpg_specialty', 'cpg_diagnosis', 'cpg_doctorname'];
 
-async function fetchAuditsByIds(ids: string[]): Promise<Map<string, AuditInfo>> {
-  const map = new Map<string, AuditInfo>();
-  const audits = await fetchInChunks(ids, AUDIT_ID_CHUNK_SIZE, (chunk) => {
-    const filter = chunk.map((id) => `cpg_egy_ipdmedicalauditid eq '${id}'`).join(' or ');
-    return fetchAllPages((skipToken) =>
-      Cpg_egy_ipdmedicalauditsService.getAll({ select: AUDIT_SELECT, filter, maxPageSize: 2000, skipToken }),
-    );
-  });
-  audits.forEach((a) => map.set(a.cpg_egy_ipdmedicalauditid, a));
-  return map;
+// The audit fields come back inline on each row via $expand of the cpg_EGY_IPDMedicalAudit lookup.
+function auditOf(r: Cpg_clinicalfindings): AuditInfo | undefined {
+  return (r as { cpg_EGY_IPDMedicalAudit?: AuditInfo | null }).cpg_EGY_IPDMedicalAudit ?? undefined;
 }
 
 const FINDING_SELECT_FIELDS = [
@@ -67,30 +58,13 @@ function dateInRange(d: string, from: string, to: string): boolean {
 
 export function IpdClinicalFindingsList() {
   const { rows, loading, error, reload } = useEntityList((skipToken) =>
-    Cpg_clinicalfindingsService.getAll({ select: FINDING_SELECT_FIELDS, filter: FINDING_BASE_FILTER, orderBy: ['createdon desc'], maxPageSize: 5000, skipToken }),
+    Cpg_clinicalfindingsService.getAll({ select: FINDING_SELECT_FIELDS, expand: { cpg_EGY_IPDMedicalAudit: AUDIT_SELECT }, filter: FINDING_BASE_FILTER, orderBy: ['createdon desc'], maxPageSize: 5000, skipToken }),
   );
   const [search, setSearch] = useState('');
   const [createdFrom, setCreatedFrom] = useState('');
   const [createdTo, setCreatedTo] = useState('');
-  const [auditMap, setAuditMap] = useState<Map<string, AuditInfo>>(new Map());
   const [userMap, setUserMap] = useState<Map<string, string>>(new Map());
   const today = new Date().toISOString().split('T')[0];
-
-  useEffect(() => {
-    const ids = Array.from(new Set(rows.map((r) => r._cpg_egy_ipdmedicalaudit_value).filter((id): id is string => !!id)));
-    if (!ids.length) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setAuditMap(new Map());
-      return;
-    }
-    let cancelled = false;
-    fetchAuditsByIds(ids).then((map) => {
-      if (!cancelled) setAuditMap(map);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [rows]);
 
   useEffect(() => {
     const ids = Array.from(
@@ -112,11 +86,11 @@ export function IpdClinicalFindingsList() {
 
   const columns: DataTableColumn<Cpg_clinicalfindings>[] = useMemo(
     () => [
-      { key: 'patient', header: 'Patient', render: (r) => formatText(auditMap.get(r._cpg_egy_ipdmedicalaudit_value || '')?.cpg_patientname) },
-      { key: 'patientCode', header: 'Patient Code', render: (r) => formatText(auditMap.get(r._cpg_egy_ipdmedicalaudit_value || '')?.cpg_patientcode) },
-      { key: 'diagnosis', header: 'Diagnosis', render: (r) => formatText(auditMap.get(r._cpg_egy_ipdmedicalaudit_value || '')?.cpg_diagnosis) },
-      { key: 'specialty', header: 'Specialty', render: (r) => formatText(auditMap.get(r._cpg_egy_ipdmedicalaudit_value || '')?.cpg_specialty) },
-      { key: 'doctor', header: 'Doctor Name', render: (r) => formatText(auditMap.get(r._cpg_egy_ipdmedicalaudit_value || '')?.cpg_doctorname) },
+      { key: 'patient', header: 'Patient', render: (r) => formatText(auditOf(r)?.cpg_patientname) },
+      { key: 'patientCode', header: 'Patient Code', render: (r) => formatText(auditOf(r)?.cpg_patientcode) },
+      { key: 'diagnosis', header: 'Diagnosis', render: (r) => formatText(auditOf(r)?.cpg_diagnosis) },
+      { key: 'specialty', header: 'Specialty', render: (r) => formatText(auditOf(r)?.cpg_specialty) },
+      { key: 'doctor', header: 'Doctor Name', render: (r) => formatText(auditOf(r)?.cpg_doctorname) },
       { key: 'finding', header: 'Finding', render: (r) => formatText(r.cpg_findingtext) },
       { key: 'category', header: 'Category', render: (r) => formatText(r.cpg_findingcategory != null ? Cpg_clinicalfindingscpg_findingcategory[r.cpg_findingcategory] : undefined) },
       { key: 'severity', header: 'Severity', render: (r) => formatText(r.cpg_findingseverity != null ? Cpg_clinicalfindingscpg_findingseverity[r.cpg_findingseverity] : undefined) },
@@ -125,16 +99,16 @@ export function IpdClinicalFindingsList() {
       { key: 'correctiveOwner', header: 'Corrective Owner', render: (r) => formatText(userMap.get(r._cpg_correctivetaskowner_value || '')) },
       { key: 'preventiveAction', header: 'Preventive Action', render: (r) => formatText(r.cpg_preventiveaction) },
       { key: 'preventiveOwner', header: 'Preventive Owner', render: (r) => formatText(userMap.get(r._cpg_preventivetaskowner_value || '')) },
-      { key: 'age', header: 'Age', render: (r) => formatNumber(auditMap.get(r._cpg_egy_ipdmedicalaudit_value || '')?.cpg_patientage) },
-      { key: 'phone', header: 'Phone', render: (r) => formatText(auditMap.get(r._cpg_egy_ipdmedicalaudit_value || '')?.cpg_patientphone) },
+      { key: 'age', header: 'Age', render: (r) => formatNumber(auditOf(r)?.cpg_patientage) },
+      { key: 'phone', header: 'Phone', render: (r) => formatText(auditOf(r)?.cpg_patientphone) },
     ],
-    [auditMap, userMap],
+    [userMap],
   );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
-      const audit = auditMap.get(r._cpg_egy_ipdmedicalaudit_value || '');
+      const audit = auditOf(r);
       const matchesSearch =
         !q ||
         [r.cpg_findingtext, r.cpg_correctiveaction, r.cpg_preventiveaction, audit?.cpg_patientname, audit?.cpg_patientcode, audit?.cpg_diagnosis, audit?.cpg_doctorname]
@@ -143,7 +117,7 @@ export function IpdClinicalFindingsList() {
       const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(r.createdon.substring(0, 10), createdFrom, createdTo));
       return matchesSearch && matchesCreated;
     });
-  }, [rows, search, createdFrom, createdTo, auditMap]);
+  }, [rows, search, createdFrom, createdTo]);
 
   return (
     <div>

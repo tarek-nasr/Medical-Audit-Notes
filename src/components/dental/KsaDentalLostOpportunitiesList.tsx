@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Cpg_ksa_dentallostopportunitiesService } from '../../dataverse/services';
 import type { Cpg_ksa_dentallostopportunities } from '../../generated/models/Cpg_ksa_dentallostopportunitiesModel';
 import { Cpg_ksa_dentallostopportunitiescpg_type, Cpg_ksa_dentallostopportunitiescpg_status } from '../../generated/models/Cpg_ksa_dentallostopportunitiesModel';
-import { Cpg_ksa_dentalauditnotesesService } from '../../dataverse/services';
 import { Cpg_ksa_clvdentalsService } from '../../dataverse/services';
 import { Cpg_ksa_ttp_dentalsService } from '../../dataverse/services';
 import { useEntityList } from '../../hooks/useEntityList';
@@ -10,7 +9,7 @@ import { DataTable, type DataTableColumn } from '../tables/DataTable';
 import { ListPageHeader } from '../tables/ListPageHeader';
 import { enumToOptions } from '../opd/enumOptions';
 import { formatText, formatNumber, formatDate } from '../../utils/format';
-import { fetchAllPages, fetchInChunks } from '../../utils/dataverse';
+import { fetchAllPages } from '../../utils/dataverse';
 
 function dateInRange(d: string, from: string, to: string): boolean {
   if (!from && !to) return true;
@@ -32,19 +31,11 @@ interface PatientInfo {
   cpg_specialty?: string;
 }
 
-const PATIENT_SELECT = ['cpg_ksa_dentalauditnotesid', 'cpg_patientname', 'cpg_filenumberpatientid', 'cpg_date', 'cpg_doctornamedotcare', 'cpg_specialty'];
-const PATIENT_ID_CHUNK_SIZE = 50;
+const PATIENT_SELECT = ['cpg_patientname', 'cpg_filenumberpatientid', 'cpg_date', 'cpg_doctornamedotcare', 'cpg_specialty'];
 
-async function fetchPatientsByIds(ids: string[]): Promise<Map<string, PatientInfo>> {
-  const map = new Map<string, PatientInfo>();
-  const patients = await fetchInChunks(ids, PATIENT_ID_CHUNK_SIZE, (chunk) => {
-    const filter = chunk.map((id) => `cpg_ksa_dentalauditnotesid eq '${id}'`).join(' or ');
-    return fetchAllPages((skipToken) =>
-      Cpg_ksa_dentalauditnotesesService.getAll({ select: PATIENT_SELECT, filter, maxPageSize: 2000, skipToken }),
-    );
-  });
-  patients.forEach((p) => map.set(p.cpg_ksa_dentalauditnotesid, p));
-  return map;
+// The patient fields come back inline on each row via $expand of the cpg_Patient lookup.
+function patientOf(r: Cpg_ksa_dentallostopportunities): PatientInfo | undefined {
+  return (r as { cpg_Patient?: PatientInfo | null }).cpg_Patient ?? undefined;
 }
 
 // Only the Base interface's fields are real, selectable OData columns — the generated model's
@@ -85,32 +76,16 @@ async function fetchTtpNames(): Promise<Map<string, string>> {
 
 export function KsaDentalLostOpportunitiesList() {
   const { rows, loading, error, reload } = useEntityList((skipToken) =>
-    Cpg_ksa_dentallostopportunitiesService.getAll({ select: LO_SELECT_FIELDS, filter: LO_BASE_FILTER, orderBy: ['createdon desc'], maxPageSize: 5000, skipToken }),
+    Cpg_ksa_dentallostopportunitiesService.getAll({ select: LO_SELECT_FIELDS, expand: { cpg_Patient: PATIENT_SELECT }, filter: LO_BASE_FILTER, orderBy: ['createdon desc'], maxPageSize: 5000, skipToken }),
   );
   const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [createdFrom, setCreatedFrom] = useState('');
   const [createdTo, setCreatedTo] = useState('');
-  const [patientMap, setPatientMap] = useState<Map<string, PatientInfo>>(new Map());
   const [clvNameById, setClvNameById] = useState<Map<string, string>>(new Map());
   const [ttpNameById, setTtpNameById] = useState<Map<string, string>>(new Map());
   const today = new Date().toISOString().split('T')[0];
-
-  useEffect(() => {
-    const ids = Array.from(new Set(rows.map((r) => r._cpg_patient_value).filter((id): id is string => !!id)));
-    if (!ids.length) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPatientMap(new Map());
-      return;
-    }
-    let cancelled = false;
-    fetchPatientsByIds(ids).then((map) => {
-      if (!cancelled) setPatientMap(map);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [rows]);
 
   useEffect(() => {
     let cancelled = false;
@@ -127,11 +102,11 @@ export function KsaDentalLostOpportunitiesList() {
 
   const columns: DataTableColumn<Cpg_ksa_dentallostopportunities>[] = useMemo(
     () => [
-      { key: 'patient', header: 'Patient', render: (r) => formatText(patientMap.get(r._cpg_patient_value || '')?.cpg_patientname) },
-      { key: 'fileNumber', header: 'File Number', render: (r) => formatText(patientMap.get(r._cpg_patient_value || '')?.cpg_filenumberpatientid) },
-      { key: 'date', header: 'Exam Date', render: (r) => formatDate(patientMap.get(r._cpg_patient_value || '')?.cpg_date) },
-      { key: 'doctor', header: 'Doctor (Dot Care)', render: (r) => formatText(patientMap.get(r._cpg_patient_value || '')?.cpg_doctornamedotcare) },
-      { key: 'specialty', header: 'Specialty', render: (r) => formatText(patientMap.get(r._cpg_patient_value || '')?.cpg_specialty) },
+      { key: 'patient', header: 'Patient', render: (r) => formatText(patientOf(r)?.cpg_patientname) },
+      { key: 'fileNumber', header: 'File Number', render: (r) => formatText(patientOf(r)?.cpg_filenumberpatientid) },
+      { key: 'date', header: 'Exam Date', render: (r) => formatDate(patientOf(r)?.cpg_date) },
+      { key: 'doctor', header: 'Doctor (Dot Care)', render: (r) => formatText(patientOf(r)?.cpg_doctornamedotcare) },
+      { key: 'specialty', header: 'Specialty', render: (r) => formatText(patientOf(r)?.cpg_specialty) },
       { key: 'type', header: 'Type', render: (r) => formatText(r.cpg_type != null ? Cpg_ksa_dentallostopportunitiescpg_type[r.cpg_type] : undefined) },
       { key: 'service', header: 'CLV / TTP', render: (r) => formatText(r.cpg_type === 769380001 ? clvNameById.get(r._cpg_clv_value || '') : ttpNameById.get(r._cpg_ttp_value || '')) },
       { key: 'price', header: 'Price', render: (r) => formatNumber(r.cpg_type === 769380001 ? r.cpg_clvfinalprice : r.cpg_ttpfinalprice) },
@@ -143,7 +118,7 @@ export function KsaDentalLostOpportunitiesList() {
       { key: 'dentistComment', header: 'Dentist Comment', render: (r) => formatText(r.cpg_dentistscomment) },
       { key: 'auditComment', header: 'Audit Comment', render: (r) => formatText(r.cpg_dentalauditcomment) },
     ],
-    [patientMap, clvNameById, ttpNameById],
+    [clvNameById, ttpNameById],
   );
 
   const filtered = useMemo(() => {
@@ -152,21 +127,22 @@ export function KsaDentalLostOpportunitiesList() {
       const matchesSearch =
         !q ||
         [
-          patientMap.get(r._cpg_patient_value || '')?.cpg_patientname,
+          patientOf(r)?.cpg_patientname,
           clvNameById.get(r._cpg_clv_value || ''),
           ttpNameById.get(r._cpg_ttp_value || ''),
           r.cpg_dentistscomment,
           r.cpg_dentalauditcomment,
-          patientMap.get(r._cpg_patient_value || '')?.cpg_filenumberpatientid,
-          patientMap.get(r._cpg_patient_value || '')?.cpg_doctornamedotcare,
+          patientOf(r)?.cpg_filenumberpatientid,
+          patientOf(r)?.cpg_doctornamedotcare,
         ]
           .filter(Boolean)
           .some((v) => v!.toLowerCase().includes(q));
+      const matchesType = !typeFilter || String(r.cpg_type) === typeFilter;
       const matchesStatus = !statusFilter || String(r.cpg_status) === statusFilter;
       const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(r.createdon.substring(0, 10), createdFrom, createdTo));
-      return matchesSearch && matchesStatus && matchesCreated;
+      return matchesSearch && matchesType && matchesStatus && matchesCreated;
     });
-  }, [rows, search, statusFilter, createdFrom, createdTo, patientMap, clvNameById, ttpNameById]);
+  }, [rows, search, typeFilter, statusFilter, createdFrom, createdTo, clvNameById, ttpNameById]);
 
   return (
     <div>
@@ -181,16 +157,21 @@ export function KsaDentalLostOpportunitiesList() {
         refreshing={loading}
         filters={
           <>
+            <select className="header-filter-sel" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+              <option value="">All Types</option>
+              {enumToOptions(Cpg_ksa_dentallostopportunitiescpg_type).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
             <select className="header-filter-sel" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
               <option value="">All Statuses</option>
               {enumToOptions(Cpg_ksa_dentallostopportunitiescpg_status).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
             <input type="date" className="header-filter-date" title="Created from" max={today} value={createdFrom} onChange={(e) => setCreatedFrom(e.target.value)} />
             <input type="date" className="header-filter-date" title="Created to" min={createdFrom || undefined} max={today} disabled={!createdFrom} value={createdTo} onChange={(e) => setCreatedTo(e.target.value)} />
-            {(statusFilter || createdFrom || createdTo) && (
+            {(typeFilter || statusFilter || createdFrom || createdTo) && (
               <button
                 className="header-filter-reset"
                 onClick={() => {
+                  setTypeFilter('');
                   setStatusFilter('');
                   setCreatedFrom('');
                   setCreatedTo('');
