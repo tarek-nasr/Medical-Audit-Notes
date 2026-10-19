@@ -111,7 +111,7 @@ interface FindingRow {
 }
 
 function newOveruseRow(key: string): OveruseRow {
-  return { key, isNew: true, overuse: null, category: '', reason: '', documentationGap: null, auditorComment: '', physicianReply: '' };
+  return { key, isNew: true, overuse: true, category: '', reason: '', documentationGap: null, auditorComment: '', physicianReply: '' };
 }
 function newFindingRow(key: string): FindingRow {
   return { key, isNew: true, findingText: '', category: '', severity: '', repeated: null, correctiveAction: '', correctiveOwner: null, preventiveAction: '', preventiveOwner: null };

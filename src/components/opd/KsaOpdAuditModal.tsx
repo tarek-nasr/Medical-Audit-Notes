@@ -124,7 +124,7 @@ interface OveruseRow {
 }
 
 function newOveruseRow(key: string): OveruseRow {
-  return { key, isNew: true, overuse: null, category: '', reason: '', documentationGap: null, auditorComment: '', physicianReply: '' };
+  return { key, isNew: true, overuse: true, category: '', reason: '', documentationGap: null, auditorComment: '', physicianReply: '' };
 }
 
 function ynValue(v: YesNo): string {
