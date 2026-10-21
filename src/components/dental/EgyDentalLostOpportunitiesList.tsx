@@ -10,6 +10,9 @@ import { ListPageHeader } from '../tables/ListPageHeader';
 import { enumToOptions } from '../opd/enumOptions';
 import { formatText, formatNumber, formatDate } from '../../utils/format';
 import { fetchAllPages } from '../../utils/dataverse';
+import { Loader } from '../common/Loader';
+import { useToast } from '../Toast';
+import { DENTAL_LO_PATIENT_SELECT, dentalLoPatient, exportEgyDentalLostOpportunitiesToExcel } from './exportDentalExcel';
 
 function dateInRange(d: string, from: string, to: string): boolean {
   if (!from && !to) return true;
@@ -23,20 +26,7 @@ function StatusBadge({ status }: { status?: string }) {
   return <span className={`badge ${cls}`}>{status ?? '—'}</span>;
 }
 
-interface PatientInfo {
-  cpg_patientname?: string;
-  cpg_filenumberpatientid?: string;
-  cpg_date?: string;
-  cpg_doctornamedotcare?: string;
-  cpg_specialty?: string;
-}
-
-const PATIENT_SELECT = ['cpg_patientname', 'cpg_filenumberpatientid', 'cpg_date', 'cpg_doctornamedotcare', 'cpg_specialty'];
-
-// The patient fields come back inline on each row via $expand of the cpg_Patient lookup.
-function patientOf(r: Cpg_egy_dentallostopportunities): PatientInfo | undefined {
-  return (r as { cpg_Patient?: PatientInfo | null }).cpg_Patient ?? undefined;
-}
+const patientOf = dentalLoPatient;
 
 // Only the Base interface's fields are real, selectable OData columns — the generated model's
 // "extended" companions (cpg_clvname, cpg_ttpname, cpg_clvprice, cpg_ttpprice, cpg_typename,
@@ -76,11 +66,14 @@ async function fetchTtpNames(): Promise<Map<string, string>> {
 
 export function EgyDentalLostOpportunitiesList() {
   const { rows, loading, error, reload } = useEntityList((skipToken) =>
-    Cpg_egy_dentallostopportunitiesService.getAll({ select: LO_SELECT_FIELDS, expand: { cpg_Patient: PATIENT_SELECT }, filter: LO_BASE_FILTER, orderBy: ['createdon desc'], maxPageSize: 5000, skipToken }),
+    Cpg_egy_dentallostopportunitiesService.getAll({ select: LO_SELECT_FIELDS, expand: { cpg_Patient: DENTAL_LO_PATIENT_SELECT }, filter: LO_BASE_FILTER, orderBy: ['createdon desc'], maxPageSize: 5000, skipToken }),
   );
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [buFilter, setBuFilter] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const toast = useToast();
   const [createdFrom, setCreatedFrom] = useState('');
   const [createdTo, setCreatedTo] = useState('');
   const [clvNameById, setClvNameById] = useState<Map<string, string>>(new Map());
@@ -121,6 +114,11 @@ export function EgyDentalLostOpportunitiesList() {
     [clvNameById, ttpNameById],
   );
 
+  const buOptions = useMemo(
+    () => [...new Set(rows.map((r) => patientOf(r)?.cpg_bu).filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b)),
+    [rows],
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
@@ -139,10 +137,23 @@ export function EgyDentalLostOpportunitiesList() {
           .some((v) => v!.toLowerCase().includes(q));
       const matchesType = !typeFilter || String(r.cpg_type) === typeFilter;
       const matchesStatus = !statusFilter || String(r.cpg_status) === statusFilter;
+      const matchesBu = !buFilter || patientOf(r)?.cpg_bu === buFilter;
       const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(r.createdon.substring(0, 10), createdFrom, createdTo));
-      return matchesSearch && matchesType && matchesStatus && matchesCreated;
+      return matchesSearch && matchesType && matchesStatus && matchesBu && matchesCreated;
     });
-  }, [rows, search, typeFilter, statusFilter, createdFrom, createdTo, clvNameById, ttpNameById]);
+  }, [rows, search, typeFilter, statusFilter, buFilter, createdFrom, createdTo, clvNameById, ttpNameById]);
+
+  function handleExport() {
+    setExporting(true);
+    try {
+      const count = exportEgyDentalLostOpportunitiesToExcel(filtered, clvNameById, ttpNameById);
+      toast('Exported', `Exported ${count.toLocaleString()} records.`, 'success');
+    } catch (err) {
+      toast('Export failed', err instanceof Error ? err.message : 'Unknown error', 'alert');
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <div>
@@ -159,6 +170,7 @@ export function EgyDentalLostOpportunitiesList() {
           setSearch('');
           setTypeFilter('');
           setStatusFilter('');
+          setBuFilter('');
           setCreatedFrom('');
           setCreatedTo('');
         }}
@@ -172,9 +184,23 @@ export function EgyDentalLostOpportunitiesList() {
               <option value="">All Statuses</option>
               {enumToOptions(Cpg_egy_dentallostopportunitiescpg_status).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
+            <select className="header-filter-sel" value={buFilter} onChange={(e) => setBuFilter(e.target.value)}>
+              <option value="">All BUs</option>
+              {buOptions.map((bu) => <option key={bu} value={bu}>{bu}</option>)}
+            </select>
             <input type="date" className="header-filter-date" title="Created from" max={today} value={createdFrom} onChange={(e) => setCreatedFrom(e.target.value)} />
             <input type="date" className="header-filter-date" title="Created to" min={createdFrom || undefined} max={today} disabled={!createdFrom} value={createdTo} onChange={(e) => setCreatedTo(e.target.value)} />
           </>
+        }
+        actions={
+          <button
+            className="btn btn-outline"
+            onClick={handleExport}
+            disabled={exporting || loading || filtered.length === 0}
+            title="Export the currently filtered lost opportunities to Excel"
+          >
+            {exporting ? <Loader inline size="small" label="Exporting…" /> : '⭳ Export to Excel'}
+          </button>
         }
       />
       <div className="page-body">

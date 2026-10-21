@@ -74,6 +74,7 @@ interface FormState {
   clinicalVarianceDateToCall: string;
   recommendationForLeakage: string;
   leakageDateToCall: string;
+  ttpFupDateToCall: string;
 
   opportunity: string;
   callToAction: string;
@@ -178,6 +179,7 @@ function initialForm(r: Cpg_egy_ermedicalauditnotes): FormState {
     clinicalVarianceDateToCall: r.cpg_clinicalvariancedatetocall ? r.cpg_clinicalvariancedatetocall.substring(0, 10) : '',
     recommendationForLeakage: r.cpg_recommendationforleakage || '',
     leakageDateToCall: r.cpg_leakagedatetocall ? r.cpg_leakagedatetocall.substring(0, 10) : '',
+    ttpFupDateToCall: r.cpg_ttpfupdatetocall ? r.cpg_ttpfupdatetocall.substring(0, 10) : '',
 
     opportunity: r.cpg_opportunity != null ? String(r.cpg_opportunity) : '',
     callToAction: r.cpg_calltoaction != null ? String(r.cpg_calltoaction) : '',
@@ -518,6 +520,7 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
         cpg_clinicalvariancedatetocall: form.clinicalVarianceDateToCall || undefined,
         cpg_recommendationforleakage: form.recommendationForLeakage || undefined,
         cpg_leakagedatetocall: form.leakageDateToCall || undefined,
+        cpg_ttpfupdatetocall: form.ttpFupDateToCall || undefined,
         cpg_opportunity: form.opportunity ? (parseInt(form.opportunity, 10) as never) : undefined,
         cpg_calltoaction: form.callToAction ? (parseInt(form.callToAction, 10) as never) : undefined,
         cpg_auditnotes: form.auditNotes || undefined,
@@ -683,126 +686,11 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
               </div>
 
               <div className="oa-fs">
-                <div className="oa-fst">Emergency Assessment</div>
-                <div className="oa-fg3">
-                  <div className="oa-fg">
-                    <label className="oa-fl">Indication for ER</label>
-                    <select className="oa-fc" value={ynValue(form.indicationForEr)} onChange={(e) => setField('indicationForEr', parseYn(e.target.value))}>
-                      <option value="">-- Select --</option>
-                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Consultation Request</label>
-                    <select className="oa-fc" value={form.consultationRequest} onChange={(e) => setField('consultationRequest', e.target.value)}>
-                      <option value="">-- Select --</option>
-                      {enumToOptions(Cpg_egy_ermedicalauditnotescpg_consultationrequest).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">ER Outcome</label>
-                    <select className="oa-fc" value={form.erOutcome} onChange={(e) => setField('erOutcome', e.target.value)}>
-                      <option value="">-- Select --</option>
-                      {enumToOptions(Cpg_egy_ermedicalauditnotescpg_eroutcome).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">DAMA Reason</label>
-                    <select className="oa-fc" value={form.damaReason} onChange={(e) => setField('damaReason', e.target.value)}>
-                      <option value="">-- Select --</option>
-                      {enumToOptions(Cpg_egy_ermedicalauditnotescpg_damareason).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Follow Up Requests</label>
-                    <select className="oa-fc" value={form.followUpRequests} onChange={(e) => setField('followUpRequests', e.target.value)}>
-                      <option value="">-- Select --</option>
-                      {enumToOptions(Cpg_egy_ermedicalauditnotescpg_followuprequests).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Recommendation For TTP/FUP</label>
-                    <SearchableSelect
-                      value={form.recommendationForTtpFup}
-                      onChange={(v) => setField('recommendationForTtpFup', v)}
-                      placeholder="Search TTP/FUP…"
-                      search={(q) => (q ? refLists.ttpFups.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.ttpFups).slice(0, 40)}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="oa-fs">
                 <div className="oa-fst">Medical Audit Comments</div>
                 <div className="oa-fg3">
-                  <div className={`oa-fg${inv('finalDiagnosis')}`}>
-                    <label className="oa-fl">Final Diagnosis</label>
-                    <textarea className="oa-fc" value={form.finalDiagnosis} onChange={(e) => setField('finalDiagnosis', e.target.value)} />
-                    {errors.finalDiagnosis && <div className="oa-fc-err">{errors.finalDiagnosis}</div>}
-                  </div>
-                  <div className={`oa-fg${inv('ndDiagnosis')}`}>
-                    <label className="oa-fl">2nd Diagnosis</label>
-                    <textarea className="oa-fc" value={form.ndDiagnosis} onChange={(e) => setField('ndDiagnosis', e.target.value)} />
-                    {errors.ndDiagnosis && <div className="oa-fc-err">{errors.ndDiagnosis}</div>}
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Diagnosis Value</label>
-                    <select className="oa-fc" value={ynValue(form.diagnosisValue)} onChange={(e) => setField('diagnosisValue', parseYn(e.target.value))}>
-                      <option value="">-- Select --</option>
-                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-
                   <div className="oa-fg">
                     <label className="oa-fl">Comorbidities</label>
                     <select className="oa-fc" value={ynValue(form.comorbidities)} onChange={(e) => setField('comorbidities', parseYn(e.target.value))}>
-                      <option value="">-- Select --</option>
-                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className={`oa-fg${inv('labFinding')}`}>
-                    <label className="oa-fl">Lab Finding</label>
-                    <textarea className="oa-fc" value={form.labFinding} onChange={(e) => setField('labFinding', e.target.value)} />
-                    {errors.labFinding && <div className="oa-fc-err">{errors.labFinding}</div>}
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Risk Factor 1</label>
-                    <SearchableSelect
-                      value={form.riskFactor1}
-                      onChange={(v) => setField('riskFactor1', v)}
-                      placeholder="Search risk factor…"
-                      search={(q) => (q ? refLists.riskFactors.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.riskFactors).slice(0, 40)}
-                    />
-                  </div>
-
-                  <div className={`oa-fg${inv('radFinding')}`}>
-                    <label className="oa-fl">Rad Finding</label>
-                    <textarea className="oa-fc" value={form.radFinding} onChange={(e) => setField('radFinding', e.target.value)} />
-                    {errors.radFinding && <div className="oa-fc-err">{errors.radFinding}</div>}
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Risk Factor 2</label>
-                    <SearchableSelect
-                      value={form.riskFactor2}
-                      onChange={(v) => setField('riskFactor2', v)}
-                      placeholder="Search risk factor…"
-                      search={(q) => (q ? refLists.riskFactors.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.riskFactors).slice(0, 40)}
-                    />
-                  </div>
-                  <div className={`oa-fg${inv('chiefComplain')}`}>
-                    <label className="oa-fl">Chief Complain</label>
-                    <textarea className="oa-fc" value={form.chiefComplain} onChange={(e) => setField('chiefComplain', e.target.value)} />
-                    {errors.chiefComplain && <div className="oa-fc-err">{errors.chiefComplain}</div>}
-                  </div>
-
-                  <div className={`oa-fg${inv('riskFactor3')}`}>
-                    <label className="oa-fl">Risk Factor 3</label>
-                    <textarea className="oa-fc" value={form.riskFactor3} onChange={(e) => setField('riskFactor3', e.target.value)} />
-                    {errors.riskFactor3 && <div className="oa-fc-err">{errors.riskFactor3}</div>}
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">ICD-10 Diagnosis Accuracy</label>
-                    <select className="oa-fc" value={ynValue(form.icd10DiagnosisAccuracy)} onChange={(e) => setField('icd10DiagnosisAccuracy', parseYn(e.target.value))}>
                       <option value="">-- Select --</option>
                       {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
@@ -814,10 +702,17 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
                       {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Diagnosis Value</label>
+                    <select className="oa-fc" value={ynValue(form.diagnosisValue)} onChange={(e) => setField('diagnosisValue', parseYn(e.target.value))}>
+                      <option value="">-- Select --</option>
+                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
 
                   <div className="oa-fg">
-                    <label className="oa-fl">Treatment Plan (Plan of Care)</label>
-                    <select className="oa-fc" value={ynValue(form.treatmentPlan)} onChange={(e) => setField('treatmentPlan', parseYn(e.target.value))}>
+                    <label className="oa-fl">ICD-10 Diagnosis Accuracy</label>
+                    <select className="oa-fc" value={ynValue(form.icd10DiagnosisAccuracy)} onChange={(e) => setField('icd10DiagnosisAccuracy', parseYn(e.target.value))}>
                       <option value="">-- Select --</option>
                       {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
@@ -830,20 +725,73 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
                     </select>
                   </div>
                   <div className="oa-fg">
-                    <label className="oa-fl">Clinical Examination</label>
-                    <select className="oa-fc" value={ynValue(form.clinicalExamination)} onChange={(e) => setField('clinicalExamination', parseYn(e.target.value))}>
-                      <option value="">-- Select --</option>
-                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-
-                  <div className="oa-fg">
                     <label className="oa-fl">History</label>
                     <select className="oa-fc" value={ynValue(form.history)} onChange={(e) => setField('history', parseYn(e.target.value))}>
                       <option value="">-- Select --</option>
                       {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
+
+                  <div className="oa-fg">
+                    <label className="oa-fl">Clinical Examination</label>
+                    <select className="oa-fc" value={ynValue(form.clinicalExamination)} onChange={(e) => setField('clinicalExamination', parseYn(e.target.value))}>
+                      <option value="">-- Select --</option>
+                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Treatment Plan (Plan of Care)</label>
+                    <select className="oa-fc" value={ynValue(form.treatmentPlan)} onChange={(e) => setField('treatmentPlan', parseYn(e.target.value))}>
+                      <option value="">-- Select --</option>
+                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Follow Up Requests</label>
+                    <select className="oa-fc" value={form.followUpRequests} onChange={(e) => setField('followUpRequests', e.target.value)}>
+                      <option value="">-- Select --</option>
+                      {enumToOptions(Cpg_egy_ermedicalauditnotescpg_followuprequests).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+
+                  <div className="oa-fg">
+                    <label className="oa-fl">Consultation Request</label>
+                    <select className="oa-fc" value={form.consultationRequest} onChange={(e) => setField('consultationRequest', e.target.value)}>
+                      <option value="">-- Select --</option>
+                      {enumToOptions(Cpg_egy_ermedicalauditnotescpg_consultationrequest).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Indication for ER</label>
+                    <select className="oa-fc" value={ynValue(form.indicationForEr)} onChange={(e) => setField('indicationForEr', parseYn(e.target.value))}>
+                      <option value="">-- Select --</option>
+                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">ER Outcome</label>
+                    <select className="oa-fc" value={form.erOutcome} onChange={(e) => setField('erOutcome', e.target.value)}>
+                      <option value="">-- Select --</option>
+                      {enumToOptions(Cpg_egy_ermedicalauditnotescpg_eroutcome).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+
+                  <div className={`oa-fg${inv('finalDiagnosis')}`}>
+                    <label className="oa-fl">Final Diagnosis</label>
+                    <textarea className="oa-fc" value={form.finalDiagnosis} onChange={(e) => setField('finalDiagnosis', e.target.value)} />
+                    {errors.finalDiagnosis && <div className="oa-fc-err">{errors.finalDiagnosis}</div>}
+                  </div>
+                  <div className={`oa-fg${inv('ndDiagnosis')}`}>
+                    <label className="oa-fl">2nd Diagnosis</label>
+                    <textarea className="oa-fc" value={form.ndDiagnosis} onChange={(e) => setField('ndDiagnosis', e.target.value)} />
+                    {errors.ndDiagnosis && <div className="oa-fc-err">{errors.ndDiagnosis}</div>}
+                  </div>
+                  <div className={`oa-fg${inv('chiefComplain')}`}>
+                    <label className="oa-fl">Chief Complain</label>
+                    <textarea className="oa-fc" value={form.chiefComplain} onChange={(e) => setField('chiefComplain', e.target.value)} />
+                    {errors.chiefComplain && <div className="oa-fc-err">{errors.chiefComplain}</div>}
+                  </div>
+
                   <div className={`oa-fg${inv('servicesRequested')}`}>
                     <label className="oa-fl">Services Requested <span className="req">* Required</span></label>
                     <input type="number" className="oa-fc" min={0} max={MAX_SERVICE_VAL} value={form.servicesRequested} onChange={(e) => setField('servicesRequested', e.target.value)} placeholder="0" />
@@ -854,18 +802,59 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
                     <input type="number" className="oa-fc" min={0} max={MAX_SERVICE_VAL} value={form.servicesRequired} onChange={(e) => setField('servicesRequired', e.target.value)} placeholder="0" />
                     {errors.servicesRequired && <div className="oa-fc-err">{errors.servicesRequired}</div>}
                   </div>
-
                   <div className={`oa-fg${inv('servicesDone')}`}>
                     <label className="oa-fl">Services Done</label>
                     <input type="number" className="oa-fc" min={0} max={MAX_SERVICE_VAL} value={form.servicesDone} onChange={(e) => setField('servicesDone', e.target.value)} placeholder="0" />
                     {errors.servicesDone && <div className="oa-fc-err">{errors.servicesDone}</div>}
+                  </div>
+
+                  <div className="oa-fg">
+                    <label className="oa-fl">Risk Factor 1</label>
+                    <SearchableSelect
+                      value={form.riskFactor1}
+                      onChange={(v) => setField('riskFactor1', v)}
+                      placeholder="Search risk factor…"
+                      search={(q) => (q ? refLists.riskFactors.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.riskFactors).slice(0, 40)}
+                    />
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Risk Factor 2</label>
+                    <SearchableSelect
+                      value={form.riskFactor2}
+                      onChange={(v) => setField('riskFactor2', v)}
+                      placeholder="Search risk factor…"
+                      search={(q) => (q ? refLists.riskFactors.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.riskFactors).slice(0, 40)}
+                    />
+                  </div>
+                  <div className={`oa-fg${inv('riskFactor3')}`}>
+                    <label className="oa-fl">Risk Factor 3</label>
+                    <textarea className="oa-fc" value={form.riskFactor3} onChange={(e) => setField('riskFactor3', e.target.value)} />
+                    {errors.riskFactor3 && <div className="oa-fc-err">{errors.riskFactor3}</div>}
+                  </div>
+
+                  <div className="oa-fg">
+                    <label className="oa-fl">DAMA Reason</label>
+                    <select className="oa-fc" value={form.damaReason} onChange={(e) => setField('damaReason', e.target.value)}>
+                      <option value="">-- Select --</option>
+                      {enumToOptions(Cpg_egy_ermedicalauditnotescpg_damareason).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                  <div className={`oa-fg${inv('labFinding')}`}>
+                    <label className="oa-fl">Lab Finding</label>
+                    <textarea className="oa-fc" value={form.labFinding} onChange={(e) => setField('labFinding', e.target.value)} />
+                    {errors.labFinding && <div className="oa-fc-err">{errors.labFinding}</div>}
+                  </div>
+                  <div className={`oa-fg${inv('radFinding')}`}>
+                    <label className="oa-fl">Rad Finding</label>
+                    <textarea className="oa-fc" value={form.radFinding} onChange={(e) => setField('radFinding', e.target.value)} />
+                    {errors.radFinding && <div className="oa-fc-err">{errors.radFinding}</div>}
                   </div>
                 </div>
               </div>
 
               <div className="oa-fs">
                 <div className="oa-fst">Comprehensiveness &amp; Clinical Variance</div>
-                <div className="oa-fg3">
+                <div className="oa-fg84">
                   <div className={`oa-fg${inv('recommendationForComprehensiveness')}`}>
                     <label className="oa-fl">Recommendation For Comprehensiveness</label>
                     <textarea className="oa-fc" value={form.recommendationForComprehensiveness} onChange={(e) => setField('recommendationForComprehensiveness', e.target.value)} />
@@ -875,16 +864,17 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
                     <label className="oa-fl">Comprehensiveness Date To Call</label>
                     <input type="date" className="oa-fc" value={form.comprehensivenessDateToCall} onChange={(e) => setField('comprehensivenessDateToCall', e.target.value)} />
                   </div>
+
                   <div className={`oa-fg${inv('recommendationForClinicalVariance')}`}>
                     <label className="oa-fl">Recommendation For Clinical Variance</label>
                     <textarea className="oa-fc" value={form.recommendationForClinicalVariance} onChange={(e) => setField('recommendationForClinicalVariance', e.target.value)} />
                     {errors.recommendationForClinicalVariance && <div className="oa-fc-err">{errors.recommendationForClinicalVariance}</div>}
                   </div>
-
                   <div className="oa-fg">
                     <label className="oa-fl">Clinical Variance Date To Call</label>
                     <input type="date" className="oa-fc" value={form.clinicalVarianceDateToCall} onChange={(e) => setField('clinicalVarianceDateToCall', e.target.value)} />
                   </div>
+
                   <div className={`oa-fg${inv('recommendationForLeakage')}`}>
                     <label className="oa-fl">Recommendation For Leakage</label>
                     <textarea className="oa-fc" value={form.recommendationForLeakage} onChange={(e) => setField('recommendationForLeakage', e.target.value)} />
@@ -893,6 +883,20 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
                   <div className="oa-fg">
                     <label className="oa-fl">Leakage Date to Call</label>
                     <input type="date" className="oa-fc" value={form.leakageDateToCall} onChange={(e) => setField('leakageDateToCall', e.target.value)} />
+                  </div>
+
+                  <div className="oa-fg">
+                    <label className="oa-fl">Recommendation For TTP/FUP</label>
+                    <SearchableSelect
+                      value={form.recommendationForTtpFup}
+                      onChange={(v) => setField('recommendationForTtpFup', v)}
+                      placeholder="Search TTP/FUP…"
+                      search={(q) => (q ? refLists.ttpFups.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.ttpFups).slice(0, 40)}
+                    />
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">TTP/FUP Date to Call</label>
+                    <input type="date" className="oa-fc" value={form.ttpFupDateToCall} onChange={(e) => setField('ttpFupDateToCall', e.target.value)} />
                   </div>
                 </div>
               </div>
@@ -914,7 +918,7 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
                       {enumToOptions(Cpg_egy_ermedicalauditnotescpg_calltoaction).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
-                  <div className={`oa-fg s3${inv('auditNotes')}`}>
+                  <div className={`oa-fg${inv('auditNotes')}`}>
                     <label className="oa-fl">Audit Notes</label>
                     <textarea className="oa-fc" rows={3} value={form.auditNotes} onChange={(e) => setField('auditNotes', e.target.value)} />
                     {errors.auditNotes && <div className="oa-fc-err">{errors.auditNotes}</div>}

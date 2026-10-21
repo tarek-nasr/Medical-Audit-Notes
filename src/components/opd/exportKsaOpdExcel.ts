@@ -6,7 +6,7 @@ import type { Cpg_overuses } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusesService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
-import { Cpg_medicalauditnotescpg_calltoaction, Cpg_medicalauditnotescpg_diseasestatus, Cpg_medicalauditnotescpg_followuprequests, Cpg_medicalauditnotescpg_gendername, Cpg_medicalauditnotescpg_opportunity, Cpg_medicalauditnotescpg_ttpstatus, Cpg_medicalauditnotescpg_visitstatus } from '../../generated/models/Cpg_medicalauditnotesModel';
+import { Cpg_medicalauditnotescpg_aiaccuracy, Cpg_medicalauditnotescpg_calltoaction,Cpg_medicalauditnotescpg_diseasestatus, Cpg_medicalauditnotescpg_followuprequests, Cpg_medicalauditnotescpg_gendername, Cpg_medicalauditnotescpg_opportunity, Cpg_medicalauditnotescpg_ttpstatus, Cpg_medicalauditnotescpg_visitstatus } from '../../generated/models/Cpg_medicalauditnotesModel';
 import { Cpg_ksalostopportunitiescpg_status, Cpg_ksalostopportunitiescpg_type } from '../../generated/models/Cpg_ksalostopportunitiesModel';
 import { formatted, label } from '../../utils/exportLabels';
 
@@ -183,6 +183,9 @@ export async function exportKsaOpdToExcel(rows: Cpg_medicalauditnotes[]): Promis
       'Lost Opportunities Detail': lo.detail,
       'Overuse Count': ov.count,
       'Overuse Detail': ov.detail,
+      'AI Accuracy': label(Cpg_medicalauditnotescpg_aiaccuracy, v.cpg_aiaccuracy),
+      'AI Reviewed': bool(v.cpg_aireviewed),
+      'Visit ID': v.cpg_visit_id || '',
     };
   });
 

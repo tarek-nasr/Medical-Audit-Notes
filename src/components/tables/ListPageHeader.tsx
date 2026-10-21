@@ -14,6 +14,8 @@ interface ListPageHeaderProps {
   filters?: ReactNode;
   /** When given, an always-visible Reset button sits between the search box and Refresh. */
   onReset?: () => void;
+  /** Extra buttons rendered after Refresh, e.g. an export action. */
+  actions?: ReactNode;
 }
 
 export function ListPageHeader({
@@ -27,6 +29,7 @@ export function ListPageHeader({
   refreshing,
   filters,
   onReset,
+  actions,
 }: ListPageHeaderProps) {
   return (
     <div className="page-header">
@@ -55,6 +58,7 @@ export function ListPageHeader({
           <button className="btn btn-outline" onClick={onRefresh} disabled={refreshing}>
             {refreshing ? <Loader inline size="small" label="Refreshing…" /> : 'Refresh'}
           </button>
+          {actions}
         </div>
       </div>
     </div>

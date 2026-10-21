@@ -25,6 +25,7 @@ const BASE_FILTER = 'statecode eq 0';
 const SELECT_FIELDS = [
   'cpg_ksa_dentalauditnotesid',
   'cpg_patientname',
+  'cpg_visit_id',
   'cpg_filenumberpatientid',
   'cpg_mobilenumber',
   'cpg_date',

@@ -183,6 +183,7 @@ export async function exportErToExcel(rows: Cpg_egy_ermedicalauditnotes[]): Prom
       'Lost Opportunities Detail': lo.detail,
       'Overuse Count': ov.count,
       'Overuse Detail': ov.detail,
+      'Visit ID': v.cpg_visit_id || '',
     };
   });
 

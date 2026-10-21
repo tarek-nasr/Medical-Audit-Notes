@@ -156,6 +156,8 @@ fieldset.oa-filters-grid:disabled .oa-inp, fieldset.oa-filters-grid:disabled .oa
 .oa-fst { font: 700 10px var(--sans); text-transform: uppercase; letter-spacing: .6px; color: var(--gold-dark); margin-bottom: 8px; padding-bottom: 5px; border-bottom: 2px solid var(--border); }
 .oa-fg2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 12px; }
 .oa-fg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 12px; }
+/* 8/4 split of a 12-column row: wide text field + narrow date field. */
+.oa-fg84 { display: grid; grid-template-columns: 2fr 1fr; gap: 10px 12px; }
 .oa-fg { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .oa-fg.s2 { grid-column: span 2; }
 .oa-fg.s3 { grid-column: span 3; }
@@ -175,7 +177,7 @@ textarea.oa-fc { height: auto; resize: vertical; min-height: 52px; }
 .oa-mt.has-err::after { content: '●'; font-size: 9px; color: var(--danger); }
 
 @media (max-width: 900px) { .oa-fg3 { grid-template-columns: repeat(2, 1fr); } .oa-fg3 .oa-fg.s3, .oa-fg3 .oa-fg.s2 { grid-column: span 2; } }
-@media (max-width: 560px) { .oa-fg2, .oa-fg3 { grid-template-columns: 1fr; } .oa-fg3 .oa-fg.s3, .oa-fg3 .oa-fg.s2 { grid-column: span 1; } .oa-vbar { grid-template-columns: repeat(2, 1fr); } .oa-modal { max-width: 100%; } }
+@media (max-width: 560px) { .oa-fg2, .oa-fg3, .oa-fg84 { grid-template-columns: 1fr; } .oa-fg3 .oa-fg.s3, .oa-fg3 .oa-fg.s2 { grid-column: span 1; } .oa-vbar { grid-template-columns: repeat(2, 1fr); } .oa-modal { max-width: 100%; } }
 
 .oa-sg { width: 100%; border-collapse: separate; border-spacing: 0; }
 .oa-sg-wrap { border-radius: var(--r-sm); border: 1px solid var(--border); overflow-x: auto; }

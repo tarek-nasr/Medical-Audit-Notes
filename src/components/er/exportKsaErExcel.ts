@@ -174,6 +174,7 @@ export async function exportKsaErToExcel(rows: Cpg_ksa_ermedicalauditnotes[]): P
       'Lost Opportunities Detail': lo.detail,
       'Overuse Count': ov.count,
       'Overuse Detail': ov.detail,
+      'Visit ID': v.cpg_visit_id || '',
     };
   });
 

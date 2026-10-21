@@ -25,6 +25,7 @@ const BASE_FILTER = "cpg_diagnosis ne null and cpg_diagnosis ne '' and statecode
 const SELECT_FIELDS = [
   'cpg_ksa_ermedicalauditnoteid',
   'cpg_patientname',
+  'cpg_visit_id',
   'cpg_filenumberpatientid',
   'cpg_mobilenumber',
   'cpg_age',

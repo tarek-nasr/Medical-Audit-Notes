@@ -50,6 +50,105 @@ function writeSheet(exportRows: Record<string, unknown>[], sheetName: string, fi
   return exportRows.length;
 }
 
+/** Patient (Dental Audit Notes) fields the Lost Opportunity lists $expand via the cpg_Patient lookup. */
+export interface DentalLoPatient {
+  cpg_patientname?: string;
+  cpg_mobilenumber?: string;
+  cpg_filenumberpatientid?: string;
+  cpg_paymenttype?: string;
+  cpg_account?: string;
+  cpg_subaccount?: string;
+  cpg_followup?: string;
+  cpg_doctornamedotcare?: string;
+  cpg_auditnotes?: string;
+  cpg_bu?: string;
+  cpg_calltoaction?: number;
+  cpg_date?: string;
+  cpg_revieweddr?: string;
+  cpg_auditdate?: string;
+  cpg_specialty?: string;
+}
+
+export const DENTAL_LO_PATIENT_SELECT = [
+  'cpg_patientname',
+  'cpg_mobilenumber',
+  'cpg_filenumberpatientid',
+  'cpg_paymenttype',
+  'cpg_account',
+  'cpg_subaccount',
+  'cpg_followup',
+  'cpg_doctornamedotcare',
+  'cpg_auditnotes',
+  'cpg_bu',
+  'cpg_calltoaction',
+  'cpg_date',
+  'cpg_revieweddr',
+  'cpg_auditdate',
+  'cpg_specialty',
+];
+
+interface DentalLoRow {
+  cpg_type?: number;
+  cpg_status?: number;
+  _cpg_clv_value?: string;
+  _cpg_ttp_value?: string;
+  cpg_dentistscomment?: string;
+  cpg_dentalauditcomment?: string;
+}
+
+/** The patient fields come back inline on each Lost Opportunity row via $expand of the cpg_Patient lookup. */
+export function dentalLoPatient(r: object): DentalLoPatient | undefined {
+  return (r as { cpg_Patient?: DentalLoPatient | null }).cpg_Patient ?? undefined;
+}
+
+// Columns mirror the Dataverse "Export to Excel" of the Dental Lost Opportunities view.
+function dentalLoExportRows(
+  rows: DentalLoRow[],
+  typeMap: Record<number, string>,
+  statusMap: Record<number, string>,
+  callToActionMap: Record<number, string>,
+  clvNameById: Map<string, string>,
+  ttpNameById: Map<string, string>,
+): Record<string, unknown>[] {
+  return rows.map((lo) => {
+    const p = dentalLoPatient(lo);
+    return {
+      'Patient Name': p?.cpg_patientname || '',
+      'Mobile Number': p?.cpg_mobilenumber || '',
+      'File Number/Patient ID': p?.cpg_filenumberpatientid || '',
+      Type: label(typeMap, lo.cpg_type),
+      Status: label(statusMap, lo.cpg_status),
+      'Payment Type': p?.cpg_paymenttype || '',
+      Account: p?.cpg_account || '',
+      'Sub Account': p?.cpg_subaccount || '',
+      'Follow Up': p?.cpg_followup || '',
+      'Doctor Name (DotCare)': p?.cpg_doctornamedotcare || '',
+      TTP: ttpNameById.get(lo._cpg_ttp_value || '') || '',
+      CLV: clvNameById.get(lo._cpg_clv_value || '') || '',
+      'Dental Audit Comment': lo.cpg_dentalauditcomment || '',
+      'Dentist’s Comment': lo.cpg_dentistscomment || '',
+      'Audit Notes': p?.cpg_auditnotes || '',
+      BU: p?.cpg_bu || '',
+      'Call to Action': label(callToActionMap, p?.cpg_calltoaction),
+      Date: date(p?.cpg_date),
+      'Reviewed Dr.': p?.cpg_revieweddr || '',
+      'Audit Date': date(p?.cpg_auditdate),
+    };
+  });
+}
+
+/** Exports the given (already filtered) EGY Dental Lost Opportunity rows to a single Excel sheet. */
+export function exportEgyDentalLostOpportunitiesToExcel(rows: Cpg_egy_dentallostopportunities[], clvNameById: Map<string, string>, ttpNameById: Map<string, string>): number {
+  const exportRows = dentalLoExportRows(rows, Cpg_egy_dentallostopportunitiescpg_type, Cpg_egy_dentallostopportunitiescpg_status, Cpg_egy_dentalauditnotesescpg_calltoaction, clvNameById, ttpNameById);
+  return writeSheet(exportRows, 'EGY Dental Lost Opportunities', 'EGY_Dental_Lost_Opportunities_Export');
+}
+
+/** Exports the given (already filtered) KSA Dental Lost Opportunity rows to a single Excel sheet. */
+export function exportKsaDentalLostOpportunitiesToExcel(rows: Cpg_ksa_dentallostopportunities[], clvNameById: Map<string, string>, ttpNameById: Map<string, string>): number {
+  const exportRows = dentalLoExportRows(rows, Cpg_ksa_dentallostopportunitiescpg_type, Cpg_ksa_dentallostopportunitiescpg_status, Cpg_ksa_dentalauditnotesescpg_calltoaction, clvNameById, ttpNameById);
+  return writeSheet(exportRows, 'KSA Dental Lost Opportunities', 'KSA_Dental_Lost_Opportunities_Export');
+}
+
 /** Exports the given (already filtered/sorted) EGY Dental rows plus their linked Lost Opportunities to a single Excel sheet. */
 export async function exportEgyDentalToExcel(rows: Cpg_egy_dentalauditnoteses[]): Promise<number> {
   // Only the Base interface's fields are real, selectable OData columns on the Lost Opportunity
@@ -121,6 +220,7 @@ export async function exportEgyDentalToExcel(rows: Cpg_egy_dentalauditnoteses[])
       'TTP Value': num(v.cpg_ttpvalue),
       'Lost Opportunities Count': list.length,
       'Lost Opportunities Detail': details.join(','),
+      'Visit ID': v.cpg_visit_id || '',
     };
   });
 
@@ -194,6 +294,7 @@ export async function exportKsaDentalToExcel(rows: Cpg_ksa_dentalauditnoteses[])
       'TTP Value': num(v.cpg_ttpvalue),
       'Lost Opportunities Count': list.length,
       'Lost Opportunities Detail': details.join(','),
+      'Visit ID': v.cpg_visit_id || '',
     };
   });
 

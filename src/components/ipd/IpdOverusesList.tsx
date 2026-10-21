@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Cpg_overusesService } from '../../dataverse/services';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
 import type { Cpg_overuses } from '../../generated/models/Cpg_overusesModel';
@@ -6,6 +6,7 @@ import { useEntityList } from '../../hooks/useEntityList';
 import { DataTable, type DataTableColumn } from '../tables/DataTable';
 import { ListPageHeader } from '../tables/ListPageHeader';
 import { formatText, formatNumber } from '../../utils/format';
+import { buOptionsOf, fetchIpdVisitBuById } from './ipdVisitBu';
 
 // Like Clinical Finding, the audit record already carries its own rollup copies of the visit's
 // patient fields, so a single hop to cpg_egy_ipdmedicalaudits is enough here too.
@@ -17,9 +18,10 @@ interface AuditInfo {
   cpg_specialty?: string;
   cpg_diagnosis?: string;
   cpg_doctorname?: string;
+  _cpg_ipdvisit_value?: string;
 }
 
-const AUDIT_SELECT = ['cpg_patientname', 'cpg_patientcode', 'cpg_patientphone', 'cpg_patientage', 'cpg_specialty', 'cpg_diagnosis', 'cpg_doctorname'];
+const AUDIT_SELECT = ['cpg_patientname', 'cpg_patientcode', 'cpg_patientphone', 'cpg_patientage', 'cpg_specialty', 'cpg_diagnosis', 'cpg_doctorname', '_cpg_ipdvisit_value'];
 
 // The audit fields come back inline on each row via $expand of the cpg_Patient lookup.
 function auditOf(r: Cpg_overuses): AuditInfo | undefined {
@@ -61,7 +63,21 @@ export function IpdOverusesList() {
   const [search, setSearch] = useState('');
   const [createdFrom, setCreatedFrom] = useState('');
   const [createdTo, setCreatedTo] = useState('');
+  const [buFilter, setBuFilter] = useState('');
+  const [buByVisitId, setBuByVisitId] = useState<Map<string, string>>(new Map());
   const today = new Date().toISOString().split('T')[0];
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchIpdVisitBuById().then((m) => {
+      if (!cancelled) setBuByVisitId(m);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const buOptions = useMemo(() => buOptionsOf(rows.map((r) => auditOf(r)?._cpg_ipdvisit_value), buByVisitId), [rows, buByVisitId]);
 
   const columns: DataTableColumn<Cpg_overuses>[] = useMemo(
     () => [
@@ -101,9 +117,10 @@ export function IpdOverusesList() {
           .filter(Boolean)
           .some((v) => v!.toLowerCase().includes(q));
       const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(r.createdon.substring(0, 10), createdFrom, createdTo));
-      return matchesSearch && matchesCreated;
+      const matchesBu = !buFilter || buByVisitId.get(audit?._cpg_ipdvisit_value || '') === buFilter;
+      return matchesSearch && matchesBu && matchesCreated;
     });
-  }, [rows, search, createdFrom, createdTo]);
+  }, [rows, search, buFilter, buByVisitId, createdFrom, createdTo]);
 
   return (
     <div>
@@ -118,11 +135,16 @@ export function IpdOverusesList() {
         refreshing={loading}
         onReset={() => {
           setSearch('');
+          setBuFilter('');
           setCreatedFrom('');
           setCreatedTo('');
         }}
         filters={
           <>
+            <select className="header-filter-sel" value={buFilter} onChange={(e) => setBuFilter(e.target.value)}>
+              <option value="">All Units</option>
+              {buOptions.map((bu) => <option key={bu} value={bu}>{bu}</option>)}
+            </select>
             <input type="date" className="header-filter-date" title="Created from" max={today} value={createdFrom} onChange={(e) => setCreatedFrom(e.target.value)} />
             <input type="date" className="header-filter-date" title="Created to" min={createdFrom || undefined} max={today} disabled={!createdFrom} value={createdTo} onChange={(e) => setCreatedTo(e.target.value)} />
           </>

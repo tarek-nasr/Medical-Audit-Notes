@@ -27,6 +27,7 @@ const BASE_FILTER = "cpg_diagnosis2 ne null and cpg_diagnosis2 ne '' and stateco
 const SELECT_FIELDS = [
   'cpg_medicalauditnoteid',
   'cpg_patientname',
+  'cpg_visit_id',
   'cpg_filenumber',
   'cpg_mobilenumber',
   'cpg_agerange',
