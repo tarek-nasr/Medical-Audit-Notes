@@ -191,7 +191,7 @@ function initialForm(r: Cpg_egy_medicationauditnotes): FormState {
     opportunity: r.cpg_opportunity != null ? String(r.cpg_opportunity) : '',
     wellness: r.cpg_wellness || '',
     wellLeadsDate: r.cpg_wellleadsdate ? r.cpg_wellleadsdate.substring(0, 10) : '',
-    callToAction: r.cpg_calltoaction != null ? String(r.cpg_calltoaction) : '769380001',
+    callToAction: r.cpg_calltoaction != null ? String(r.cpg_calltoaction) : '',
     auditNote: r.cpg_auditnote || '',
   };
 }

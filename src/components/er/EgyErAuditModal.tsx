@@ -180,7 +180,7 @@ function initialForm(r: Cpg_egy_ermedicalauditnotes): FormState {
     leakageDateToCall: r.cpg_leakagedatetocall ? r.cpg_leakagedatetocall.substring(0, 10) : '',
 
     opportunity: r.cpg_opportunity != null ? String(r.cpg_opportunity) : '',
-    callToAction: r.cpg_calltoaction != null ? String(r.cpg_calltoaction) : '769380001',
+    callToAction: r.cpg_calltoaction != null ? String(r.cpg_calltoaction) : '',
     auditNotes: r.cpg_auditnotes || '',
   };
 }
