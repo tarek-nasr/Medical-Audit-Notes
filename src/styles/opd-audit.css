@@ -120,7 +120,7 @@ fieldset.oa-filters-grid:disabled .oa-inp, fieldset.oa-filters-grid:disabled .oa
 .oa-lu-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 220px; width: 100%; background: var(--surface); border-radius: var(--r-md); box-shadow: var(--shadow-lg); border: 1px solid var(--border); z-index: 999; display: flex; flex-direction: column; overflow: hidden; }
 .oa-lu-srch-wrap { padding: 9px; border-bottom: 1px solid var(--border); background: var(--canvas); }
 .oa-lu-srch { width: 100%; height: 30px; padding: 0 9px; border-radius: var(--r-sm); border: 1.5px solid var(--border); font-size: 12px; outline: none; }
-.oa-lu-list { max-height: 220px; overflow-y: auto; padding: 4px; }
+.oa-lu-list { max-height: 220px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
 .oa-lu-item { display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px; border-radius: var(--r-sm); cursor: pointer; font-size: 12px; color: var(--text-body); }
 .oa-lu-item:hover { background: var(--surface-hover); }
 .oa-lu-item.selected { background: var(--gold-soft); color: var(--gold-dark); font-weight: 600; }
