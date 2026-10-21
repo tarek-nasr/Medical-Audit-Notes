@@ -85,6 +85,7 @@ export function EgyOverusesList() {
   const [search, setSearch] = useState('');
   const [createdFrom, setCreatedFrom] = useState('');
   const [createdTo, setCreatedTo] = useState('');
+  const [buFilter, setBuFilter] = useState('');
   const [businessUnitMap, setBusinessUnitMap] = useState<Map<string, string>>(new Map());
   const today = new Date().toISOString().split('T')[0];
 
@@ -133,6 +134,14 @@ export function EgyOverusesList() {
     [businessUnitMap],
   );
 
+  // Only the units that actually appear on this page's rows, sorted by name.
+  const buOptions = useMemo(() => {
+    const ids = new Set(rows.map((r) => patientOf(r)?._cpg_businessunit_value).filter((id): id is string => !!id && businessUnitMap.has(id)));
+    return Array.from(ids)
+      .map((id) => ({ id, name: businessUnitMap.get(id)! }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [rows, businessUnitMap]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
@@ -153,9 +162,10 @@ export function EgyOverusesList() {
           .filter(Boolean)
           .some((v) => v!.toLowerCase().includes(q));
       const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(r.createdon.substring(0, 10), createdFrom, createdTo));
-      return matchesSearch && matchesCreated;
+      const matchesBu = !buFilter || patient?._cpg_businessunit_value === buFilter;
+      return matchesSearch && matchesBu && matchesCreated;
     });
-  }, [rows, search, createdFrom, createdTo]);
+  }, [rows, search, buFilter, createdFrom, createdTo]);
 
   return (
     <div>
@@ -170,11 +180,16 @@ export function EgyOverusesList() {
         refreshing={loading}
         onReset={() => {
           setSearch('');
+          setBuFilter('');
           setCreatedFrom('');
           setCreatedTo('');
         }}
         filters={
           <>
+            <select className="header-filter-sel" value={buFilter} onChange={(e) => setBuFilter(e.target.value)}>
+              <option value="">All Units</option>
+              {buOptions.map((bu) => <option key={bu.id} value={bu.id}>{bu.name}</option>)}
+            </select>
             <input type="date" className="header-filter-date" title="Created from" max={today} value={createdFrom} onChange={(e) => setCreatedFrom(e.target.value)} />
             <input type="date" className="header-filter-date" title="Created to" min={createdFrom || undefined} max={today} disabled={!createdFrom} value={createdTo} onChange={(e) => setCreatedTo(e.target.value)} />
           </>

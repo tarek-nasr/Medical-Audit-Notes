@@ -86,6 +86,7 @@ export function KsaErLostOpportunitiesList() {
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [buFilter, setBuFilter] = useState('');
   const [createdFrom, setCreatedFrom] = useState('');
   const [createdTo, setCreatedTo] = useState('');
   const [businessUnitMap, setBusinessUnitMap] = useState<Map<string, string>>(new Map());
@@ -138,6 +139,14 @@ export function KsaErLostOpportunitiesList() {
     [clvMap, cmpMap, specialtyMap, businessUnitMap],
   );
 
+  // Only the units that actually appear on this page's rows, sorted by name.
+  const buOptions = useMemo(() => {
+    const ids = new Set(rows.map((r) => patientOf(r)?._cpg_bu_value).filter((id): id is string => !!id && businessUnitMap.has(id)));
+    return Array.from(ids)
+      .map((id) => ({ id, name: businessUnitMap.get(id)! }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [rows, businessUnitMap]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
@@ -157,10 +166,11 @@ export function KsaErLostOpportunitiesList() {
           .some((v) => v!.toLowerCase().includes(q));
       const matchesType = !typeFilter || String(r.cpg_type) === typeFilter;
       const matchesStatus = !statusFilter || String(r.cpg_status) === statusFilter;
+      const matchesBu = !buFilter || patientOf(r)?._cpg_bu_value === buFilter;
       const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(r.createdon.substring(0, 10), createdFrom, createdTo));
-      return matchesSearch && matchesType && matchesStatus && matchesCreated;
+      return matchesSearch && matchesType && matchesStatus && matchesBu && matchesCreated;
     });
-  }, [rows, search, typeFilter, statusFilter, createdFrom, createdTo, clvMap, cmpMap]);
+  }, [rows, search, typeFilter, statusFilter, buFilter, createdFrom, createdTo, clvMap, cmpMap]);
 
   return (
     <div>
@@ -177,6 +187,7 @@ export function KsaErLostOpportunitiesList() {
           setSearch('');
           setTypeFilter('');
           setStatusFilter('');
+          setBuFilter('');
           setCreatedFrom('');
           setCreatedTo('');
         }}
@@ -189,6 +200,10 @@ export function KsaErLostOpportunitiesList() {
             <select className="header-filter-sel" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
               <option value="">All Statuses</option>
               {enumToOptions(Cpg_ksalostopportunitiescpg_status).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+            <select className="header-filter-sel" value={buFilter} onChange={(e) => setBuFilter(e.target.value)}>
+              <option value="">All Units</option>
+              {buOptions.map((bu) => <option key={bu.id} value={bu.id}>{bu.name}</option>)}
             </select>
             <input type="date" className="header-filter-date" title="Created from" max={today} value={createdFrom} onChange={(e) => setCreatedFrom(e.target.value)} />
             <input type="date" className="header-filter-date" title="Created to" min={createdFrom || undefined} max={today} disabled={!createdFrom} value={createdTo} onChange={(e) => setCreatedTo(e.target.value)} />
