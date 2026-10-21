@@ -711,21 +711,6 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
                 <div className="oa-fst">Medical Audit Comments</div>
                 <div className="oa-fg3">
                   <div className="oa-fg">
-                    <label className="oa-fl">2nd Diagnosis</label>
-                    <textarea className="oa-fc" value={form.ndDiagnosis} onChange={(e) => setField('ndDiagnosis', e.target.value)} />
-                  </div>
-                  <div className={`oa-fg${inv('finalDiagnosis')}`}>
-                    <label className="oa-fl">Final Diagnosis</label>
-                    <textarea className="oa-fc" value={form.finalDiagnosis} onChange={(e) => setField('finalDiagnosis', e.target.value)} />
-                    {errors.finalDiagnosis && <div className="oa-fc-err">{errors.finalDiagnosis}</div>}
-                  </div>
-                  <div className={`oa-fg${inv('chiefComplain')}`}>
-                    <label className="oa-fl">Chief Complain</label>
-                    <textarea className="oa-fc" value={form.chiefComplain} onChange={(e) => setField('chiefComplain', e.target.value)} />
-                    {errors.chiefComplain && <div className="oa-fc-err">{errors.chiefComplain}</div>}
-                  </div>
-
-                  <div className="oa-fg">
                     <label className="oa-fl">Diagnosis Value</label>
                     <select className="oa-fc" value={ynValue(form.diagnosisValue)} onChange={(e) => setField('diagnosisValue', parseYn(e.target.value))}>
                       <option value="">-- Select --</option>
@@ -827,6 +812,21 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
                     <label className="oa-fl">Services Done</label>
                     <input type="number" className="oa-fc" min={0} max={MAX_SERVICE_VAL} value={form.servicesDone} onChange={(e) => setField('servicesDone', e.target.value)} placeholder="0" />
                     {errors.servicesDone && <div className="oa-fc-err">{errors.servicesDone}</div>}
+                  </div>
+
+                  <div className="oa-fg">
+                    <label className="oa-fl">2nd Diagnosis</label>
+                    <textarea className="oa-fc" value={form.ndDiagnosis} onChange={(e) => setField('ndDiagnosis', e.target.value)} />
+                  </div>
+                  <div className={`oa-fg${inv('finalDiagnosis')}`}>
+                    <label className="oa-fl">Final Diagnosis</label>
+                    <textarea className="oa-fc" value={form.finalDiagnosis} onChange={(e) => setField('finalDiagnosis', e.target.value)} />
+                    {errors.finalDiagnosis && <div className="oa-fc-err">{errors.finalDiagnosis}</div>}
+                  </div>
+                  <div className={`oa-fg${inv('chiefComplain')}`}>
+                    <label className="oa-fl">Chief Complain</label>
+                    <textarea className="oa-fc" value={form.chiefComplain} onChange={(e) => setField('chiefComplain', e.target.value)} />
+                    {errors.chiefComplain && <div className="oa-fc-err">{errors.chiefComplain}</div>}
                   </div>
 
                   <div className="oa-fg">
