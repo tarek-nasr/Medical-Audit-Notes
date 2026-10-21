@@ -769,6 +769,7 @@ export function KsaErList() {
                   <th className="sortable" onClick={() => toggleSort('cpg_specialtydotcare')}>Specialty ↕</th>
                   <th className="sortable" onClick={() => toggleSort('cpg_date')}>Examination Date ↕</th>
                   <th>Account</th>
+                  <th>Diagnosis</th>
                   <th>Age / Gender</th>
                   <th>Mobile</th>
                   <th className="sortable" onClick={() => toggleSort('auditStatus')}>Audit Status ↕</th>
@@ -777,10 +778,10 @@ export function KsaErList() {
               </thead>
               <tbody>
                 {dataLoading && (
-                  <tr><td colSpan={11}><Loader label="Loading records…" /></td></tr>
+                  <tr><td colSpan={12}><Loader label="Loading records…" /></td></tr>
                 )}
                 {!dataLoading && pageRows.length === 0 && (
-                  <tr><td colSpan={11} style={{ textAlign: 'center', padding: 40, color: 'var(--dim)' }}>No records found.</td></tr>
+                  <tr><td colSpan={12} style={{ textAlign: 'center', padding: 40, color: 'var(--dim)' }}>No records found.</td></tr>
                 )}
                 {!dataLoading &&
                   pageRows.map((r) => {
@@ -803,6 +804,7 @@ export function KsaErList() {
                         <td><span className="oa-badge blue">{r.cpg_specialtydotcare || '–'}</span></td>
                         <td style={{ fontFamily: 'var(--mono)' }}>{formatDate(r.cpg_date)}</td>
                         <td><div className="oa-diag" title={r.cpg_accounts || ''}>{r.cpg_accounts || '–'}</div></td>
+                        <td><div className="oa-diag" title={r.cpg_diagnosis || ''}>{r.cpg_diagnosis || '–'}</div></td>
                         <td>
                           <div style={{ fontSize: 12 }}>{r.cpg_age != null ? `${r.cpg_age} yrs` : '–'}</div>
                           <div style={{ fontSize: 10, color: 'var(--muted)' }}>{genderLabel || '–'}</div>

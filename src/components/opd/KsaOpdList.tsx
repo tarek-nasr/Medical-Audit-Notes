@@ -837,7 +837,7 @@ export function KsaOpdList() {
                   <th className="sortable" onClick={() => toggleSort('cpg_specialtydotcare')}>Specialty ↕</th>
                   <th className="sortable" onClick={() => toggleSort('cpg_date')}>Examination Date ↕</th>
                   <th>Account</th>
-                  <th>Sub-Account</th>
+                  <th>Diagnosis</th>
                   <th>Age / Gender</th>
                   <th>Mobile</th>
                   <th className="sortable" onClick={() => toggleSort('auditStatus')}>Audit Status ↕</th>
@@ -871,7 +871,7 @@ export function KsaOpdList() {
                         <td><span className="oa-badge blue">{r.cpg_specialtydotcare || '–'}</span></td>
                         <td style={{ fontFamily: 'var(--mono)' }}>{formatDate(r.cpg_date)}</td>
                         <td><div className="oa-diag" title={r.cpg_accounts || ''}>{r.cpg_accounts || '–'}</div></td>
-                        <td style={{ fontSize: 11, color: 'var(--muted)' }}>{r.cpg_subaccounts || '–'}</td>
+                        <td><div className="oa-diag" title={r.cpg_diagnosis2 || ''}>{r.cpg_diagnosis2 || '–'}</div></td>
                         <td>
                           <div style={{ fontSize: 12 }}>{r.cpg_agerange != null ? `${r.cpg_agerange} yrs` : '–'}</div>
                           <div style={{ fontSize: 10, color: 'var(--muted)' }}>{r.cpg_gendernamename || '–'}</div>
