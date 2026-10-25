@@ -16,3 +16,12 @@ export function labels(map: Record<number, string>, v?: number[] | null): string
 export function formatted(row: object | null | undefined, lookupField: string): string {
   return (row as Record<string, string> | null | undefined)?.[`${lookupField}@OData.Community.Display.V1.FormattedValue`] || '';
 }
+
+/**
+ * Drops empty-string values from an export row so json_to_sheet leaves those cells truly blank.
+ * An '' cell is still a (text) cell, and Excel's COUNTA / PivotTable "Count" counts it — unlike
+ * Dataverse's own Export to Excel, which leaves empty columns blank.
+ */
+export function withBlankCells<T extends object>(row: T): Partial<T> {
+  return Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v === '' ? undefined : v])) as Partial<T>;
+}

@@ -33,7 +33,7 @@ import type { Cpg_overuses } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusesService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
-import { formatted, label, labels } from '../../utils/exportLabels';
+import { formatted, label, labels, withBlankCells } from '../../utils/exportLabels';
 
 function bool(v?: boolean | null): string {
   return v === true ? 'Yes' : v === false ? 'No' : '';
@@ -203,7 +203,7 @@ export async function exportIpdToExcel(visits: Ipd_visits[], auditMap: Map<strin
     };
   });
 
-  const ws = XLSX.utils.json_to_sheet(exportRows);
+  const ws = XLSX.utils.json_to_sheet(exportRows.map(withBlankCells));
   if (exportRows.length) {
     const headers = Object.keys(exportRows[0]);
     ws['!cols'] = headers.map((h) => ({

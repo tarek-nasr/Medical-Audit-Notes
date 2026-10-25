@@ -8,7 +8,7 @@ import { Cpg_overusesService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
 import { Cpg_egy_ermedicalauditnotescpg_calltoaction, Cpg_egy_ermedicalauditnotescpg_consultationrequest, Cpg_egy_ermedicalauditnotescpg_damareason, Cpg_egy_ermedicalauditnotescpg_diseasestatus, Cpg_egy_ermedicalauditnotescpg_eroutcome, Cpg_egy_ermedicalauditnotescpg_followuprequests, Cpg_egy_ermedicalauditnotescpg_gender, Cpg_egy_ermedicalauditnotescpg_opportunity, Cpg_egy_ermedicalauditnotescpg_ttpstatus } from '../../generated/models/Cpg_egy_ermedicalauditnotesModel';
 import { Cpg_egy_lostopportunitiescpg_status, Cpg_egy_lostopportunitiescpg_type } from '../../generated/models/Cpg_egy_lostopportunitiesModel';
-import { formatted, label } from '../../utils/exportLabels';
+import { formatted, label, withBlankCells } from '../../utils/exportLabels';
 
 function bool(v?: boolean | null): string {
   return v === true ? 'Yes' : v === false ? 'No' : '';
@@ -194,7 +194,7 @@ export async function exportErToExcel(rows: Cpg_egy_ermedicalauditnotes[]): Prom
     };
   });
 
-  const ws = XLSX.utils.json_to_sheet(exportRows);
+  const ws = XLSX.utils.json_to_sheet(exportRows.map(withBlankCells));
   if (exportRows.length) {
     const headers = Object.keys(exportRows[0]);
     ws['!cols'] = headers.map((h) => ({

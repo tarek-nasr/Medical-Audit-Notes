@@ -8,7 +8,7 @@ import { Cpg_overusesService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
 import { Cpg_medicalauditnotescpg_aiaccuracy, Cpg_medicalauditnotescpg_calltoaction,Cpg_medicalauditnotescpg_diseasestatus, Cpg_medicalauditnotescpg_followuprequests, Cpg_medicalauditnotescpg_gendername, Cpg_medicalauditnotescpg_opportunity, Cpg_medicalauditnotescpg_ttpstatus, Cpg_medicalauditnotescpg_visitstatus } from '../../generated/models/Cpg_medicalauditnotesModel';
 import { Cpg_ksalostopportunitiescpg_status, Cpg_ksalostopportunitiescpg_type } from '../../generated/models/Cpg_ksalostopportunitiesModel';
-import { formatted, label } from '../../utils/exportLabels';
+import { formatted, label, withBlankCells } from '../../utils/exportLabels';
 
 function bool(v?: boolean | null): string {
   return v === true ? 'Yes' : v === false ? 'No' : '';
@@ -196,7 +196,7 @@ export async function exportKsaOpdToExcel(rows: Cpg_medicalauditnotes[]): Promis
     };
   });
 
-  const ws = XLSX.utils.json_to_sheet(exportRows);
+  const ws = XLSX.utils.json_to_sheet(exportRows.map(withBlankCells));
   if (exportRows.length) {
     const headers = Object.keys(exportRows[0]);
     ws['!cols'] = headers.map((h) => ({

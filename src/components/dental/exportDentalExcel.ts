@@ -14,7 +14,7 @@ import { Cpg_ksa_ttp_dentalsService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
 import { Cpg_egy_dentalauditnotesescpg_calltoaction } from '../../generated/models/Cpg_egy_dentalauditnotesesModel';
 import { Cpg_ksa_dentalauditnotesescpg_calltoaction } from '../../generated/models/Cpg_ksa_dentalauditnotesesModel';
-import { formatted, label } from '../../utils/exportLabels';
+import { formatted, label, withBlankCells } from '../../utils/exportLabels';
 
 function bool(v?: boolean | null): string {
   return v === true ? 'Yes' : v === false ? 'No' : '';
@@ -42,7 +42,7 @@ function loDetail(type?: string, clvOrTtpName?: string, price?: number, status?:
 }
 
 function writeSheet(exportRows: Record<string, unknown>[], sheetName: string, filePrefix: string): number {
-  const ws = XLSX.utils.json_to_sheet(exportRows);
+  const ws = XLSX.utils.json_to_sheet(exportRows.map(withBlankCells));
   if (exportRows.length) {
     const headers = Object.keys(exportRows[0]);
     ws['!cols'] = headers.map((h) => ({
