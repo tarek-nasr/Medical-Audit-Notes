@@ -27,7 +27,7 @@ import { useToast } from '../Toast';
 import { Loader } from '../common/Loader';
 import { useConfirm } from '../../hooks/useConfirm';
 import { enumToOptions, YES_NO_OPTIONS } from './enumOptions';
-import { formatDate } from '../../utils/format';
+import { formatDate, formatClockDate } from '../../utils/format';
 
 interface KsaOpdAuditModalProps {
   record: Cpg_medicalauditnotes;
@@ -701,7 +701,7 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
           <div><div className="oa-vbl">Doctor (Dot Care)</div><div className="oa-vbv">{record.cpg_doctornamedotcare || '–'}</div></div>
           <div><div className="oa-vbl">Specialty (Dot Care)</div><div className="oa-vbv">{record.cpg_specialtydotcare || '–'}</div></div>
           <div><div className="oa-vbl">Age / Gender</div><div className="oa-vbv">{record.cpg_agerange != null ? `${record.cpg_agerange} yrs` : '–'} / {genderLabel || '–'}</div></div>
-          <div><div className="oa-vbl">Examination Date</div><div className="oa-vbv mo">{formatDate(record.cpg_date)}</div></div>
+          <div><div className="oa-vbl">Examination Date</div><div className="oa-vbv mo">{formatClockDate(record.cpg_date)}</div></div>
           <div><div className="oa-vbl">Account</div><div className="oa-vbv">{record.cpg_accounts || '–'}</div></div>
           <div><div className="oa-vbl">Sub-Account</div><div className="oa-vbv">{record.cpg_subaccounts || '–'}</div></div>
           <div><div className="oa-vbl">Payment Type</div><div className="oa-vbv">{record.cpg_paymenttype || '–'}</div></div>

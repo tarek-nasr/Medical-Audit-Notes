@@ -24,6 +24,13 @@ function date(v?: string): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB');
 }
 
+// For clock-time columns (see utils/dates.ts): the stored value's own date, unconverted.
+function clockDate(v?: string): string {
+  if (!v) return '';
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { timeZone: 'UTC' });
+}
+
 function deduplicateDiagnosis(raw?: string): string {
   if (!raw) return '';
   const parts = raw.includes(', ') ? raw.split(', ') : raw.split(',');
@@ -124,7 +131,7 @@ export async function exportOpdToExcel(rows: Cpg_egy_medicationauditnotes[]): Pr
       'File Number/Patient ID': v.cpg_filenumberpatientid || '',
       'Patient Name': v.cpg_patientname || '',
       Age: num(v.cpg_agerange),
-      Date: date(v.cpg_date),
+      Date: clockDate(v.cpg_date),
       'Payment Type': v.cpg_paymenttype || '',
       Accounts: v.cpg_accounts || '',
       'Sub Accounts': v.cpg_subaccounts || '',

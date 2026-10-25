@@ -9,6 +9,7 @@ import { ListPageHeader } from '../tables/ListPageHeader';
 import { formatText, formatNumber } from '../../utils/format';
 import { buOptionsOf, fetchIpdVisitBuById } from './ipdVisitBu';
 import { fetchAllPages } from '../../utils/dataverse';
+import { localDateKey } from '../../utils/dates';
 
 // The audit record carries its own rollup copies of the visit's patient fields (kept in sync by
 // the server), so a single hop to cpg_egy_ipdmedicalaudits is enough — no need to also join
@@ -68,7 +69,7 @@ export function IpdClinicalFindingsList() {
   const [buFilter, setBuFilter] = useState('');
   const [buByVisitId, setBuByVisitId] = useState<Map<string, string>>(new Map());
   const [userMap, setUserMap] = useState<Map<string, string>>(new Map());
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateKey();
 
   useEffect(() => {
     let cancelled = false;
@@ -130,7 +131,7 @@ export function IpdClinicalFindingsList() {
         [r.cpg_findingtext, r.cpg_correctiveaction, r.cpg_preventiveaction, audit?.cpg_patientname, audit?.cpg_patientcode, audit?.cpg_diagnosis, audit?.cpg_doctorname]
           .filter(Boolean)
           .some((v) => v!.toLowerCase().includes(q));
-      const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(r.createdon.substring(0, 10), createdFrom, createdTo));
+      const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(localDateKey(r.createdon), createdFrom, createdTo));
       const matchesBu = !buFilter || buByVisitId.get(audit?._cpg_ipdvisit_value || '') === buFilter;
       return matchesSearch && matchesBu && matchesCreated;
     });

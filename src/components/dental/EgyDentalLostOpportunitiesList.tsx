@@ -8,11 +8,12 @@ import { useEntityList } from '../../hooks/useEntityList';
 import { DataTable, type DataTableColumn } from '../tables/DataTable';
 import { ListPageHeader } from '../tables/ListPageHeader';
 import { enumToOptions } from '../opd/enumOptions';
-import { formatText, formatNumber, formatDate } from '../../utils/format';
+import { formatText, formatNumber, formatClockDate } from '../../utils/format';
 import { fetchAllPages } from '../../utils/dataverse';
 import { Loader } from '../common/Loader';
 import { useToast } from '../Toast';
 import { DENTAL_LO_PATIENT_SELECT, dentalLoPatient, exportEgyDentalLostOpportunitiesToExcel } from './exportDentalExcel';
+import { localDateKey } from '../../utils/dates';
 
 function dateInRange(d: string, from: string, to: string): boolean {
   if (!from && !to) return true;
@@ -78,7 +79,7 @@ export function EgyDentalLostOpportunitiesList() {
   const [createdTo, setCreatedTo] = useState('');
   const [clvNameById, setClvNameById] = useState<Map<string, string>>(new Map());
   const [ttpNameById, setTtpNameById] = useState<Map<string, string>>(new Map());
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateKey();
 
   useEffect(() => {
     let cancelled = false;
@@ -97,7 +98,7 @@ export function EgyDentalLostOpportunitiesList() {
     () => [
       { key: 'patient', header: 'Patient', render: (r) => formatText(patientOf(r)?.cpg_patientname) },
       { key: 'fileNumber', header: 'File Number', render: (r) => formatText(patientOf(r)?.cpg_filenumberpatientid) },
-      { key: 'date', header: 'Exam Date', render: (r) => formatDate(patientOf(r)?.cpg_date) },
+      { key: 'date', header: 'Exam Date', render: (r) => formatClockDate(patientOf(r)?.cpg_date) },
       { key: 'doctor', header: 'Doctor (Dot Care)', render: (r) => formatText(patientOf(r)?.cpg_doctornamedotcare) },
       { key: 'specialty', header: 'Specialty', render: (r) => formatText(patientOf(r)?.cpg_specialty) },
       { key: 'type', header: 'Type', render: (r) => formatText(r.cpg_type != null ? Cpg_egy_dentallostopportunitiescpg_type[r.cpg_type] : undefined) },
@@ -138,7 +139,7 @@ export function EgyDentalLostOpportunitiesList() {
       const matchesType = !typeFilter || String(r.cpg_type) === typeFilter;
       const matchesStatus = !statusFilter || String(r.cpg_status) === statusFilter;
       const matchesBu = !buFilter || patientOf(r)?.cpg_bu === buFilter;
-      const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(r.createdon.substring(0, 10), createdFrom, createdTo));
+      const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(localDateKey(r.createdon), createdFrom, createdTo));
       return matchesSearch && matchesType && matchesStatus && matchesBu && matchesCreated;
     });
   }, [rows, search, typeFilter, statusFilter, buFilter, createdFrom, createdTo, clvNameById, ttpNameById]);

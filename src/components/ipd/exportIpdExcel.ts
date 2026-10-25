@@ -49,6 +49,13 @@ function date(v?: string): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB');
 }
 
+// For clock-time columns (see utils/dates.ts): the stored value's own date, unconverted.
+function clockDate(v?: string): string {
+  if (!v) return '';
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { timeZone: 'UTC' });
+}
+
 function findingsSummary(list: Cpg_clinicalfindings[] | undefined): { count: number; detail: string } {
   if (!list || !list.length) return { count: 0, detail: '' };
   const parts = list.map((r) => {
@@ -145,10 +152,10 @@ export async function exportIpdToExcel(visits: Ipd_visits[], auditMap: Map<strin
       'Financial Status': v.ipd_financialstatus || '',
       'Contractor Company': v.ipd_contractorcompany || '',
       'Doctor Name': v.ipd_doctorname || '',
-      'Accommodation Start Date': date(v.ipd_accommodationstartdate),
+      'Accommodation Start Date': clockDate(v.ipd_accommodationstartdate),
       'Accommodation End Date': date(v.ipd_accommodationenddate),
-      'Medical Discharge Date': date(v.ipd_medicaldischargedate),
-      'Examination Date': date(v.ipd_examinationdate),
+      'Medical Discharge Date': clockDate(v.ipd_medicaldischargedate),
+      'Examination Date': clockDate(v.ipd_examinationdate),
       'Episode Key': v.ipd_episodekey || '',
 
       // Audit

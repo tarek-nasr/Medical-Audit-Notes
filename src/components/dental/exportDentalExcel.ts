@@ -30,6 +30,13 @@ function date(v?: string): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB');
 }
 
+// For clock-time columns (see utils/dates.ts): the stored value's own date, unconverted.
+function clockDate(v?: string): string {
+  if (!v) return '';
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { timeZone: 'UTC' });
+}
+
 function loDetail(type?: string, clvOrTtpName?: string, price?: number, status?: string, dentistComment?: string, auditComment?: string): string {
   return `[Type: ${type || ''}, Service: ${clvOrTtpName || ''}, Price: ${price != null ? price : ''}, Status: ${status || ''}, Dentist Comment: ${dentistComment || ''}, Audit Comment: ${auditComment || ''}]`;
 }
@@ -130,7 +137,7 @@ function dentalLoExportRows(
       'Audit Notes': p?.cpg_auditnotes || '',
       BU: p?.cpg_bu || '',
       'Call to Action': label(callToActionMap, p?.cpg_calltoaction),
-      Date: date(p?.cpg_date),
+      Date: clockDate(p?.cpg_date),
       'Reviewed Dr.': p?.cpg_revieweddr || '',
       'Audit Date': date(p?.cpg_auditdate),
     };
@@ -199,7 +206,7 @@ export async function exportEgyDentalToExcel(rows: Cpg_egy_dentalauditnoteses[])
       'Patient Name': v.cpg_patientname || '',
       'File Number/Patient ID': v.cpg_filenumberpatientid || '',
       'Mobile Number': v.cpg_mobilenumber || '',
-      'Examination Date': date(v.cpg_date),
+      'Examination Date': clockDate(v.cpg_date),
       'Doctor Name (DotCare)': v.cpg_doctornamedotcare || '',
       'Doctor Name': formatted(v, '_cpg_doctorname_value'),
       'Doctor Email': v.cpg_doctoremail || '',
@@ -273,7 +280,7 @@ export async function exportKsaDentalToExcel(rows: Cpg_ksa_dentalauditnoteses[])
       'Patient Name': v.cpg_patientname || '',
       'File Number/Patient ID': v.cpg_filenumberpatientid || '',
       'Mobile Number': v.cpg_mobilenumber || '',
-      'Examination Date': date(v.cpg_date),
+      'Examination Date': clockDate(v.cpg_date),
       'Doctor Name (DotCare)': v.cpg_doctornamedotcare || '',
       'Doctor Name': formatted(v, '_cpg_doctorname_value'),
       'Doctor Email': v.cpg_doctoremail || '',

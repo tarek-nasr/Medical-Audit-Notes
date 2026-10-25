@@ -8,6 +8,7 @@ import { DataTable, type DataTableColumn } from '../tables/DataTable';
 import { ListPageHeader } from '../tables/ListPageHeader';
 import { formatText, formatNumber } from '../../utils/format';
 import { fetchAllPages } from '../../utils/dataverse';
+import { localDateKey } from '../../utils/dates';
 
 // cpg_auditornameformula/cpg_auditdateformula are genuine formula columns on the audit note
 // (server-computed text, not a lookup FormattedValue companion), so — unlike most "…name"
@@ -88,7 +89,7 @@ export function KsaOverusesList() {
   const [createdTo, setCreatedTo] = useState('');
   const [buFilter, setBuFilter] = useState('');
   const [businessUnitMap, setBusinessUnitMap] = useState<Map<string, string>>(new Map());
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateKey();
 
   useEffect(() => {
     let cancelled = false;
@@ -162,7 +163,7 @@ export function KsaOverusesList() {
         ]
           .filter(Boolean)
           .some((v) => v!.toLowerCase().includes(q));
-      const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(r.createdon.substring(0, 10), createdFrom, createdTo));
+      const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(localDateKey(r.createdon), createdFrom, createdTo));
       const matchesBu = !buFilter || patient?._cpg_businessunit_value === buFilter;
       return matchesSearch && matchesBu && matchesCreated;
     });

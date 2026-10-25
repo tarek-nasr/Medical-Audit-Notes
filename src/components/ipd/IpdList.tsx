@@ -16,8 +16,9 @@ import { AssignUserModal } from '../opd/AssignUserModal';
 import { exportIpdToExcel } from './exportIpdExcel';
 import { Loader } from '../common/Loader';
 import { useToast } from '../Toast';
-import { formatDate } from '../../utils/format';
+import { formatClockDate } from '../../utils/format';
 import '../../styles/opd-audit.css';
+import { clockDateKey, clockDayRangeFilter, localDateKey, localDayRangeFilter } from '../../utils/dates';
 
 // Unlike OPD/ER, IPD has no diagnosis-based gate on its base list — every visit is shown,
 // audited or not, matching the legacy web resource (which loads /ipd_visits with no $filter
@@ -101,11 +102,11 @@ function odEsc(v: string): string {
   return v.replace(/'/g, "''");
 }
 
-function buildDateRangeFilter(field: string, fromV: string, toV: string): string {
+function buildDateRangeFilter(field: string, fromV: string, toV: string, clockTime = false): string {
   if (!fromV && !toV) return '';
   const lower = fromV && toV ? fromV : fromV || toV;
   const upper = fromV && toV ? toV : fromV || toV;
-  return `(${field} ge ${lower}T00:00:00Z and ${field} le ${upper}T23:59:59Z)`;
+  return clockTime ? clockDayRangeFilter(field, lower, upper) : localDayRangeFilter(field, lower, upper);
 }
 
 function dateInRange(d: string, from: string, to: string): boolean {
@@ -263,9 +264,9 @@ function buildVisitODataFilter(f: VisitFilterState): string {
   if (f.businessUnits.size) parts.push(`(${Array.from(f.businessUnits).map((x) => `ipd_bu eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.owners.size) parts.push(`(${Array.from(f.owners).map((x) => `_ownerid_value eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.admissionStatus) parts.push(`cpg_admissionstatus eq ${parseInt(f.admissionStatus, 10)}`);
-  const admissionRange = buildDateRangeFilter('ipd_accommodationstartdate', f.admissionFrom, f.admissionTo);
+  const admissionRange = buildDateRangeFilter('ipd_accommodationstartdate', f.admissionFrom, f.admissionTo, true);
   if (admissionRange) parts.push(admissionRange);
-  const dischargeRange = buildDateRangeFilter('ipd_medicaldischargedate', f.dischargeFrom, f.dischargeTo);
+  const dischargeRange = buildDateRangeFilter('ipd_medicaldischargedate', f.dischargeFrom, f.dischargeTo, true);
   if (dischargeRange) parts.push(dischargeRange);
   return parts.join(' and ');
 }
@@ -323,7 +324,7 @@ export function IpdList() {
   const toast = useToast();
   const tableWrapRef = useRef<HTMLDivElement>(null);
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateKey();
 
   function loadAudits() {
     setAuditsLoading(true);
@@ -473,10 +474,10 @@ export function IpdList() {
       const matchesActualClass = actualClasses.size === 0 || actualClasses.has(r.ipd_actualclass || '');
       const matchesEffectiveClass = effectiveClasses.size === 0 || effectiveClasses.has(r.ipd_effectiveclass || '');
       const matchesBusinessUnit = businessUnits.size === 0 || businessUnits.has(r.ipd_bu || '');
-      const matchesAdmissionRange = !(admissionFrom || admissionTo) || (!!r.ipd_accommodationstartdate && dateInRange(r.ipd_accommodationstartdate.substring(0, 10), admissionFrom, admissionTo));
-      const matchesDischargeRange = !(dischargeFrom || dischargeTo) || (!!r.ipd_medicaldischargedate && dateInRange(r.ipd_medicaldischargedate.substring(0, 10), dischargeFrom, dischargeTo));
+      const matchesAdmissionRange = !(admissionFrom || admissionTo) || (!!r.ipd_accommodationstartdate && dateInRange(clockDateKey(r.ipd_accommodationstartdate), admissionFrom, admissionTo));
+      const matchesDischargeRange = !(dischargeFrom || dischargeTo) || (!!r.ipd_medicaldischargedate && dateInRange(clockDateKey(r.ipd_medicaldischargedate), dischargeFrom, dischargeTo));
       const auditDateValue = audit?.cpg_auditdate || audit?.modifiedon;
-      const matchesAuditDate = !(auditDateFrom || auditDateTo) || (!!auditDateValue && dateInRange(auditDateValue.substring(0, 10), auditDateFrom, auditDateTo));
+      const matchesAuditDate = !(auditDateFrom || auditDateTo) || (!!auditDateValue && dateInRange(localDateKey(auditDateValue), auditDateFrom, auditDateTo));
       const ok =
         matchesSearch &&
         matchesAudit &&
@@ -831,9 +832,9 @@ export function IpdList() {
                           <div style={{ fontSize: 10, color: 'var(--muted)' }}>Eff: {r.ipd_effectiveclass || '–'}</div>
                         </td>
                         <td>{ownerName || '–'}</td>
-                        <td style={{ fontFamily: 'var(--mono)' }}>{formatDate(r.ipd_accommodationstartdate)}</td>
-                        <td style={{ fontFamily: 'var(--mono)' }}>{formatDate(r.ipd_medicaldischargedate)}</td>
-                        <td style={{ fontFamily: 'var(--mono)' }}>{formatDate(r.ipd_examinationdate)}</td>
+                        <td style={{ fontFamily: 'var(--mono)' }}>{formatClockDate(r.ipd_accommodationstartdate)}</td>
+                        <td style={{ fontFamily: 'var(--mono)' }}>{formatClockDate(r.ipd_medicaldischargedate)}</td>
+                        <td style={{ fontFamily: 'var(--mono)' }}>{formatClockDate(r.ipd_examinationdate)}</td>
                         <td>
                           {audited ? <span className="oa-badge green">✓ Audited</span> : <span className="oa-badge gray">⏳ Pending</span>}
                         </td>

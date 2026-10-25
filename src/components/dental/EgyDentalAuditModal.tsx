@@ -14,7 +14,7 @@ import { useToast } from '../Toast';
 import { Loader } from '../common/Loader';
 import { useConfirm } from '../../hooks/useConfirm';
 import { enumToOptions, YES_NO_OPTIONS } from '../opd/enumOptions';
-import { formatDate } from '../../utils/format';
+import { formatDate, formatClockDate } from '../../utils/format';
 
 interface EgyDentalAuditModalProps {
   record: Cpg_egy_dentalauditnoteses;
@@ -389,7 +389,7 @@ export function EgyDentalAuditModal({ record, onClose, onSaved, onDeactivated }:
           <div><div className="oa-vbl">Patient</div><div className="oa-vbv">{record.cpg_patientname || '–'}</div></div>
           <div><div className="oa-vbl">File Number</div><div className="oa-vbv mo">{record.cpg_filenumberpatientid || '–'}</div></div>
           <div><div className="oa-vbl">Mobile</div><div className="oa-vbv">{record.cpg_mobilenumber || '–'}</div></div>
-          <div><div className="oa-vbl">Examination Date</div><div className="oa-vbv mo">{formatDate(record.cpg_date)}</div></div>
+          <div><div className="oa-vbl">Examination Date</div><div className="oa-vbv mo">{formatClockDate(record.cpg_date)}</div></div>
           <div><div className="oa-vbl">Doctor (Dot Care)</div><div className="oa-vbv">{record.cpg_doctornamedotcare || '–'}</div></div>
           <div><div className="oa-vbl">Specialty</div><div className="oa-vbv">{record.cpg_specialty || '–'}</div></div>
           <div><div className="oa-vbl">Account</div><div className="oa-vbv">{record.cpg_account || '–'}</div></div>

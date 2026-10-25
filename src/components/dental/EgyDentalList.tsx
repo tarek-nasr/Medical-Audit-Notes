@@ -14,8 +14,9 @@ import { AssignUserModal } from '../opd/AssignUserModal';
 import { exportEgyDentalToExcel } from './exportDentalExcel';
 import { Loader } from '../common/Loader';
 import { useToast } from '../Toast';
-import { formatDate } from '../../utils/format';
+import { formatClockDate } from '../../utils/format';
 import '../../styles/opd-audit.css';
+import { clockDateKey, clockDayRangeFilter, localDateKey, localDayRangeFilter } from '../../utils/dates';
 
 const BASE_FILTER = 'statecode eq 0';
 
@@ -191,11 +192,11 @@ async function loadOptionsFullScan(): Promise<FilterOptions> {
   };
 }
 
-function buildDateRangeFilter(field: string, fromV: string, toV: string): string {
+function buildDateRangeFilter(field: string, fromV: string, toV: string, clockTime = false): string {
   if (!fromV && !toV) return '';
   const lower = fromV && toV ? fromV : fromV || toV;
   const upper = fromV && toV ? toV : fromV || toV;
-  return `(${field} ge ${lower}T00:00:00Z and ${field} le ${upper}T23:59:59Z)`;
+  return clockTime ? clockDayRangeFilter(field, lower, upper) : localDayRangeFilter(field, lower, upper);
 }
 
 interface FilterState {
@@ -237,7 +238,7 @@ function buildODataFilter(f: FilterState): string {
   if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `cpg_specialty eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.doctors.size) parts.push(`(${Array.from(f.doctors).map((x) => `cpg_doctornamedotcare eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.businessUnits.size) parts.push(`(${Array.from(f.businessUnits).map((x) => `cpg_bu eq '${odEsc(x)}'`).join(' or ')})`);
-  const examRange = buildDateRangeFilter('cpg_date', f.examDateFrom, f.examDateTo);
+  const examRange = buildDateRangeFilter('cpg_date', f.examDateFrom, f.examDateTo, true);
   if (examRange) parts.push(examRange);
   const auditRange = buildDateRangeFilter('cpg_auditdate', f.auditDateFrom, f.auditDateTo);
   if (auditRange) parts.push(auditRange);
@@ -298,7 +299,7 @@ export function EgyDentalList() {
   const toast = useToast();
   const tableWrapRef = useRef<HTMLDivElement>(null);
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateKey();
 
   // Filter-dropdown option lists: always computed from every matching record in the table, not
   // just the TOP_ROWS default snapshot — otherwise older records outside that snapshot would
@@ -418,8 +419,8 @@ export function EgyDentalList() {
       const matchesSpecialty = specialties.size === 0 || specialties.has((r.cpg_specialty || '').toLowerCase());
       const matchesDoctor = doctors.size === 0 || (!!r.cpg_doctornamedotcare && doctors.has(r.cpg_doctornamedotcare.trim().toLowerCase()));
       const matchesBusinessUnit = businessUnits.size === 0 || businessUnits.has((r.cpg_bu || '').toLowerCase());
-      const matchesExamDate = !(examDateFrom || examDateTo) || (!!r.cpg_date && dateInRange(r.cpg_date.substring(0, 10), examDateFrom, examDateTo));
-      const matchesAuditDate = !(auditDateFrom || auditDateTo) || (!!r.cpg_auditdate && dateInRange(r.cpg_auditdate.substring(0, 10), auditDateFrom, auditDateTo));
+      const matchesExamDate = !(examDateFrom || examDateTo) || (!!r.cpg_date && dateInRange(clockDateKey(r.cpg_date), examDateFrom, examDateTo));
+      const matchesAuditDate = !(auditDateFrom || auditDateTo) || (!!r.cpg_auditdate && dateInRange(localDateKey(r.cpg_auditdate), auditDateFrom, auditDateTo));
       const ok =
         matchesSearch &&
         matchesAudit &&
@@ -716,7 +717,7 @@ export function EgyDentalList() {
                             onChange={(e) => toggleRowSelected(r.cpg_egy_dentalauditnotesid, e.target.checked)}
                           />
                         </td>
-                        <td style={{ fontFamily: 'var(--mono)' }}>{formatDate(r.cpg_date)}</td>
+                        <td style={{ fontFamily: 'var(--mono)' }}>{formatClockDate(r.cpg_date)}</td>
                         <td style={{ fontWeight: 600 }}>{r.cpg_patientname || '–'}</td>
                         <td style={{ fontFamily: 'var(--mono)', color: 'var(--gold-dark)' }}>{r.cpg_filenumberpatientid || '–'}</td>
                         <td>{r.cpg_doctornamedotcare || '–'}</td>

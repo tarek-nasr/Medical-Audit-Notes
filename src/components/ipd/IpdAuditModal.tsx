@@ -37,7 +37,7 @@ import { useToast } from '../Toast';
 import { Loader } from '../common/Loader';
 import { useConfirm } from '../../hooks/useConfirm';
 import { enumToOptions, YES_NO_OPTIONS } from '../opd/enumOptions';
-import { formatDate } from '../../utils/format';
+import { formatDate, formatClockDate } from '../../utils/format';
 
 interface IpdAuditModalProps {
   visit: Ipd_visits;
@@ -643,7 +643,7 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
           <div><div className="oa-vbl">Doctor Name</div><div className="oa-vbv">{visit.ipd_doctorname || '–'}</div></div>
           <div><div className="oa-vbl">Age</div><div className="oa-vbv">{visit.cpg_patientage ?? '–'}</div></div>
           <div><div className="oa-vbl">Specialty</div><div className="oa-vbv">{visit.ipd_mainspecialty || '–'}</div></div>
-          <div><div className="oa-vbl">Admission Date</div><div className="oa-vbv mo">{formatDate(visit.ipd_accommodationstartdate)}</div></div>
+          <div><div className="oa-vbl">Admission Date</div><div className="oa-vbv mo">{formatClockDate(visit.ipd_accommodationstartdate)}</div></div>
           <div><div className="oa-vbl">Financial Status</div><div className="oa-vbv" style={{ fontSize: 11 }}>{visit.ipd_financialstatus || '–'}</div></div>
           <div><div className="oa-vbl">Contractor</div><div className="oa-vbv" style={{ fontSize: 11 }}>{visit.ipd_contractorcompany || '–'}</div></div>
           <div style={{ gridColumn: 'span 2' }}><div className="oa-vbl">Diagnosis</div><div className="oa-vbv" style={{ fontSize: 11, lineHeight: 1.3 }}>{visit.ipd_diagnosis || '–'}</div></div>

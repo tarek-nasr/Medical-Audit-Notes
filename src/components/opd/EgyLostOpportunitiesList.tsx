@@ -8,8 +8,9 @@ import { useRefLists } from '../../hooks/useRefLists';
 import { DataTable, type DataTableColumn } from '../tables/DataTable';
 import { ListPageHeader } from '../tables/ListPageHeader';
 import { enumToOptions } from './enumOptions';
-import { formatText, formatNumber, formatDate } from '../../utils/format';
+import { formatText, formatNumber, formatClockDate } from '../../utils/format';
 import { fetchAllPages } from '../../utils/dataverse';
+import { localDateKey } from '../../utils/dates';
 
 function dateInRange(d: string, from: string, to: string): boolean {
   if (!from && !to) return true;
@@ -89,7 +90,7 @@ export function EgyLostOpportunitiesList() {
   const [createdFrom, setCreatedFrom] = useState('');
   const [createdTo, setCreatedTo] = useState('');
   const [businessUnitMap, setBusinessUnitMap] = useState<Map<string, string>>(new Map());
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateKey();
   const refLists = useRefLists();
 
   const clvMap = useMemo(() => new Map(refLists.clvs.map((c) => [c.id, c.label])), [refLists.clvs]);
@@ -110,7 +111,7 @@ export function EgyLostOpportunitiesList() {
     () => [
       { key: 'patient', header: 'Patient', render: (r) => formatText(patientOf(r)?.cpg_patientname) },
       { key: 'fileNumber', header: 'File Number/Patient ID', render: (r) => formatText(patientOf(r)?.cpg_filenumberpatientid) },
-      { key: 'date', header: 'Date', render: (r) => formatDate(patientOf(r)?.cpg_date) },
+      { key: 'date', header: 'Date', render: (r) => formatClockDate(patientOf(r)?.cpg_date) },
       { key: 'diagnosis', header: 'Diagnosis', render: (r) => formatText(patientOf(r)?.cpg_diagnosis2) },
       {
         key: 'specialties',
@@ -166,7 +167,7 @@ export function EgyLostOpportunitiesList() {
       const matchesType = !typeFilter || String(r.cpg_type) === typeFilter;
       const matchesStatus = !statusFilter || String(r.cpg_status) === statusFilter;
       const matchesBu = !buFilter || patientOf(r)?._cpg_businessunit_value === buFilter;
-      const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(r.createdon.substring(0, 10), createdFrom, createdTo));
+      const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(localDateKey(r.createdon), createdFrom, createdTo));
       return matchesSearch && matchesType && matchesStatus && matchesBu && matchesCreated;
     });
   }, [rows, search, typeFilter, statusFilter, buFilter, createdFrom, createdTo, clvMap, cmpMap]);

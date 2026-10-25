@@ -16,8 +16,9 @@ import { AssignUserModal } from './AssignUserModal';
 import { exportKsaOpdToExcel } from './exportKsaOpdExcel';
 import { Loader } from '../common/Loader';
 import { useToast } from '../Toast';
-import { formatDate } from '../../utils/format';
+import { formatClockDate } from '../../utils/format';
 import '../../styles/opd-audit.css';
+import { clockDateKey, clockDayRangeFilter, localDateKey, localDayRangeFilter } from '../../utils/dates';
 
 // Matches the KSA OPD Dataverse view: active records that have a Business Unit (records with no
 // diagnosis are included).
@@ -291,13 +292,13 @@ async function loadOptionsFullScan(): Promise<FilterOptions> {
 }
 
 // Mirrors dateInRange's semantics for the server-side OData filter: only From set → exact date
-// only; only To set → exact date only; both set → inclusive range. Uses "ge dayT00:00:00Z and
-// le dayT23:59:59Z" per day, matching EgyOpdList's convention.
-function buildDateRangeFilter(field: string, fromV: string, toV: string): string {
+// only; only To set → exact date only; both set → inclusive range. clockTime picks how a day is
+// matched — see utils/dates.ts.
+function buildDateRangeFilter(field: string, fromV: string, toV: string, clockTime = false): string {
   if (!fromV && !toV) return '';
   const lower = fromV && toV ? fromV : fromV || toV;
   const upper = fromV && toV ? toV : fromV || toV;
-  return `(${field} ge ${lower}T00:00:00Z and ${field} le ${upper}T23:59:59Z)`;
+  return clockTime ? clockDayRangeFilter(field, lower, upper) : localDayRangeFilter(field, lower, upper);
 }
 
 interface FilterState {
@@ -350,7 +351,7 @@ function buildODataFilter(f: FilterState): string {
   if (f.accounts.size) parts.push(`(${Array.from(f.accounts).map((x) => `cpg_accounts eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.diagnoses.size) parts.push(`(${Array.from(f.diagnoses).map((x) => `contains(cpg_diagnosis2,'${odEsc(x)}')`).join(' or ')})`);
   if (f.businessUnits.size) parts.push(`(${Array.from(f.businessUnits).map((x) => `_cpg_businessunit_value eq '${odEsc(x)}'`).join(' or ')})`);
-  const examRange = buildDateRangeFilter('cpg_date', f.examDateFrom, f.examDateTo);
+  const examRange = buildDateRangeFilter('cpg_date', f.examDateFrom, f.examDateTo, true);
   if (examRange) parts.push(examRange);
   const auditRange = buildDateRangeFilter('cpg_auditdate', f.auditDateFrom, f.auditDateTo);
   if (auditRange) parts.push(auditRange);
@@ -415,7 +416,7 @@ export function KsaOpdList() {
   const toast = useToast();
   const tableWrapRef = useRef<HTMLDivElement>(null);
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateKey();
 
   // Filter-dropdown option lists: always computed from every matching record in the table, not
   // just the TOP_ROWS default snapshot — otherwise older records outside that snapshot would
@@ -562,8 +563,8 @@ export function KsaOpdList() {
       const matchesAccount = accounts.size === 0 || accounts.has((r.cpg_accounts || '').toLowerCase());
       const matchesDiagnosis = diagnoses.size === 0 || Array.from(diagnoses).some((code) => r.cpg_diagnosis2?.includes(code));
       const matchesBusinessUnit = businessUnits.size === 0 || businessUnits.has(r._cpg_businessunit_value || '');
-      const matchesExamDate = !(examDateFrom || examDateTo) || (!!r.cpg_date && dateInRange(r.cpg_date.substring(0, 10), examDateFrom, examDateTo));
-      const matchesAuditDate = !(auditDateFrom || auditDateTo) || (!!r.cpg_auditdate && dateInRange(r.cpg_auditdate.substring(0, 10), auditDateFrom, auditDateTo));
+      const matchesExamDate = !(examDateFrom || examDateTo) || (!!r.cpg_date && dateInRange(clockDateKey(r.cpg_date), examDateFrom, examDateTo));
+      const matchesAuditDate = !(auditDateFrom || auditDateTo) || (!!r.cpg_auditdate && dateInRange(localDateKey(r.cpg_auditdate), auditDateFrom, auditDateTo));
       const ok =
         matchesSearch &&
         matchesAudit &&
@@ -871,7 +872,7 @@ export function KsaOpdList() {
                         <td style={{ fontFamily: 'var(--mono)', color: 'var(--gold-dark)' }}>{r.cpg_filenumber || '–'}</td>
                         <td>{r.cpg_doctornamedotcare || '–'}</td>
                         <td><span className="oa-badge blue">{r.cpg_specialtydotcare || '–'}</span></td>
-                        <td style={{ fontFamily: 'var(--mono)' }}>{formatDate(r.cpg_date)}</td>
+                        <td style={{ fontFamily: 'var(--mono)' }}>{formatClockDate(r.cpg_date)}</td>
                         <td><div className="oa-diag" title={r.cpg_accounts || ''}>{r.cpg_accounts || '–'}</div></td>
                         <td><div className="oa-diag" title={r.cpg_diagnosis2 || ''}>{r.cpg_diagnosis2 || '–'}</div></td>
                         <td>
