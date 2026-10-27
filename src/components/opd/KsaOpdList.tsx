@@ -85,6 +85,8 @@ const SELECT_FIELDS = [
   'cpg_leakagedatetocall',
   'cpg_servicesrequested',
   'cpg_servicesrequired',
+  'cpg_documentation',
+  'cpg_cpgcompliance',
   'cpg_servicesdone',
   'cpg_recommendationforcomprehensiveness',
   'cpg_comprehensivenessdatetocall',
