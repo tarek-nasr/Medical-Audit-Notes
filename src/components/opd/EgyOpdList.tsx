@@ -326,15 +326,16 @@ function buildODataFilter(f: FilterState): string {
   else if (f.auditStatusFilter === 'no') parts.push("(cpg_auditdate eq null and not contains(cpg_filereviewed,'Yes'))");
   // Payment Type/Specialty/Doctor/Account values are free text and often the same choice
   // entered with different casing (e.g. "Cash" and "cash"); options are deduplicated
-  // case-insensitively and the filter values are lowercased. Dataverse's default collation is
-  // case-insensitive, so a plain `eq` still matches every casing. tolower() isn't needed, and
-  // this environment rejects it outright (0x8006088a "The 'tolower' function isn't supported").
-  if (f.paymentTypeFilter) parts.push(`cpg_paymenttype eq '${odEsc(f.paymentTypeFilter)}'`);
+  // case-insensitively and the filter values are lowercased and trimmed. Dataverse's default
+  // collation is case-insensitive, but `eq` doesn't ignore stray spaces ("Pulmonary medicine "
+  // in some BUs), so `contains` is used; the exact trimmed match is re-applied client-side.
+  // tolower() isn't an option — this environment rejects it (0x8006088a).
+  if (f.paymentTypeFilter) parts.push(`contains(cpg_paymenttype,'${odEsc(f.paymentTypeFilter)}')`);
   if (f.owners.size) parts.push(`(${Array.from(f.owners).map((x) => `_ownerid_value eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.auditors.size) parts.push(`(${Array.from(f.auditors).map((x) => `_cpg_auditorname_value eq '${odEsc(x)}'`).join(' or ')})`);
-  if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `cpg_specialtydotcare eq '${odEsc(x)}'`).join(' or ')})`);
-  if (f.doctors.size) parts.push(`(${Array.from(f.doctors).map((x) => `cpg_doctornamedotcare eq '${odEsc(x)}'`).join(' or ')})`);
-  if (f.accounts.size) parts.push(`(${Array.from(f.accounts).map((x) => `cpg_accounts eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `contains(cpg_specialtydotcare,'${odEsc(x)}')`).join(' or ')})`);
+  if (f.doctors.size) parts.push(`(${Array.from(f.doctors).map((x) => `contains(cpg_doctornamedotcare,'${odEsc(x)}')`).join(' or ')})`);
+  if (f.accounts.size) parts.push(`(${Array.from(f.accounts).map((x) => `contains(cpg_accounts,'${odEsc(x)}')`).join(' or ')})`);
   if (f.diagnoses.size) parts.push(`(${Array.from(f.diagnoses).map((x) => `contains(cpg_diagnosis2,'${odEsc(x)}')`).join(' or ')})`);
   if (f.businessUnits.size) parts.push(`(${Array.from(f.businessUnits).map((x) => `_cpg_businessunit_value eq '${odEsc(x)}'`).join(' or ')})`);
   const examRange = buildDateRangeFilter('cpg_date', f.examDateFrom, f.examDateTo, true);
@@ -535,12 +536,12 @@ export function EgyOpdList() {
           .some((v) => v!.toLowerCase().includes(q));
       const audit = isAudited(r);
       const matchesAudit = !auditStatusFilter || (auditStatusFilter === 'yes' ? audit : !audit);
-      const matchesPayment = !paymentTypeFilter || (r.cpg_paymenttype || '').toLowerCase() === paymentTypeFilter;
+      const matchesPayment = !paymentTypeFilter || (r.cpg_paymenttype || '').trim().toLowerCase() === paymentTypeFilter;
       const matchesOwner = owners.size === 0 || owners.has((r as WithOwnerLookup)._ownerid_value || '');
       const matchesAuditor = auditors.size === 0 || auditors.has(r._cpg_auditorname_value || '');
-      const matchesSpecialty = specialties.size === 0 || specialties.has((r.cpg_specialtydotcare || '').toLowerCase());
+      const matchesSpecialty = specialties.size === 0 || specialties.has((r.cpg_specialtydotcare || '').trim().toLowerCase());
       const matchesDoctor = doctors.size === 0 || (!!r.cpg_doctornamedotcare && doctors.has(r.cpg_doctornamedotcare.trim().toLowerCase()));
-      const matchesAccount = accounts.size === 0 || accounts.has((r.cpg_accounts || '').toLowerCase());
+      const matchesAccount = accounts.size === 0 || accounts.has((r.cpg_accounts || '').trim().toLowerCase());
       const matchesDiagnosis = diagnoses.size === 0 || Array.from(diagnoses).some((code) => r.cpg_diagnosis2?.includes(code));
       const matchesBusinessUnit = businessUnits.size === 0 || businessUnits.has(r._cpg_businessunit_value || '');
       const matchesExamDate = !(examDateFrom || examDateTo) || (!!r.cpg_date && dateInRange(clockDateKey(r.cpg_date), examDateFrom, examDateTo));

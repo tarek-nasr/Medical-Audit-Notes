@@ -227,17 +227,17 @@ function buildODataFilter(f: FilterState): string {
   }
   if (f.auditStatusFilter === 'yes') parts.push("(cpg_auditdate ne null or contains(cpg_filereviewed,'Yes'))");
   else if (f.auditStatusFilter === 'no') parts.push("(cpg_auditdate eq null and not contains(cpg_filereviewed,'Yes'))");
-  // Dataverse's default collation is case-insensitive, so a plain `eq` already matches
-  // regardless of case — tolower() isn't needed, and this environment rejects it outright
-  // (0x8006088a "The 'tolower' function isn't supported").
-  if (f.paymentTypeFilter) parts.push(`cpg_paymenttype eq '${odEsc(f.paymentTypeFilter)}'`);
+  // Dataverse's default collation is case-insensitive, but `eq` doesn't ignore stray spaces in
+  // the free-text values, so `contains` is used; the exact trimmed match is re-applied
+  // client-side. tolower() isn't an option — this environment rejects it (0x8006088a).
+  if (f.paymentTypeFilter) parts.push(`contains(cpg_paymenttype,'${odEsc(f.paymentTypeFilter)}')`);
   if (f.docComplianceFilter) parts.push(`cpg_documentationcompliance eq ${f.docComplianceFilter}`);
   if (f.ttpComplianceFilter) parts.push(`cpg_ttpcompliance eq ${f.ttpComplianceFilter}`);
   if (f.owners.size) parts.push(`(${Array.from(f.owners).map((x) => `_ownerid_value eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.auditors.size) parts.push(`(${Array.from(f.auditors).map((x) => `_cpg_auditorname_value eq '${odEsc(x)}'`).join(' or ')})`);
-  if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `cpg_specialty eq '${odEsc(x)}'`).join(' or ')})`);
-  if (f.doctors.size) parts.push(`(${Array.from(f.doctors).map((x) => `cpg_doctornamedotcare eq '${odEsc(x)}'`).join(' or ')})`);
-  if (f.businessUnits.size) parts.push(`(${Array.from(f.businessUnits).map((x) => `cpg_bu eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `contains(cpg_specialty,'${odEsc(x)}')`).join(' or ')})`);
+  if (f.doctors.size) parts.push(`(${Array.from(f.doctors).map((x) => `contains(cpg_doctornamedotcare,'${odEsc(x)}')`).join(' or ')})`);
+  if (f.businessUnits.size) parts.push(`(${Array.from(f.businessUnits).map((x) => `contains(cpg_bu,'${odEsc(x)}')`).join(' or ')})`);
   const examRange = buildDateRangeFilter('cpg_date', f.examDateFrom, f.examDateTo, true);
   if (examRange) parts.push(examRange);
   const auditRange = buildDateRangeFilter('cpg_auditdate', f.auditDateFrom, f.auditDateTo);
@@ -411,14 +411,14 @@ export function EgyDentalList() {
         !q || [r.cpg_patientname, r.cpg_mobilenumber, r.cpg_doctornamedotcare, r.cpg_specialty].filter(Boolean).some((v) => v!.toLowerCase().includes(q));
       const audit = isAudited(r);
       const matchesAudit = !auditStatusFilter || (auditStatusFilter === 'yes' ? audit : !audit);
-      const matchesPayment = !paymentTypeFilter || (r.cpg_paymenttype || '').toLowerCase() === paymentTypeFilter;
+      const matchesPayment = !paymentTypeFilter || (r.cpg_paymenttype || '').trim().toLowerCase() === paymentTypeFilter;
       const matchesDocCompliance = !docComplianceFilter || String(r.cpg_documentationcompliance) === docComplianceFilter;
       const matchesTtpCompliance = !ttpComplianceFilter || String(r.cpg_ttpcompliance) === ttpComplianceFilter;
       const matchesOwner = owners.size === 0 || owners.has((r as WithOwnerLookup)._ownerid_value || '');
       const matchesAuditor = auditors.size === 0 || auditors.has(r._cpg_auditorname_value || '');
-      const matchesSpecialty = specialties.size === 0 || specialties.has((r.cpg_specialty || '').toLowerCase());
+      const matchesSpecialty = specialties.size === 0 || specialties.has((r.cpg_specialty || '').trim().toLowerCase());
       const matchesDoctor = doctors.size === 0 || (!!r.cpg_doctornamedotcare && doctors.has(r.cpg_doctornamedotcare.trim().toLowerCase()));
-      const matchesBusinessUnit = businessUnits.size === 0 || businessUnits.has((r.cpg_bu || '').toLowerCase());
+      const matchesBusinessUnit = businessUnits.size === 0 || businessUnits.has((r.cpg_bu || '').trim().toLowerCase());
       const matchesExamDate = !(examDateFrom || examDateTo) || (!!r.cpg_date && dateInRange(clockDateKey(r.cpg_date), examDateFrom, examDateTo));
       const matchesAuditDate = !(auditDateFrom || auditDateTo) || (!!r.cpg_auditdate && dateInRange(localDateKey(r.cpg_auditdate), auditDateFrom, auditDateTo));
       const ok =
