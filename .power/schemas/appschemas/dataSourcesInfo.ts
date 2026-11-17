@@ -1932,6 +1932,34 @@ export const dataSourcesInfo = {
     "dataSourceType": "Dataverse",
     "apis": {}
   },
+  "cpg_inappropriateconsultations": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cpg_inappropriateconsultationid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "cpg_inappropriateinvestigations": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cpg_inappropriateinvestigationid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "cpg_inappropriatemedications": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cpg_inappropriatemedicationid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "cpg_inappropriateprocedures": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cpg_inappropriateprocedureid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "cpg_ksa_clvdentals": {
     "tableId": "",
     "version": "",
@@ -1995,6 +2023,27 @@ export const dataSourcesInfo = {
     "dataSourceType": "Dataverse",
     "apis": {}
   },
+  "cpg_procedures": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cpg_procedureid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "cpg_riskfactor_egy_ermedicalaudits": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cpg_riskfactor_egy_ermedicalauditid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "cpg_riskfactor_ksaermedicalaudits": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cpg_riskfactor_ksaermedicalauditid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "cpg_riskfactors": {
     "tableId": "",
     "version": "",
@@ -2006,6 +2055,20 @@ export const dataSourcesInfo = {
     "tableId": "",
     "version": "",
     "primaryKey": "cpg_screeningprogramid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "cpg_ttpfup_egyermedicalaudits": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cpg_ttpfup_egyermedicalauditid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "cpg_ttpfup_ksaermedicalaudits": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "cpg_ttpfup_ksaermedicalauditid",
     "dataSourceType": "Dataverse",
     "apis": {}
   },

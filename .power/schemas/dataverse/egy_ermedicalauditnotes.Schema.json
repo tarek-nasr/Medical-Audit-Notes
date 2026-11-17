@@ -113,6 +113,37 @@
           "x-ms-read-only": true,
           "maxLength": 200
         },
+        "cpg_auditteam": {
+          "type": "string",
+          "title": "Audit Team",
+          "x-ms-dataverse-attribute": "cpg_auditteam",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_AuditTeam",
+          "enum": [
+            "Risk Management",
+            "Medical Audit"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "79775386-d846-f111-bec7-000d3a4b5321",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Audit Team",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_auditteamname": {
+          "type": "string",
+          "title": "cpg_auditteamname",
+          "x-ms-dataverse-attribute": "cpg_auditteamname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_auditteamName",
+          "x-ms-read-only": true
+        },
         "cpg_bu": {
           "type": "string",
           "title": "BU",
@@ -348,6 +379,40 @@
           "x-ms-dataverse-type": "DateTimeType",
           "x-ms-schema-name": "cpg_ComprehensivenessDateToCall"
         },
+        "cpg_consultationappropriate": {
+          "type": "string",
+          "title": "Consultation Appropriate",
+          "x-ms-dataverse-attribute": "cpg_consultationappropriate",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_ConsultationAppropriate",
+          "enum": [
+            "Yes",
+            "No",
+            "N/A"
+          ],
+          "x-ms-enum-values": [
+            1,
+            2,
+            3
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "29ef9d1b-c8dd-f111-84ea-00224882d001",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "YesNoNA",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_consultationappropriatename": {
+          "type": "string",
+          "title": "cpg_consultationappropriatename",
+          "x-ms-dataverse-attribute": "cpg_consultationappropriatename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_consultationappropriateName",
+          "x-ms-read-only": true
+        },
         "cpg_consultationrequest": {
           "type": "string",
           "title": "Consultation Request",
@@ -508,6 +573,37 @@
           "x-ms-dataverse-attribute": "cpg_diseasestatusname",
           "x-ms-dataverse-type": "VirtualType",
           "x-ms-schema-name": "cpg_diseasestatusName",
+          "x-ms-read-only": true
+        },
+        "cpg_dispositiondischargestatus": {
+          "type": "string",
+          "title": "Disposition / Discharge Status",
+          "x-ms-dataverse-attribute": "cpg_dispositiondischargestatus",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_DispositionDischargeStatus",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "ba39dba2-9ee1-f111-84ea-00224882d001",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Disposition / Discharge Status",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_dispositiondischargestatusname": {
+          "type": "string",
+          "title": "cpg_dispositiondischargestatusname",
+          "x-ms-dataverse-attribute": "cpg_dispositiondischargestatusname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_dispositiondischargestatusName",
           "x-ms-read-only": true
         },
         "cpg_doctoremail": {
@@ -812,6 +908,40 @@
           "x-ms-schema-name": "cpg_indicationforerName",
           "x-ms-read-only": true
         },
+        "cpg_investigationappropriate": {
+          "type": "string",
+          "title": "Investigation Appropriate",
+          "x-ms-dataverse-attribute": "cpg_investigationappropriate",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_InvestigationAppropriate",
+          "enum": [
+            "Yes",
+            "No",
+            "N/A"
+          ],
+          "x-ms-enum-values": [
+            1,
+            2,
+            3
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "29ef9d1b-c8dd-f111-84ea-00224882d001",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "YesNoNA",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_investigationappropriatename": {
+          "type": "string",
+          "title": "cpg_investigationappropriatename",
+          "x-ms-dataverse-attribute": "cpg_investigationappropriatename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_investigationappropriateName",
+          "x-ms-read-only": true
+        },
         "cpg_labfinding": {
           "type": "string",
           "title": "Lab Finding",
@@ -833,6 +963,40 @@
           "x-ms-dataverse-attribute": "cpg_leakagedatetocall",
           "x-ms-dataverse-type": "DateTimeType",
           "x-ms-schema-name": "cpg_LeakageDatetoCall"
+        },
+        "cpg_medicationappropriate": {
+          "type": "string",
+          "title": "Medication Appropriate",
+          "x-ms-dataverse-attribute": "cpg_medicationappropriate",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_MedicationAppropriate",
+          "enum": [
+            "Yes",
+            "No",
+            "N/A"
+          ],
+          "x-ms-enum-values": [
+            1,
+            2,
+            3
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "29ef9d1b-c8dd-f111-84ea-00224882d001",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "YesNoNA",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_medicationappropriatename": {
+          "type": "string",
+          "title": "cpg_medicationappropriatename",
+          "x-ms-dataverse-attribute": "cpg_medicationappropriatename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_medicationappropriateName",
+          "x-ms-read-only": true
         },
         "cpg_mobilenumber": {
           "type": "string",
@@ -920,6 +1084,40 @@
           "x-ms-dataverse-attribute": "cpg_physicianid",
           "x-ms-dataverse-type": "IntegerType",
           "x-ms-schema-name": "cpg_PhysicianID"
+        },
+        "cpg_procedureappropriate": {
+          "type": "string",
+          "title": "Procedure Appropriate",
+          "x-ms-dataverse-attribute": "cpg_procedureappropriate",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_ProcedureAppropriate",
+          "enum": [
+            "Yes",
+            "No",
+            "N/A"
+          ],
+          "x-ms-enum-values": [
+            1,
+            2,
+            3
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "29ef9d1b-c8dd-f111-84ea-00224882d001",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "YesNoNA",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_procedureappropriatename": {
+          "type": "string",
+          "title": "cpg_procedureappropriatename",
+          "x-ms-dataverse-attribute": "cpg_procedureappropriatename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_procedureappropriateName",
+          "x-ms-read-only": true
         },
         "cpg_radfinding": {
           "type": "string",
