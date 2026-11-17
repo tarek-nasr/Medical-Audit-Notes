@@ -248,3 +248,18 @@ textarea.oa-fc { height: auto; resize: vertical; min-height: 52px; }
 .oa-cf-btn:focus-visible { outline: 2px solid var(--gold-dark); outline-offset: 2px; }
 @keyframes oa-cf-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes oa-cf-pop { from { opacity: 0; transform: scale(.95) translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Non-compliance details: one block per item type (medications, investigations, …), each a
+   titled table whose header row carries its own add button. */
+.oa-nc { margin-top: 14px; }
+.oa-nc-block + .oa-nc-block { margin-top: 14px; }
+.oa-nc-title { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font: 600 11.5px var(--sans); color: var(--text-strong, var(--text-body)); }
+.oa-nc-block.oa-invalid .oa-sg-wrap { border-color: var(--danger); }
+.oa-nc-block.oa-invalid .oa-nc-title { color: var(--danger); }
+.oa-sg th.oa-sg-act, .oa-sg td.oa-sg-act { width: 1%; text-align: right; white-space: nowrap; }
+.oa-sg td.oa-sg-empty { padding: 16px 11px; text-align: center; color: var(--text-muted, var(--text-body)); font-size: 11.5px; }
+.oa-sg tbody tr:hover td.oa-sg-empty { background: transparent; }
+.oa-th-add { height: 24px; padding: 0 10px 0 7px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--gold-dark); border-radius: 12px; background: var(--gold-dark); color: #fff; font: 600 10.5px var(--sans); text-transform: none; letter-spacing: 0; cursor: pointer; transition: background .15s ease, color .15s ease; }
+.oa-th-add .ic { font: 700 14px/1 var(--sans); margin-top: -1px; }
+.oa-th-add:hover { background: #fff; color: var(--gold-dark); }
+.oa-th-add:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--gold-soft); }

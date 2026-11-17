@@ -21,6 +21,8 @@ import { Cpg_egy_lostopportunitiesService } from '../../dataverse/services';
 import type { Cpg_egy_lostopportunities } from '../../generated/models/Cpg_egy_lostopportunitiesModel';
 import { Cpg_egy_lostopportunitiescpg_status } from '../../generated/models/Cpg_egy_lostopportunitiesModel';
 import { Cpg_overusesService } from '../../dataverse/services';
+import { Cpg_inappropriatemedicationsService } from '../../dataverse/services';
+import { Cpg_inappropriatemedicationscpg_itemflagged } from '../../generated/models/Cpg_inappropriatemedicationsModel';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
 import { SystemusersService } from '../../dataverse/services';
 import { BusinessunitsService } from '../../dataverse/services';
@@ -117,6 +119,24 @@ interface OveruseRow {
   documentationGap: YesNo;
   auditorComment: string;
   physicianReply: string;
+}
+
+// One Inappropriate Medication row, shown under CPG Compliance when Medication Appropriate is "No".
+interface MedRow {
+  key: string;
+  id?: string;
+  isNew: boolean;
+  itemFlagged: string;
+  itemDetails: string;
+  justification: string;
+}
+
+const CHOICE_NO = '2';
+const ITEM_FLAGGED_MEDICATION = '1';
+const MAX_ITEM_DETAILS_LEN = 200;
+
+function newMedRow(key: string): MedRow {
+  return { key, isNew: true, itemFlagged: ITEM_FLAGGED_MEDICATION, itemDetails: '', justification: '' };
 }
 
 function newOveruseRow(key: string): OveruseRow {
@@ -243,6 +263,9 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
   const [overuseRows, setOveruseRows] = useState<OveruseRow[]>([]);
   const [deletedOveruseIds, setDeletedOveruseIds] = useState<string[]>([]);
   const [overuseLoading, setOveruseLoading] = useState(true);
+  const [medRows, setMedRows] = useState<MedRow[]>([]);
+  const [deletedMedIds, setDeletedMedIds] = useState<string[]>([]);
+  const [medLoading, setMedLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
   const [askConfirm, confirmDialog] = useConfirm();
@@ -317,6 +340,28 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
       setOveruseRows(rows);
       setDeletedOveruseIds([]);
       setOveruseLoading(false);
+    });
+
+    setMedLoading(true);
+    Cpg_inappropriatemedicationsService.getAll({
+      select: ['cpg_inappropriatemedicationid', 'cpg_itemflagged', 'cpg_itemdetails', 'cpg_justification'],
+      filter: `_cpg_patienter_egy_value eq '${record.cpg_egy_ermedicalauditnoteid}'`,
+      orderBy: ['createdon asc'],
+    }).then((res) => {
+      if (cancelled) return;
+      const rows: MedRow[] = res.success
+        ? res.data.map((m) => ({
+            key: m.cpg_inappropriatemedicationid,
+            id: m.cpg_inappropriatemedicationid,
+            isNew: false,
+            itemFlagged: m.cpg_itemflagged != null ? String(m.cpg_itemflagged) : '',
+            itemDetails: m.cpg_itemdetails || '',
+            justification: m.cpg_justification || '',
+          }))
+        : [];
+      setMedRows(rows);
+      setDeletedMedIds([]);
+      setMedLoading(false);
     });
 
     return () => {
@@ -416,7 +461,7 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
   }
   // ' oa-invalid' when `key` failed the last save attempt — appended to the field wrapper's class.
   const inv = (key: string) => (errors[key] ? ' oa-invalid' : '');
-  const tabHasErr = (prefix: string) => Object.keys(errors).some((k) => (prefix ? k.startsWith(prefix) : !k.includes(':')));
+  const tabHasErr = (prefix: string) => Object.keys(errors).some((k) => (prefix ? k.startsWith(prefix) : !k.includes(':') || k.startsWith('im:')));
 
   function setField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -439,6 +484,27 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
   function updateLoRow(key: string, patch: Partial<LoRow>) {
     setLoRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
     clearErrors(Object.keys(patch).map((field) => `lo:${key}:${field}`));
+  }
+
+  function addMedRow() {
+    setMedRows((prev) => [...prev, newMedRow(`new-${Date.now()}-${prev.length}`)]);
+    clearErrors(['medRows']);
+  }
+  function removeMedRow(key: string) {
+    setMedRows((prev) => {
+      const row = prev.find((r) => r.key === key);
+      if (row && !row.isNew && row.id) setDeletedMedIds((ids) => [...ids, row.id!]);
+      return prev.filter((r) => r.key !== key);
+    });
+  }
+  function updateMedRow(key: string, patch: Partial<MedRow>) {
+    setMedRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+    clearErrors(Object.keys(patch).map((field) => `im:${key}:${field}`));
+  }
+  function setMedicationAppropriate(value: string) {
+    setField('medicationAppropriate', value);
+    // Choosing "No" opens Non-compliance details with one empty row ready to fill in.
+    if (value === CHOICE_NO && !medLoading && !medRows.length) addMedRow();
   }
 
   function addOveruseRow() {
@@ -485,6 +551,14 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
     for (const { key, label } of LENGTH_LIMITED_FIELDS) {
       const v = form[key] as string;
       if (v.length > MAX_TEXT_LEN) next[key] = `${label}: maximum allowed length is ${MAX_TEXT_LEN} characters (current: ${v.length})`;
+    }
+    if (form.medicationAppropriate === CHOICE_NO) {
+      if (!medRows.length) next.medRows = 'Add at least one Inappropriate Medication when Medication Appropriate is No';
+      for (const row of medRows) {
+        if (!row.itemDetails.trim()) next[`im:${row.key}:itemDetails`] = 'Item Details is required';
+        else if (row.itemDetails.length > MAX_ITEM_DETAILS_LEN) next[`im:${row.key}:itemDetails`] = `Item Details: maximum allowed length is ${MAX_ITEM_DETAILS_LEN} characters`;
+        if (!row.justification.trim()) next[`im:${row.key}:justification`] = 'Justification is required';
+      }
     }
     for (const row of loRows) {
       const field = row.type === LO_TYPE_CLV ? 'clv' : 'cmp';
@@ -609,6 +683,32 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
         }),
       );
 
+      // Inappropriate Medications only apply while Medication Appropriate is "No"; otherwise any
+      // saved rows are removed so stale non-compliance details don't linger on the record.
+      const keepMeds = form.medicationAppropriate === CHOICE_NO;
+      const medIdsToDelete = keepMeds ? deletedMedIds : [...deletedMedIds, ...medRows.filter((r) => !r.isNew && r.id).map((r) => r.id!)];
+      await Promise.all(medIdsToDelete.map((id) => Cpg_inappropriatemedicationsService.delete(id)));
+      if (keepMeds) {
+        const medResults = await Promise.all(
+          medRows.map((row) => {
+            const medBody: Record<string, unknown> = {
+              cpg_itemflagged: row.itemFlagged ? parseInt(row.itemFlagged, 10) : null,
+              cpg_itemdetails: row.itemDetails.trim(),
+              cpg_justification: row.justification.trim(),
+            };
+            if (row.isNew) {
+              medBody.cpg_name = `${record.cpg_patientname} — Inappropriate Medication`;
+              medBody.statecode = 0;
+              medBody['cpg_PatientER_EGY@odata.bind'] = `/cpg_egy_ermedicalauditnotes(${rid})`;
+              return Cpg_inappropriatemedicationsService.create(medBody as never);
+            }
+            return Cpg_inappropriatemedicationsService.update(row.id!, medBody as never);
+          }),
+        );
+        const medFail = medResults.find((r) => !r.success);
+        if (medFail) throw new Error(medFail.error?.message ?? 'Saving Inappropriate Medications failed');
+      }
+
       const fresh = await Cpg_egy_ermedicalauditnotesService.get(rid);
       toast('Saved', 'Audit saved successfully.', 'success');
       onSaved(fresh.success ? fresh.data : { ...record, ...patchResult.data });
@@ -730,7 +830,7 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
                 <div className="oa-fg2">
                   <div className={`oa-fg${inv('medicationAppropriate')}`}>
                     <label className="oa-fl">Medication Appropriate <span className="req">* Required</span></label>
-                    <select className="oa-fc" value={form.medicationAppropriate} onChange={(e) => setField('medicationAppropriate', e.target.value)}>
+                    <select className="oa-fc" value={form.medicationAppropriate} onChange={(e) => setMedicationAppropriate(e.target.value)}>
                       <option value="">-- Select --</option>
                       {enumToOptions(Cpg_egy_ermedicalauditnotescpg_medicationappropriate).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
@@ -761,6 +861,61 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
                     {errors.consultationAppropriate && <div className="oa-fc-err">{errors.consultationAppropriate}</div>}
                   </div>
                 </div>
+
+                {form.medicationAppropriate === CHOICE_NO && (
+                  <div className="oa-nc">
+                    <div className="oa-fst">Non-compliance details</div>
+                    <div className={`oa-nc-block${inv('medRows')}`}>
+                      <div className="oa-nc-title">
+                        Inappropriate Medications <span className="oa-tc">{medRows.length}</span>
+                      </div>
+                      <div className="oa-sg-wrap">
+                        <table className="oa-sg">
+                          <thead>
+                            <tr>
+                              <th>Item Flagged</th>
+                              <th>Item Details <span style={{ color: 'var(--danger)' }}>*</span></th>
+                              <th>Justification <span style={{ color: 'var(--danger)' }}>*</span></th>
+                              <th className="oa-sg-act">
+                                <button type="button" className="oa-th-add" title="Add Inappropriate Medication" aria-label="Add Inappropriate Medication" onClick={addMedRow} disabled={medLoading}>
+                                  <span className="ic">+</span> Add
+                                </button>
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {medLoading ? (
+                              <tr><td colSpan={4} className="oa-sg-empty"><Loader label="Loading inappropriate medications…" /></td></tr>
+                            ) : medRows.length === 0 ? (
+                              <tr><td colSpan={4} className="oa-sg-empty">No inappropriate medications yet. Click <b>+ Add</b> to record one.</td></tr>
+                            ) : (
+                              medRows.map((row) => (
+                                <tr key={row.key}>
+                                  <td style={{ minWidth: 190 }}>
+                                    <select className="oa-fc" value={row.itemFlagged} onChange={(e) => updateMedRow(row.key, { itemFlagged: e.target.value })}>
+                                      <option value="">-- Select --</option>
+                                      {enumToOptions(Cpg_inappropriatemedicationscpg_itemflagged).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                                    </select>
+                                  </td>
+                                  <td className={inv(`im:${row.key}:itemDetails`)} style={{ minWidth: 200 }}>
+                                    <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_ITEM_DETAILS_LEN} value={row.itemDetails} onChange={(e) => updateMedRow(row.key, { itemDetails: e.target.value })} />
+                                  </td>
+                                  <td className={inv(`im:${row.key}:justification`)} style={{ minWidth: 220 }}>
+                                    <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_TEXT_LEN} value={row.justification} onChange={(e) => updateMedRow(row.key, { justification: e.target.value })} />
+                                  </td>
+                                  <td className="oa-sg-act">
+                                    <button className="oa-dr" title="Remove" onClick={() => removeMedRow(row.key)}>✕</button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                      {errors.medRows && <div className="oa-fc-err">{errors.medRows}</div>}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="oa-fs">
