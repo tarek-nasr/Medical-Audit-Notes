@@ -53,6 +53,22 @@
           "x-ms-read-only": true,
           "maxLength": 200
         },
+        "cpg_egy_ermedicalauditnote": {
+          "type": "string",
+          "title": "EGY_ER Medical Audit Note",
+          "x-ms-dataverse-attribute": "cpg_egy_ermedicalauditnote",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_EGY_ERMedicalAuditNote"
+        },
+        "cpg_egy_ermedicalauditnotename": {
+          "type": "string",
+          "title": "cpg_egy_ermedicalauditnotename",
+          "x-ms-dataverse-attribute": "cpg_egy_ermedicalauditnotename",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_EGY_ERMedicalAuditNoteName",
+          "x-ms-read-only": true,
+          "maxLength": 850
+        },
         "cpg_egy_ipdmedicalaudit": {
           "type": "string",
           "title": "EGY_IPD Medical Audit",
@@ -214,6 +230,22 @@
           "x-ms-dataverse-type": "MemoType",
           "x-ms-schema-name": "cpg_FindingText",
           "maxLength": 2000
+        },
+        "cpg_ksa_ermedicalauditnote": {
+          "type": "string",
+          "title": "KSA_ER Medical Audit Note",
+          "x-ms-dataverse-attribute": "cpg_ksa_ermedicalauditnote",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_KSA_ERMedicalAuditNote"
+        },
+        "cpg_ksa_ermedicalauditnotename": {
+          "type": "string",
+          "title": "cpg_ksa_ermedicalauditnotename",
+          "x-ms-dataverse-attribute": "cpg_ksa_ermedicalauditnotename",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_KSA_ERMedicalAuditNoteName",
+          "x-ms-read-only": true,
+          "maxLength": 850
         },
         "cpg_name": {
           "type": "string",

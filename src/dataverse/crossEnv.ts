@@ -8,7 +8,7 @@ import { MicrosoftDataverseService } from '../generated/services/MicrosoftDatave
  * hit the app's home environment — so every table goes through the connector's
  * *WithOrganization operations, which take the target org explicitly.
  */
-export const DATA_ORG_URL = 'https://org19eaa06a.crm4.dynamics.com/';
+export const DATA_ORG_URL = 'https://org319b4ea9.crm4.dynamics.com/';
 
 const PREFER = 'return=representation';
 // The Web API only returns "<field>@OData.Community.Display.V1.FormattedValue" annotations (lookup

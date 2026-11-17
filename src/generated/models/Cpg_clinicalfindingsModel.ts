@@ -42,11 +42,13 @@ export interface Cpg_clinicalfindingsBase {
   cpg_clinicalfindingid: string;
   cpg_correctiveaction?: string;
   "cpg_CorrectiveTaskOwner@odata.bind"?: string;
+  "cpg_EGY_ERMedicalAuditNote@odata.bind"?: string;
   "cpg_EGY_IPDMedicalAudit@odata.bind"?: string;
   cpg_findingcategory?: Cpg_clinicalfindingscpg_findingcategory;
   cpg_findingrepeated?: boolean;
   cpg_findingseverity?: Cpg_clinicalfindingscpg_findingseverity;
   cpg_findingtext?: string;
+  "cpg_KSA_ERMedicalAuditNote@odata.bind"?: string;
   cpg_name: string;
   cpg_preventiveaction?: string;
   "cpg_PreventiveTaskOwner@odata.bind"?: string;
@@ -61,10 +63,12 @@ export interface Cpg_clinicalfindingsBase {
 export interface Cpg_clinicalfindings extends Cpg_clinicalfindingsBase {
   cpg_correctivetaskownername?: string;
   cpg_correctivetaskowneryominame?: string;
+  cpg_egy_ermedicalauditnotename?: string;
   cpg_egy_ipdmedicalauditname?: string;
   cpg_findingcategoryname?: string;
   cpg_findingrepeatedname?: string;
   cpg_findingseverityname?: string;
+  cpg_ksa_ermedicalauditnotename?: string;
   cpg_preventivetaskownername?: string;
   cpg_preventivetaskowneryominame?: string;
   createdbyname?: string;
@@ -87,8 +91,12 @@ export interface Cpg_clinicalfindings extends Cpg_clinicalfindingsBase {
   versionnumber?: number;
   cpg_correctivetaskowner?: object;
   _cpg_correctivetaskowner_value?: string;
+  cpg_egy_ermedicalauditnote?: object;
+  _cpg_egy_ermedicalauditnote_value?: string;
   cpg_egy_ipdmedicalaudit?: object;
   _cpg_egy_ipdmedicalaudit_value?: string;
+  cpg_ksa_ermedicalauditnote?: object;
+  _cpg_ksa_ermedicalauditnote_value?: string;
   cpg_preventivetaskowner?: object;
   _cpg_preventivetaskowner_value?: string;
   createdby?: object;
