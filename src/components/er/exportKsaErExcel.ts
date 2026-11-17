@@ -6,7 +6,7 @@ import type { Cpg_overuses } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusesService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
-import { Cpg_ksa_ermedicalauditnotescpg_calltoaction, Cpg_ksa_ermedicalauditnotescpg_consultationrequest, Cpg_ksa_ermedicalauditnotescpg_damareason, Cpg_ksa_ermedicalauditnotescpg_diseasestatus, Cpg_ksa_ermedicalauditnotescpg_eroutcome, Cpg_ksa_ermedicalauditnotescpg_followuprequests, Cpg_ksa_ermedicalauditnotescpg_gender, Cpg_ksa_ermedicalauditnotescpg_opportunity, Cpg_ksa_ermedicalauditnotescpg_ttpstatus } from '../../generated/models/Cpg_ksa_ermedicalauditnotesModel';
+import { Cpg_ksa_ermedicalauditnotescpg_auditteam, Cpg_ksa_ermedicalauditnotescpg_calltoaction, Cpg_ksa_ermedicalauditnotescpg_consultationrequest, Cpg_ksa_ermedicalauditnotescpg_damareason, Cpg_ksa_ermedicalauditnotescpg_diseasestatus, Cpg_ksa_ermedicalauditnotescpg_eroutcome, Cpg_ksa_ermedicalauditnotescpg_followuprequests, Cpg_ksa_ermedicalauditnotescpg_gender, Cpg_ksa_ermedicalauditnotescpg_opportunity, Cpg_ksa_ermedicalauditnotescpg_ttpstatus } from '../../generated/models/Cpg_ksa_ermedicalauditnotesModel';
 import { Cpg_ksalostopportunitiescpg_status, Cpg_ksalostopportunitiescpg_type } from '../../generated/models/Cpg_ksalostopportunitiesModel';
 import { formatted, label, withBlankCells } from '../../utils/exportLabels';
 
@@ -116,6 +116,7 @@ export async function exportKsaErToExcel(rows: Cpg_ksa_ermedicalauditnotes[]): P
     return {
       'File Reviewed': v.cpg_filereviewed || '',
       'Auditor Name': formatted(v, '_cpg_auditorname_value'),
+      'Audit Team': label(Cpg_ksa_ermedicalauditnotescpg_auditteam, v.cpg_auditteam),
       'Audit Date': date(v.cpg_auditdate),
       'Created On': date(v.createdon),
       'Business Unit': formatted(v, '_cpg_bu_value'),

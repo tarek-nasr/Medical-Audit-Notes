@@ -39,6 +39,7 @@ const SELECT_FIELDS = [
   'cpg_paymenttype',
   'cpg_filereviewed',
   'cpg_auditdate',
+  'cpg_auditteam',
   'cpg_episodekey',
   'cpg_diagnosis',
   'cpg_doctoremail',
@@ -294,6 +295,7 @@ function buildDateRangeFilter(field: string, fromV: string, toV: string, clockTi
 interface FilterState {
   search: string;
   auditStatusFilter: string;
+  auditTeamFilter: string;
   paymentTypeFilter: string;
   owners: Set<string>;
   auditors: Set<string>;
@@ -323,6 +325,7 @@ function buildODataFilter(f: FilterState): string {
   }
   if (f.auditStatusFilter === 'yes') parts.push("(cpg_auditdate ne null or contains(cpg_filereviewed,'Yes'))");
   else if (f.auditStatusFilter === 'no') parts.push("(cpg_auditdate eq null and not contains(cpg_filereviewed,'Yes'))");
+  if (f.auditTeamFilter) parts.push(`cpg_auditteam eq ${parseInt(f.auditTeamFilter, 10)}`);
   if (f.paymentTypeFilter) parts.push(`cpg_paymenttype eq '${odEsc(f.paymentTypeFilter)}'`);
   if (f.owners.size) parts.push(`(${Array.from(f.owners).map((x) => `_ownerid_value eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.auditors.size) parts.push(`(${Array.from(f.auditors).map((x) => `_cpg_auditorname_value eq '${odEsc(x)}'`).join(' or ')})`);
@@ -367,6 +370,7 @@ export function KsaErList() {
 
   const [search, setSearch] = useState('');
   const [auditStatusFilter, setAuditStatusFilter] = useState('');
+  const [auditTeamFilter, setAuditTeamFilter] = useState('');
   const [paymentTypeFilter, setPaymentTypeFilter] = useState('');
   const [owners, setOwners] = useState<Set<string>>(new Set());
   const [auditors, setAuditors] = useState<Set<string>>(new Set());
@@ -440,6 +444,7 @@ export function KsaErList() {
       buildODataFilter({
         search,
         auditStatusFilter,
+        auditTeamFilter,
         paymentTypeFilter,
         owners,
         auditors,
@@ -453,7 +458,7 @@ export function KsaErList() {
         auditDateFrom,
         auditDateTo,
       }),
-    [search, auditStatusFilter, paymentTypeFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo],
+    [search, auditStatusFilter, auditTeamFilter, paymentTypeFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo],
   );
 
   useEffect(() => {
@@ -508,6 +513,7 @@ export function KsaErList() {
       const audit = isAudited(r);
       const matchesAudit = !auditStatusFilter || (auditStatusFilter === 'yes' ? audit : !audit);
       const matchesPayment = !paymentTypeFilter || r.cpg_paymenttype === paymentTypeFilter;
+      const matchesTeam = !auditTeamFilter || String(r.cpg_auditteam) === auditTeamFilter;
       const matchesOwner = owners.size === 0 || owners.has((r as WithOwnerLookup)._ownerid_value || '');
       const matchesAuditor = auditors.size === 0 || auditors.has(r._cpg_auditorname_value || '');
       const matchesSpecialty = specialties.size === 0 || specialties.has(r.cpg_specialtydotcare || '');
@@ -521,6 +527,7 @@ export function KsaErList() {
         matchesSearch &&
         matchesAudit &&
         matchesPayment &&
+        matchesTeam &&
         matchesOwner &&
         matchesAuditor &&
         matchesSpecialty &&
@@ -537,7 +544,7 @@ export function KsaErList() {
       return ok;
     });
     return { rows: result, audited, pending };
-  }, [sourceRows, search, auditStatusFilter, paymentTypeFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo]);
+  }, [sourceRows, search, auditStatusFilter, auditTeamFilter, paymentTypeFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo]);
 
   const sorted = useMemo(() => {
     const accessor = SORT_ACCESSORS[sortKey];
@@ -555,6 +562,7 @@ export function KsaErList() {
   function resetFilters() {
     setSearch('');
     setAuditStatusFilter('');
+    setAuditTeamFilter('');
     setPaymentTypeFilter('');
     setOwners(new Set());
     setAuditors(new Set());
@@ -649,6 +657,14 @@ export function KsaErList() {
               <option value="">All</option>
               <option value="yes">✓ Audited</option>
               <option value="no">⏳ Pending</option>
+            </select>
+          </div>
+          <div className="oa-f-col">
+            <label className="oa-f-lbl">Audit Team</label>
+            <select className="oa-sel" value={auditTeamFilter} onChange={(e) => { setAuditTeamFilter(e.target.value); setPage(1); }}>
+              <option value="">All Teams</option>
+              <option value="769380000">Risk Management</option>
+              <option value="769380001">Medical Audit</option>
             </select>
           </div>
           <div className="oa-f-col">

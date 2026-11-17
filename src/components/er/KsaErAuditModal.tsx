@@ -5,6 +5,10 @@ import type {
 } from '../../generated/models/Cpg_ksa_ermedicalauditnotesModel';
 import {
   Cpg_ksa_ermedicalauditnotescpg_calltoaction,
+  Cpg_ksa_ermedicalauditnotescpg_medicationappropriate,
+  Cpg_ksa_ermedicalauditnotescpg_investigationappropriate,
+  Cpg_ksa_ermedicalauditnotescpg_procedureappropriate,
+  Cpg_ksa_ermedicalauditnotescpg_consultationappropriate,
   Cpg_ksa_ermedicalauditnotescpg_consultationrequest,
   Cpg_ksa_ermedicalauditnotescpg_damareason,
   Cpg_ksa_ermedicalauditnotescpg_eroutcome,
@@ -38,6 +42,11 @@ interface KsaErAuditModalProps {
 type YesNo = boolean | null;
 
 interface FormState {
+  auditTeam: string;
+  medicationAppropriate: string;
+  investigationAppropriate: string;
+  procedureAppropriate: string;
+  consultationAppropriate: string;
   doctor: SelectOption | null;
   specialty: SelectOption | null;
   riskFactor1: SelectOption | null;
@@ -143,6 +152,11 @@ function resolveOption(current: SelectOption | null, list: SelectOption[]): Sele
 
 function initialForm(r: Cpg_ksa_ermedicalauditnotes): FormState {
   return {
+    auditTeam: r.cpg_auditteam != null ? String(r.cpg_auditteam) : '',
+    medicationAppropriate: r.cpg_medicationappropriate != null ? String(r.cpg_medicationappropriate) : '',
+    investigationAppropriate: r.cpg_investigationappropriate != null ? String(r.cpg_investigationappropriate) : '',
+    procedureAppropriate: r.cpg_procedureappropriate != null ? String(r.cpg_procedureappropriate) : '',
+    consultationAppropriate: r.cpg_consultationappropriate != null ? String(r.cpg_consultationappropriate) : '',
     doctor: lookupOption(r, '_cpg_doctorname_value'),
     specialty: lookupOption(r, '_cpg_specialties_value'),
     riskFactor1: lookupOption(r, '_cpg_riskfactor1_value'),
@@ -235,6 +249,9 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const isAudited = !!(record.cpg_auditdate || (record.cpg_filereviewed && record.cpg_filereviewed.includes('Yes')));
+  // Like IPD, the team is fixed once an audit has been saved with one. Audits saved before this
+  // field existed have no team yet, so they stay editable until one is chosen and saved.
+  const auditTeamLocked = isAudited && record.cpg_auditteam != null;
 
   useEffect(() => {
     // Reset the whole modal's local state when a different record is opened.
@@ -442,8 +459,13 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
   // the first one (Audit Record fields first, then Lost Opportunities, then Overuses).
   function validate(): string | null {
     const next: Record<string, string> = {};
+    if (!form.auditTeam) next.auditTeam = 'Audit Team is required';
     if (!form.doctor) next.doctor = 'Doctor Name is required';
     if (!form.specialty) next.specialty = 'Specialties is required';
+    if (!form.medicationAppropriate) next.medicationAppropriate = 'Medication Appropriate is required';
+    if (!form.investigationAppropriate) next.investigationAppropriate = 'Investigation Appropriate is required';
+    if (!form.procedureAppropriate) next.procedureAppropriate = 'Procedure Appropriate is required';
+    if (!form.consultationAppropriate) next.consultationAppropriate = 'Consultation Appropriate is required';
     if (form.servicesRequested === '') next.servicesRequested = 'Services Requested is required';
     const svcFields: [keyof FormState, string][] = [
       ['servicesRequested', 'Services Requested'],
@@ -489,6 +511,11 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     setSaving(true);
     try {
       const body: Partial<Omit<Cpg_ksa_ermedicalauditnotesBase, 'cpg_ksa_ermedicalauditnoteid'>> = {
+        cpg_auditteam: parseInt(form.auditTeam, 10) as never,
+        cpg_medicationappropriate: parseInt(form.medicationAppropriate, 10) as never,
+        cpg_investigationappropriate: parseInt(form.investigationAppropriate, 10) as never,
+        cpg_procedureappropriate: parseInt(form.procedureAppropriate, 10) as never,
+        cpg_consultationappropriate: parseInt(form.consultationAppropriate, 10) as never,
         cpg_indicationforer: form.indicationForEr ?? undefined,
         cpg_consultationrequest: form.consultationRequest ? (parseInt(form.consultationRequest, 10) as never) : undefined,
         cpg_eroutcome: form.erOutcome ? (parseInt(form.erOutcome, 10) as never) : undefined,
@@ -662,6 +689,19 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
         <div className="oa-mbody">
           {tab === 'audit' && (
             <div className="oa-tp active">
+              <div className={`oa-fs${inv('auditTeam')}`}>
+                <div className="oa-fst">Audit Team <span className="req">* Required</span></div>
+                <div className="oa-yn-wrap" style={{ maxWidth: 400 }}>
+                  <button type="button" className={`oa-yn-btn${form.auditTeam === '769380000' ? ' on' : ''}`} disabled={auditTeamLocked} onClick={() => setField('auditTeam', '769380000')}>
+                    Risk Management
+                  </button>
+                  <button type="button" className={`oa-yn-btn${form.auditTeam === '769380001' ? ' on' : ''}`} disabled={auditTeamLocked} onClick={() => setField('auditTeam', '769380001')}>
+                    Medical Audit
+                  </button>
+                </div>
+                {errors.auditTeam && <div className="oa-fc-err">{errors.auditTeam}</div>}
+              </div>
+
               <div className="oa-fs">
                 <div className="oa-fst">Doctor Information</div>
                 <div className="oa-fg3">
@@ -679,6 +719,44 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                       search={(q) => (q ? refLists.specialties.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.specialties).slice(0, 40)}
                     />
                     {errors.specialty && <div className="oa-fc-err">{errors.specialty}</div>}
+                  </div>
+                </div>
+              </div>
+
+              <div className="oa-fs">
+                <div className="oa-fst">CPG Compliance</div>
+                <div className="oa-fg2">
+                  <div className={`oa-fg${inv('medicationAppropriate')}`}>
+                    <label className="oa-fl">Medication Appropriate <span className="req">* Required</span></label>
+                    <select className="oa-fc" value={form.medicationAppropriate} onChange={(e) => setField('medicationAppropriate', e.target.value)}>
+                      <option value="">-- Select --</option>
+                      {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_medicationappropriate).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                    {errors.medicationAppropriate && <div className="oa-fc-err">{errors.medicationAppropriate}</div>}
+                  </div>
+                  <div className={`oa-fg${inv('investigationAppropriate')}`}>
+                    <label className="oa-fl">Investigation Appropriate <span className="req">* Required</span></label>
+                    <select className="oa-fc" value={form.investigationAppropriate} onChange={(e) => setField('investigationAppropriate', e.target.value)}>
+                      <option value="">-- Select --</option>
+                      {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_investigationappropriate).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                    {errors.investigationAppropriate && <div className="oa-fc-err">{errors.investigationAppropriate}</div>}
+                  </div>
+                  <div className={`oa-fg${inv('procedureAppropriate')}`}>
+                    <label className="oa-fl">Procedure Appropriate <span className="req">* Required</span></label>
+                    <select className="oa-fc" value={form.procedureAppropriate} onChange={(e) => setField('procedureAppropriate', e.target.value)}>
+                      <option value="">-- Select --</option>
+                      {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_procedureappropriate).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                    {errors.procedureAppropriate && <div className="oa-fc-err">{errors.procedureAppropriate}</div>}
+                  </div>
+                  <div className={`oa-fg${inv('consultationAppropriate')}`}>
+                    <label className="oa-fl">Consultation Appropriate <span className="req">* Required</span></label>
+                    <select className="oa-fc" value={form.consultationAppropriate} onChange={(e) => setField('consultationAppropriate', e.target.value)}>
+                      <option value="">-- Select --</option>
+                      {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_consultationappropriate).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                    {errors.consultationAppropriate && <div className="oa-fc-err">{errors.consultationAppropriate}</div>}
                   </div>
                 </div>
               </div>
