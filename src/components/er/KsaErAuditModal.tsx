@@ -130,7 +130,7 @@ interface MedRow {
   id?: string;
   isNew: boolean;
   itemFlagged: string;
-  itemDetails: string;
+  medicationName: string;
   justification: string;
 }
 
@@ -138,10 +138,10 @@ const CHOICE_NO = '2';
 // Item Flagged is fixed for this table: every row is saved as "Medication Not Appropriate".
 const ITEM_FLAGGED_MEDICATION = '1';
 const ITEM_FLAGGED_MEDICATION_LABEL = Cpg_inappropriatemedicationscpg_itemflagged[1];
-const MAX_ITEM_DETAILS_LEN = 200;
+const MAX_MEDICATION_NAME_LEN = 200;
 
 function newMedRow(key: string): MedRow {
-  return { key, isNew: true, itemFlagged: ITEM_FLAGGED_MEDICATION, itemDetails: '', justification: '' };
+  return { key, isNew: true, itemFlagged: ITEM_FLAGGED_MEDICATION, medicationName: '', justification: '' };
 }
 
 // One Inappropriate Investigation row, shown under CPG Compliance when Investigation Appropriate
@@ -369,7 +369,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
 
     setMedLoading(true);
     Cpg_inappropriatemedicationsService.getAll({
-      select: ['cpg_inappropriatemedicationid', 'cpg_itemflagged', 'cpg_itemdetails', 'cpg_justification'],
+      select: ['cpg_inappropriatemedicationid', 'cpg_itemflagged', 'cpg_medicationname', 'cpg_justification'],
       filter: `_cpg_patienter_ksa_value eq '${record.cpg_ksa_ermedicalauditnoteid}'`,
       orderBy: ['createdon asc'],
     }).then((res) => {
@@ -380,7 +380,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
             id: m.cpg_inappropriatemedicationid,
             isNew: false,
             itemFlagged: m.cpg_itemflagged != null ? String(m.cpg_itemflagged) : '',
-            itemDetails: m.cpg_itemdetails || '',
+            medicationName: m.cpg_medicationname || '',
             justification: m.cpg_justification || '',
           }))
         : [];
@@ -639,8 +639,8 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     if (form.medicationAppropriate === CHOICE_NO) {
       if (!medRows.length) next.medRows = 'Add at least one Inappropriate Medication when Medication Appropriate is No';
       for (const row of medRows) {
-        if (!row.itemDetails.trim()) next[`im:${row.key}:itemDetails`] = 'Item Details is required';
-        else if (row.itemDetails.length > MAX_ITEM_DETAILS_LEN) next[`im:${row.key}:itemDetails`] = `Item Details: maximum allowed length is ${MAX_ITEM_DETAILS_LEN} characters`;
+        if (!row.medicationName.trim()) next[`im:${row.key}:medicationName`] = 'Medication Name is required';
+        else if (row.medicationName.length > MAX_MEDICATION_NAME_LEN) next[`im:${row.key}:medicationName`] = `Medication Name: maximum allowed length is ${MAX_MEDICATION_NAME_LEN} characters`;
         if (!row.justification.trim()) next[`im:${row.key}:justification`] = 'Justification is required';
       }
     }
@@ -786,7 +786,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
           medRows.map((row) => {
             const medBody: Record<string, unknown> = {
               cpg_itemflagged: parseInt(ITEM_FLAGGED_MEDICATION, 10),
-              cpg_itemdetails: row.itemDetails.trim(),
+              cpg_medicationname: row.medicationName.trim(),
               cpg_justification: row.justification.trim(),
             };
             if (row.isNew) {
@@ -993,7 +993,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                           <thead>
                             <tr>
                               <th>Item Flagged</th>
-                              <th>Item Details <span style={{ color: 'var(--danger)' }}>*</span></th>
+                              <th>Medication Name <span style={{ color: 'var(--danger)' }}>*</span></th>
                               <th>Justification <span style={{ color: 'var(--danger)' }}>*</span></th>
                               <th className="oa-sg-act">
                                 <button type="button" className="oa-th-add" title="Add Inappropriate Medication" aria-label="Add Inappropriate Medication" onClick={addMedRow} disabled={medLoading}>
@@ -1013,8 +1013,8 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                                   <td style={{ minWidth: 190 }}>
                                     <input className="oa-fc" readOnly tabIndex={-1} value={ITEM_FLAGGED_MEDICATION_LABEL} style={{ background: 'var(--canvas)', cursor: 'default' }} />
                                   </td>
-                                  <td className={inv(`im:${row.key}:itemDetails`)} style={{ minWidth: 200 }}>
-                                    <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_ITEM_DETAILS_LEN} value={row.itemDetails} onChange={(e) => updateMedRow(row.key, { itemDetails: e.target.value })} />
+                                  <td className={inv(`im:${row.key}:medicationName`)} style={{ minWidth: 200 }}>
+                                    <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_MEDICATION_NAME_LEN} value={row.medicationName} onChange={(e) => updateMedRow(row.key, { medicationName: e.target.value })} />
                                   </td>
                                   <td className={inv(`im:${row.key}:justification`)} style={{ minWidth: 220 }}>
                                     <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_TEXT_LEN} value={row.justification} onChange={(e) => updateMedRow(row.key, { justification: e.target.value })} />

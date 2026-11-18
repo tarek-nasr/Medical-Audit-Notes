@@ -22,9 +22,9 @@ export type Cpg_inappropriatemedicationsstatuscode = keyof typeof Cpg_inappropri
 
 export interface Cpg_inappropriatemedicationsBase {
   cpg_inappropriatemedicationid: string;
-  cpg_itemdetails?: string;
   cpg_itemflagged?: Cpg_inappropriatemedicationscpg_itemflagged;
   cpg_justification?: string;
+  cpg_medicationname?: string;
   cpg_name?: string;
   "cpg_PatientER_EGY@odata.bind"?: string;
   "cpg_PatientER_KSA@odata.bind"?: string;

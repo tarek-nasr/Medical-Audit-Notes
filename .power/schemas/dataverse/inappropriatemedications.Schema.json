@@ -20,14 +20,6 @@
           "required": true,
           "x-ms-keyType": "primary"
         },
-        "cpg_itemdetails": {
-          "type": "string",
-          "title": "Item Details",
-          "x-ms-dataverse-attribute": "cpg_itemdetails",
-          "x-ms-dataverse-type": "StringType",
-          "x-ms-schema-name": "cpg_ItemDetails",
-          "maxLength": 200
-        },
         "cpg_itemflagged": {
           "type": "string",
           "title": "Item Flagged",
@@ -72,6 +64,14 @@
           "x-ms-dataverse-type": "MemoType",
           "x-ms-schema-name": "cpg_Justification",
           "maxLength": 2000
+        },
+        "cpg_medicationname": {
+          "type": "string",
+          "title": "Medication Name",
+          "x-ms-dataverse-attribute": "cpg_medicationname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_MedicationName",
+          "maxLength": 200
         },
         "cpg_name": {
           "type": "string",
