@@ -17,6 +17,7 @@ import type { Cpg_egy_ipdmedicalauditsService as GeneratedCpg_egy_ipdmedicalaudi
 import type { Cpg_egy_lostopportunitiesService as GeneratedCpg_egy_lostopportunitiesService } from '../generated/services/Cpg_egy_lostopportunitiesService';
 import type { Cpg_egy_medicationauditnotesService as GeneratedCpg_egy_medicationauditnotesService } from '../generated/services/Cpg_egy_medicationauditnotesService';
 import type { Cpg_egy_ttp_dentalsService as GeneratedCpg_egy_ttp_dentalsService } from '../generated/services/Cpg_egy_ttp_dentalsService';
+import type { Cpg_inappropriateinvestigationsService as GeneratedCpg_inappropriateinvestigationsService } from '../generated/services/Cpg_inappropriateinvestigationsService';
 import type { Cpg_inappropriatemedicationsService as GeneratedCpg_inappropriatemedicationsService } from '../generated/services/Cpg_inappropriatemedicationsService';
 import type { Cpg_ksa_clvdentalsService as GeneratedCpg_ksa_clvdentalsService } from '../generated/services/Cpg_ksa_clvdentalsService';
 import type { Cpg_ksa_dentalauditnotesesService as GeneratedCpg_ksa_dentalauditnotesesService } from '../generated/services/Cpg_ksa_dentalauditnotesesService';
@@ -50,6 +51,7 @@ export const Cpg_egy_ipdmedicalauditsService = crossEnvTable<typeof GeneratedCpg
 export const Cpg_egy_lostopportunitiesService = crossEnvTable<typeof GeneratedCpg_egy_lostopportunitiesService>('cpg_egy_lostopportunities');
 export const Cpg_egy_medicationauditnotesService = crossEnvTable<typeof GeneratedCpg_egy_medicationauditnotesService>('cpg_egy_medicationauditnotes');
 export const Cpg_egy_ttp_dentalsService = crossEnvTable<typeof GeneratedCpg_egy_ttp_dentalsService>('cpg_egy_ttp_dentals');
+export const Cpg_inappropriateinvestigationsService = crossEnvTable<typeof GeneratedCpg_inappropriateinvestigationsService>('cpg_inappropriateinvestigations');
 export const Cpg_inappropriatemedicationsService = crossEnvTable<typeof GeneratedCpg_inappropriatemedicationsService>('cpg_inappropriatemedications');
 export const Cpg_ksa_clvdentalsService = crossEnvTable<typeof GeneratedCpg_ksa_clvdentalsService>('cpg_ksa_clvdentals');
 export const Cpg_ksa_dentalauditnotesesService = crossEnvTable<typeof GeneratedCpg_ksa_dentalauditnotesesService>('cpg_ksa_dentalauditnoteses');

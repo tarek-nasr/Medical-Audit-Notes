@@ -19,9 +19,9 @@ export interface RefLists {
   screeningPrograms: SelectOption[];
   coes: SelectOption[];
   specialties: SelectOption[];
-  clvs: (SelectOption & { price?: number })[];
+  clvs: (SelectOption & { price?: number; category?: number })[];
   cmps: SelectOption[];
-  ksaClvs: (SelectOption & { price?: number })[];
+  ksaClvs: (SelectOption & { price?: number; category?: number })[];
   ksaCmps: SelectOption[];
   loading: boolean;
 }
@@ -55,10 +55,15 @@ export function useRefLists(): RefLists {
           // function rather than eq/contains. 769380001 = "Medical Audit Notes".
           filter: "statecode eq 0 and Microsoft.Dynamics.CRM.ContainValues(PropertyName='cr18c_tag',PropertyValues=['769380001'])",
         }),
-        Cpg_egy_clvsService.getAll({ select: ['cpg_egy_clvid', 'cpg_name', 'cpg_price'], orderBy: ['cpg_name asc'], top: 500 }),
+        // CLVs load in full (every page), not capped, so category-filtered searches never miss a service.
+        fetchAllPages((skipToken) =>
+          Cpg_egy_clvsService.getAll({ select: ['cpg_egy_clvid', 'cpg_name', 'cpg_price', 'cpg_clvcategory'], orderBy: ['cpg_name asc'], maxPageSize: 5000, skipToken }),
+        ).catch(() => []),
         Cpg_egy_cmpsService.getAll({ select: ['cpg_egy_cmpid', 'cpg_name'], orderBy: ['cpg_name asc'], top: 500 }),
         // KSA's CLV/CMP are separate entities from EGY's, with different id/display-name fields.
-        Cpg_ksaclvsService.getAll({ select: ['cpg_ksaclvid', 'cpg_servicename', 'cpg_price'], orderBy: ['cpg_servicename asc'], top: 500 }),
+        fetchAllPages((skipToken) =>
+          Cpg_ksaclvsService.getAll({ select: ['cpg_ksaclvid', 'cpg_servicename', 'cpg_price', 'cpg_clvcategory'], orderBy: ['cpg_servicename asc'], maxPageSize: 5000, skipToken }),
+        ).catch(() => []),
         Cpg_cmpksasService.getAll({ select: ['cpg_cmpksaid', 'cpg_name'], orderBy: ['cpg_name asc'], top: 500 }),
       ]);
       if (cancelled) return;
@@ -68,9 +73,9 @@ export function useRefLists(): RefLists {
         screeningPrograms: sp.success ? sp.data.map((r) => ({ id: r.cpg_screeningprogramid, label: r.cpg_name })) : [],
         coes: coe.success ? coe.data.map((r) => ({ id: r.cpg_coeid, label: r.cpg_name })) : [],
         specialties: spec.success ? spec.data.map((r) => ({ id: r.crd04_specialtiesid, label: r.crd04_title, sublabel: r.cpg_code })) : [],
-        clvs: clv.success ? clv.data.map((r) => ({ id: r.cpg_egy_clvid, label: r.cpg_name, price: r.cpg_price })) : [],
+        clvs: clv.map((r) => ({ id: r.cpg_egy_clvid, label: r.cpg_name, price: r.cpg_price, category: r.cpg_clvcategory as number | undefined })),
         cmps: cmp.success ? cmp.data.map((r) => ({ id: r.cpg_egy_cmpid, label: r.cpg_name })) : [],
-        ksaClvs: ksaClv.success ? ksaClv.data.map((r) => ({ id: r.cpg_ksaclvid, label: r.cpg_servicename, price: r.cpg_price })) : [],
+        ksaClvs: ksaClv.map((r) => ({ id: r.cpg_ksaclvid, label: r.cpg_servicename, price: r.cpg_price, category: r.cpg_clvcategory as number | undefined })),
         ksaCmps: ksaCmp.success ? ksaCmp.data.map((r) => ({ id: r.cpg_cmpksaid, label: r.cpg_name })) : [],
         loading: false,
       });

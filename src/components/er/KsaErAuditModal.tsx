@@ -22,6 +22,9 @@ import type { Cpg_ksalostopportunities } from '../../generated/models/Cpg_ksalos
 import { Cpg_ksalostopportunitiescpg_status } from '../../generated/models/Cpg_ksalostopportunitiesModel';
 import { Cpg_overusesService } from '../../dataverse/services';
 import { Cpg_inappropriatemedicationsService } from '../../dataverse/services';
+import { Cpg_inappropriateinvestigationsService } from '../../dataverse/services';
+import { Cpg_inappropriateinvestigationscpg_itemflagged } from '../../generated/models/Cpg_inappropriateinvestigationsModel';
+import { Cpg_ksaclvscpg_clvcategory } from '../../generated/models/Cpg_ksaclvsModel';
 import { Cpg_inappropriatemedicationscpg_itemflagged } from '../../generated/models/Cpg_inappropriatemedicationsModel';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
 import { SystemusersService } from '../../dataverse/services';
@@ -132,11 +135,33 @@ interface MedRow {
 }
 
 const CHOICE_NO = '2';
+// Item Flagged is fixed for this table: every row is saved as "Medication Not Appropriate".
 const ITEM_FLAGGED_MEDICATION = '1';
+const ITEM_FLAGGED_MEDICATION_LABEL = Cpg_inappropriatemedicationscpg_itemflagged[1];
 const MAX_ITEM_DETAILS_LEN = 200;
 
 function newMedRow(key: string): MedRow {
   return { key, isNew: true, itemFlagged: ITEM_FLAGGED_MEDICATION, itemDetails: '', justification: '' };
+}
+
+// One Inappropriate Investigation row, shown under CPG Compliance when Investigation Appropriate
+// is "No". The service is picked from this country's CLV list; Item Flagged is fixed.
+interface InvRow {
+  key: string;
+  id?: string;
+  isNew: boolean;
+  // CLV Category (1 = Lab, 2 = Rad) narrows the Service Name search. It isn't a column on the
+  // investigation table, so saved rows take it from their selected service's own category.
+  category: string;
+  service: SelectOption | null;
+  justification: string;
+}
+
+const ITEM_FLAGGED_INVESTIGATION = 2;
+const ITEM_FLAGGED_INVESTIGATION_LABEL = Cpg_inappropriateinvestigationscpg_itemflagged[2];
+
+function newInvRow(key: string): InvRow {
+  return { key, isNew: true, category: '', service: null, justification: '' };
 }
 
 function newOveruseRow(key: string): OveruseRow {
@@ -266,6 +291,9 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
   const [medRows, setMedRows] = useState<MedRow[]>([]);
   const [deletedMedIds, setDeletedMedIds] = useState<string[]>([]);
   const [medLoading, setMedLoading] = useState(true);
+  const [invRows, setInvRows] = useState<InvRow[]>([]);
+  const [deletedInvIds, setDeletedInvIds] = useState<string[]>([]);
+  const [invLoading, setInvLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
   const [askConfirm, confirmDialog] = useConfirm();
@@ -361,6 +389,28 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
       setMedLoading(false);
     });
 
+    setInvLoading(true);
+    Cpg_inappropriateinvestigationsService.getAll({
+      select: ['cpg_inappropriateinvestigationid', 'cpg_justification', '_cpg_ksaservicename_value'],
+      filter: `_cpg_patienter_ksa_value eq '${record.cpg_ksa_ermedicalauditnoteid}'`,
+      orderBy: ['createdon asc'],
+    }).then((res) => {
+      if (cancelled) return;
+      const rows: InvRow[] = res.success
+        ? res.data.map((r) => ({
+            key: r.cpg_inappropriateinvestigationid,
+            id: r.cpg_inappropriateinvestigationid,
+            isNew: false,
+            category: '',
+            service: lookupOption(r, '_cpg_ksaservicename_value'),
+            justification: r.cpg_justification || '',
+          }))
+        : [];
+      setInvRows(rows);
+      setDeletedInvIds([]);
+      setInvLoading(false);
+    });
+
     return () => {
       cancelled = true;
     };
@@ -401,6 +451,22 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
       return changed ? next : prev;
     });
   }, [refLists.ksaClvs, refLists.ksaCmps]);
+
+  useEffect(() => {
+    if (!refLists.ksaClvs.length) return;
+    setInvRows((prev) => {
+      let changed = false;
+      const next = prev.map((row) => {
+        const service = resolveOption(row.service, refLists.ksaClvs);
+        const serviceCategory = row.service ? refLists.ksaClvs.find((o) => o.id === row.service!.id)?.category : undefined;
+        const category = !row.category && serviceCategory != null ? String(serviceCategory) : row.category;
+        if (service === row.service && category === row.category) return row;
+        changed = true;
+        return { ...row, service, category };
+      });
+      return changed ? next : prev;
+    });
+  }, [refLists.ksaClvs]);
 
   // Doctor Name has no preloaded reference list (systemusers is searched on demand), so its
   // placeholder is reconciled with a single targeted lookup instead.
@@ -458,7 +524,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
   }
   // ' oa-invalid' when `key` failed the last save attempt — appended to the field wrapper's class.
   const inv = (key: string) => (errors[key] ? ' oa-invalid' : '');
-  const tabHasErr = (prefix: string) => Object.keys(errors).some((k) => (prefix ? k.startsWith(prefix) : !k.includes(':') || k.startsWith('im:')));
+  const tabHasErr = (prefix: string) => Object.keys(errors).some((k) => (prefix ? k.startsWith(prefix) : !k.includes(':') || k.startsWith('im:') || k.startsWith('ii:')));
 
   function setField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -502,6 +568,27 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     setField('medicationAppropriate', value);
     // Choosing "No" opens Non-compliance details with one empty row ready to fill in.
     if (value === CHOICE_NO && !medLoading && !medRows.length) addMedRow();
+  }
+
+  function addInvRow() {
+    setInvRows((prev) => [...prev, newInvRow(`new-${Date.now()}-${prev.length}`)]);
+    clearErrors(['invRows']);
+  }
+  function removeInvRow(key: string) {
+    setInvRows((prev) => {
+      const row = prev.find((r) => r.key === key);
+      if (row && !row.isNew && row.id) setDeletedInvIds((ids) => [...ids, row.id!]);
+      return prev.filter((r) => r.key !== key);
+    });
+  }
+  function updateInvRow(key: string, patch: Partial<InvRow>) {
+    setInvRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+    clearErrors(Object.keys(patch).map((field) => `ii:${key}:${field}`));
+  }
+  function setInvestigationAppropriate(value: string) {
+    setField('investigationAppropriate', value);
+    // Choosing "No" opens Non-compliance details with one empty row ready to fill in.
+    if (value === CHOICE_NO && !invLoading && !invRows.length) addInvRow();
   }
 
   function addOveruseRow() {
@@ -555,6 +642,14 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
         if (!row.itemDetails.trim()) next[`im:${row.key}:itemDetails`] = 'Item Details is required';
         else if (row.itemDetails.length > MAX_ITEM_DETAILS_LEN) next[`im:${row.key}:itemDetails`] = `Item Details: maximum allowed length is ${MAX_ITEM_DETAILS_LEN} characters`;
         if (!row.justification.trim()) next[`im:${row.key}:justification`] = 'Justification is required';
+      }
+    }
+    if (form.investigationAppropriate === CHOICE_NO) {
+      if (!invRows.length) next.invRows = 'Add at least one Inappropriate Investigation when Investigation Appropriate is No';
+      for (const row of invRows) {
+        if (!row.category) next[`ii:${row.key}:category`] = 'CLV Category is required';
+        if (!row.service) next[`ii:${row.key}:service`] = 'Service Name is required';
+        if (!row.justification.trim()) next[`ii:${row.key}:justification`] = 'Justification is required';
       }
     }
     for (const row of loRows) {
@@ -690,7 +785,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
         const medResults = await Promise.all(
           medRows.map((row) => {
             const medBody: Record<string, unknown> = {
-              cpg_itemflagged: row.itemFlagged ? parseInt(row.itemFlagged, 10) : null,
+              cpg_itemflagged: parseInt(ITEM_FLAGGED_MEDICATION, 10),
               cpg_itemdetails: row.itemDetails.trim(),
               cpg_justification: row.justification.trim(),
             };
@@ -705,6 +800,31 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
         );
         const medFail = medResults.find((r) => !r.success);
         if (medFail) throw new Error(medFail.error?.message ?? 'Saving Inappropriate Medications failed');
+      }
+
+      // Same rule for Inappropriate Investigations and Investigation Appropriate.
+      const keepInvs = form.investigationAppropriate === CHOICE_NO;
+      const invIdsToDelete = keepInvs ? deletedInvIds : [...deletedInvIds, ...invRows.filter((r) => !r.isNew && r.id).map((r) => r.id!)];
+      await Promise.all(invIdsToDelete.map((id) => Cpg_inappropriateinvestigationsService.delete(id)));
+      if (keepInvs) {
+        const invResults = await Promise.all(
+          invRows.map((row) => {
+            const invBody: Record<string, unknown> = {
+              cpg_itemflagged: ITEM_FLAGGED_INVESTIGATION,
+              cpg_justification: row.justification.trim(),
+            };
+            if (row.service) invBody['cpg_KSAServiceName@odata.bind'] = `/cpg_ksaclvs(${row.service.id})`;
+            if (row.isNew) {
+              invBody.cpg_name = `${record.cpg_patientname} — Inappropriate Investigation`;
+              invBody.statecode = 0;
+              invBody['cpg_PatientER_KSA@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
+              return Cpg_inappropriateinvestigationsService.create(invBody as never);
+            }
+            return Cpg_inappropriateinvestigationsService.update(row.id!, invBody as never);
+          }),
+        );
+        const invFail = invResults.find((r) => !r.success);
+        if (invFail) throw new Error(invFail.error?.message ?? 'Saving Inappropriate Investigations failed');
       }
 
       const fresh = await Cpg_ksa_ermedicalauditnotesService.get(rid);
@@ -836,7 +956,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                   </div>
                   <div className={`oa-fg${inv('investigationAppropriate')}`}>
                     <label className="oa-fl">Investigation Appropriate <span className="req">* Required</span></label>
-                    <select className="oa-fc" value={form.investigationAppropriate} onChange={(e) => setField('investigationAppropriate', e.target.value)}>
+                    <select className="oa-fc" value={form.investigationAppropriate} onChange={(e) => setInvestigationAppropriate(e.target.value)}>
                       <option value="">-- Select --</option>
                       {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_investigationappropriate).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
@@ -860,9 +980,10 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                   </div>
                 </div>
 
-                {form.medicationAppropriate === CHOICE_NO && (
+                {(form.medicationAppropriate === CHOICE_NO || form.investigationAppropriate === CHOICE_NO) && (
                   <div className="oa-nc">
                     <div className="oa-fst">Non-compliance details</div>
+                    {form.medicationAppropriate === CHOICE_NO && (
                     <div className={`oa-nc-block${inv('medRows')}`}>
                       <div className="oa-nc-title">
                         Inappropriate Medications <span className="oa-tc">{medRows.length}</span>
@@ -890,10 +1011,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                               medRows.map((row) => (
                                 <tr key={row.key}>
                                   <td style={{ minWidth: 190 }}>
-                                    <select className="oa-fc" value={row.itemFlagged} onChange={(e) => updateMedRow(row.key, { itemFlagged: e.target.value })}>
-                                      <option value="">-- Select --</option>
-                                      {enumToOptions(Cpg_inappropriatemedicationscpg_itemflagged).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                                    </select>
+                                    <input className="oa-fc" readOnly tabIndex={-1} value={ITEM_FLAGGED_MEDICATION_LABEL} style={{ background: 'var(--canvas)', cursor: 'default' }} />
                                   </td>
                                   <td className={inv(`im:${row.key}:itemDetails`)} style={{ minWidth: 200 }}>
                                     <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_ITEM_DETAILS_LEN} value={row.itemDetails} onChange={(e) => updateMedRow(row.key, { itemDetails: e.target.value })} />
@@ -912,6 +1030,81 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                       </div>
                       {errors.medRows && <div className="oa-fc-err">{errors.medRows}</div>}
                     </div>
+                    )}
+
+                    {form.investigationAppropriate === CHOICE_NO && (
+                    <div className={`oa-nc-block${inv('invRows')}`}>
+                      <div className="oa-nc-title">
+                        Inappropriate Investigations <span className="oa-tc">{invRows.length}</span>
+                      </div>
+                      <div className="oa-sg-wrap">
+                        <table className="oa-sg">
+                          <thead>
+                            <tr>
+                              <th>Item Flagged</th>
+                              <th>CLV Category <span style={{ color: 'var(--danger)' }}>*</span></th>
+                              <th>Service Name <span style={{ color: 'var(--danger)' }}>*</span></th>
+                              <th>Justification <span style={{ color: 'var(--danger)' }}>*</span></th>
+                              <th className="oa-sg-act">
+                                <button type="button" className="oa-th-add" title="Add Inappropriate Investigation" aria-label="Add Inappropriate Investigation" onClick={addInvRow} disabled={invLoading}>
+                                  <span className="ic">+</span> Add
+                                </button>
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {invLoading ? (
+                              <tr><td colSpan={5} className="oa-sg-empty"><Loader label="Loading inappropriate investigations…" /></td></tr>
+                            ) : invRows.length === 0 ? (
+                              <tr><td colSpan={5} className="oa-sg-empty">No inappropriate investigations yet. Click <b>+ Add</b> to record one.</td></tr>
+                            ) : (
+                              invRows.map((row) => (
+                                <tr key={row.key}>
+                                  <td style={{ minWidth: 190 }}>
+                                    <input className="oa-fc" readOnly tabIndex={-1} value={ITEM_FLAGGED_INVESTIGATION_LABEL} style={{ background: 'var(--canvas)', cursor: 'default' }} />
+                                  </td>
+                                  <td className={inv(`ii:${row.key}:category`)} style={{ minWidth: 120 }}>
+                                    <select
+                                      className="oa-fc"
+                                      value={row.category}
+                                      onChange={(e) => {
+                                        const category = e.target.value;
+                                        // A service from the other category no longer fits, so clear it.
+                                        const keep = row.service && String(refLists.ksaClvs.find((o) => o.id === row.service!.id)?.category ?? '') === category;
+                                        updateInvRow(row.key, keep ? { category } : { category, service: null });
+                                      }}
+                                    >
+                                      <option value="">-- Select --</option>
+                                      {enumToOptions(Cpg_ksaclvscpg_clvcategory).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                                    </select>
+                                  </td>
+                                  <td className={inv(`ii:${row.key}:service`)} style={{ minWidth: 220 }}>
+                                    <SearchableSelect
+                                      value={row.service}
+                                      onChange={(v) => updateInvRow(row.key, { service: v })}
+                                      disabled={!row.category}
+                                      placeholder={row.category ? `Search ${Cpg_ksaclvscpg_clvcategory[Number(row.category) as keyof typeof Cpg_ksaclvscpg_clvcategory]} service…` : 'Select CLV Category first'}
+                                      search={(q) => {
+                                        const inCategory = refLists.ksaClvs.filter((o) => String(o.category ?? '') === row.category);
+                                        return (q ? inCategory.filter((o) => o.label.toLowerCase().includes(q.toLowerCase())) : inCategory).slice(0, 40);
+                                      }}
+                                    />
+                                  </td>
+                                  <td className={inv(`ii:${row.key}:justification`)} style={{ minWidth: 220 }}>
+                                    <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_TEXT_LEN} value={row.justification} onChange={(e) => updateInvRow(row.key, { justification: e.target.value })} />
+                                  </td>
+                                  <td className="oa-sg-act">
+                                    <button className="oa-dr" title="Remove" onClick={() => removeInvRow(row.key)}>✕</button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                      {errors.invRows && <div className="oa-fc-err">{errors.invRows}</div>}
+                    </div>
+                    )}
                   </div>
                 )}
               </div>
