@@ -149,6 +149,7 @@ export async function exportKsaErToExcel(rows: Cpg_ksa_ermedicalauditnotes[]): P
       'Rad Finding': v.cpg_radfinding || '',
       'Chief Complain': v.cpg_chiefcomplain || '',
       Comorbidities: bool(v.cpg_comorbidities),
+      'Disposition / Discharge Status': bool(v.cpg_dispositiondischargestatus),
       'Diagnosis Value': bool(v.cpg_diagnosisvalue),
       'Chief Complain 2': bool(v.cpg_chiefcomplain2),
       'Treatment Plan (Plan of Care)': bool(v.cpg_treatmentplanplanofcare),

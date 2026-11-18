@@ -263,3 +263,10 @@ textarea.oa-fc { height: auto; resize: vertical; min-height: 52px; }
 .oa-th-add .ic { font: 700 14px/1 var(--sans); margin-top: -1px; }
 .oa-th-add:hover { background: #fff; color: var(--gold-dark); }
 .oa-th-add:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--gold-soft); }
+
+/* Documentation: one row per element, Documented (Yes/No) beside its Adequacy */
+.oa-doc th:first-child, .oa-doc td.oa-doc-el { width: 40%; }
+.oa-doc td.oa-doc-el { font-weight: 600; color: var(--text-body); }
+.oa-doc td .oa-fc { max-width: 260px; }
+.oa-doc tbody tr:nth-child(even) td { background: var(--canvas); }
+.oa-doc tbody tr:hover td { background: var(--surface-hover); }

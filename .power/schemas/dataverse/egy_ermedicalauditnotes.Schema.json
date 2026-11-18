@@ -48,6 +48,37 @@
           "x-ms-optionsetdisplayname": "Allergy",
           "x-ms-optionSetType": "Boolean"
         },
+        "cpg_allergyadequacy": {
+          "type": "string",
+          "title": "Allergy Adequacy",
+          "x-ms-dataverse-attribute": "cpg_allergyadequacy",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_AllergyAdequacy",
+          "enum": [
+            "Adequate",
+            "Inadequate"
+          ],
+          "x-ms-enum-values": [
+            1,
+            2
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "b0453251-55e3-f111-84ea-00224882d001",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Adequacy",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_allergyadequacyname": {
+          "type": "string",
+          "title": "cpg_allergyadequacyname",
+          "x-ms-dataverse-attribute": "cpg_allergyadequacyname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_allergyadequacyName",
+          "x-ms-read-only": true
+        },
         "cpg_allergyname": {
           "type": "string",
           "title": "cpg_allergyname",
@@ -229,6 +260,37 @@
           "x-ms-dataverse-attribute": "cpg_chiefcomplain2name",
           "x-ms-dataverse-type": "VirtualType",
           "x-ms-schema-name": "cpg_chiefcomplain2Name",
+          "x-ms-read-only": true
+        },
+        "cpg_chiefcomplaintadequacy": {
+          "type": "string",
+          "title": "Chief Complaint Adequacy",
+          "x-ms-dataverse-attribute": "cpg_chiefcomplaintadequacy",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_ChiefComplaintAdequacy",
+          "enum": [
+            "Adequate",
+            "Inadequate"
+          ],
+          "x-ms-enum-values": [
+            1,
+            2
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "b0453251-55e3-f111-84ea-00224882d001",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Adequacy",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_chiefcomplaintadequacyname": {
+          "type": "string",
+          "title": "cpg_chiefcomplaintadequacyname",
+          "x-ms-dataverse-attribute": "cpg_chiefcomplaintadequacyname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_chiefcomplaintadequacyName",
           "x-ms-read-only": true
         },
         "cpg_clinicalexamination": {
@@ -510,6 +572,37 @@
           "x-ms-schema-name": "cpg_Diagnosis",
           "maxLength": 4000
         },
+        "cpg_diagnosisadequacy": {
+          "type": "string",
+          "title": "Diagnosis Adequacy",
+          "x-ms-dataverse-attribute": "cpg_diagnosisadequacy",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_DiagnosisAdequacy",
+          "enum": [
+            "Adequate",
+            "Inadequate"
+          ],
+          "x-ms-enum-values": [
+            1,
+            2
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "b0453251-55e3-f111-84ea-00224882d001",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Adequacy",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_diagnosisadequacyname": {
+          "type": "string",
+          "title": "cpg_diagnosisadequacyname",
+          "x-ms-dataverse-attribute": "cpg_diagnosisadequacyname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_diagnosisadequacyName",
+          "x-ms-read-only": true
+        },
         "cpg_diagnosisvalue": {
           "type": "string",
           "title": "Diagnosis Value",
@@ -573,6 +666,37 @@
           "x-ms-dataverse-attribute": "cpg_diseasestatusname",
           "x-ms-dataverse-type": "VirtualType",
           "x-ms-schema-name": "cpg_diseasestatusName",
+          "x-ms-read-only": true
+        },
+        "cpg_dispositiondischargeadequacy": {
+          "type": "string",
+          "title": "Disposition / Discharge Adequacy",
+          "x-ms-dataverse-attribute": "cpg_dispositiondischargeadequacy",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_DispositionDischargeAdequacy",
+          "enum": [
+            "Adequate",
+            "Inadequate"
+          ],
+          "x-ms-enum-values": [
+            1,
+            2
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "b0453251-55e3-f111-84ea-00224882d001",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Adequacy",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_dispositiondischargeadequacyname": {
+          "type": "string",
+          "title": "cpg_dispositiondischargeadequacyname",
+          "x-ms-dataverse-attribute": "cpg_dispositiondischargeadequacyname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_dispositiondischargeadequacyName",
           "x-ms-read-only": true
         },
         "cpg_dispositiondischargestatus": {
@@ -714,6 +838,37 @@
           "x-ms-schema-name": "cpg_eroutcomeName",
           "x-ms-read-only": true
         },
+        "cpg_examinationadequacy": {
+          "type": "string",
+          "title": "Examination Adequacy",
+          "x-ms-dataverse-attribute": "cpg_examinationadequacy",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_ExaminationAdequacy",
+          "enum": [
+            "Adequate",
+            "Inadequate"
+          ],
+          "x-ms-enum-values": [
+            1,
+            2
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "b0453251-55e3-f111-84ea-00224882d001",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Adequacy",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_examinationadequacyname": {
+          "type": "string",
+          "title": "cpg_examinationadequacyname",
+          "x-ms-dataverse-attribute": "cpg_examinationadequacyname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_examinationadequacyName",
+          "x-ms-read-only": true
+        },
         "cpg_filenumberpatientid": {
           "type": "string",
           "title": "File Number/Patient ID",
@@ -829,6 +984,37 @@
           "x-ms-isGlobal": false,
           "x-ms-optionsetdisplayname": "History",
           "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_historyadequacy": {
+          "type": "string",
+          "title": "History Adequacy",
+          "x-ms-dataverse-attribute": "cpg_historyadequacy",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_HistoryAdequacy",
+          "enum": [
+            "Adequate",
+            "Inadequate"
+          ],
+          "x-ms-enum-values": [
+            1,
+            2
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "b0453251-55e3-f111-84ea-00224882d001",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Adequacy",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_historyadequacyname": {
+          "type": "string",
+          "title": "cpg_historyadequacyname",
+          "x-ms-dataverse-attribute": "cpg_historyadequacyname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_historyadequacyName",
+          "x-ms-read-only": true
         },
         "cpg_historyname": {
           "type": "string",
@@ -1084,6 +1270,37 @@
           "x-ms-dataverse-attribute": "cpg_physicianid",
           "x-ms-dataverse-type": "IntegerType",
           "x-ms-schema-name": "cpg_PhysicianID"
+        },
+        "cpg_planofcareadequacy": {
+          "type": "string",
+          "title": "Plan of Care Adequacy",
+          "x-ms-dataverse-attribute": "cpg_planofcareadequacy",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_PlanofCareAdequacy",
+          "enum": [
+            "Adequate",
+            "Inadequate"
+          ],
+          "x-ms-enum-values": [
+            1,
+            2
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "b0453251-55e3-f111-84ea-00224882d001",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Adequacy",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_planofcareadequacyname": {
+          "type": "string",
+          "title": "cpg_planofcareadequacyname",
+          "x-ms-dataverse-attribute": "cpg_planofcareadequacyname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_planofcareadequacyName",
+          "x-ms-read-only": true
         },
         "cpg_procedureappropriate": {
           "type": "string",

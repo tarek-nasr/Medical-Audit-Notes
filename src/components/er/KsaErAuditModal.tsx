@@ -9,12 +9,15 @@ import {
   Cpg_ksa_ermedicalauditnotescpg_investigationappropriate,
   Cpg_ksa_ermedicalauditnotescpg_procedureappropriate,
   Cpg_ksa_ermedicalauditnotescpg_consultationappropriate,
-  Cpg_ksa_ermedicalauditnotescpg_consultationrequest,
-  Cpg_ksa_ermedicalauditnotescpg_damareason,
-  Cpg_ksa_ermedicalauditnotescpg_eroutcome,
-  Cpg_ksa_ermedicalauditnotescpg_followuprequests,
   Cpg_ksa_ermedicalauditnotescpg_gender,
   Cpg_ksa_ermedicalauditnotescpg_opportunity,
+  Cpg_ksa_ermedicalauditnotescpg_historyadequacy,
+  Cpg_ksa_ermedicalauditnotescpg_chiefcomplaintadequacy,
+  Cpg_ksa_ermedicalauditnotescpg_examinationadequacy,
+  Cpg_ksa_ermedicalauditnotescpg_diagnosisadequacy,
+  Cpg_ksa_ermedicalauditnotescpg_allergyadequacy,
+  Cpg_ksa_ermedicalauditnotescpg_planofcareadequacy,
+  Cpg_ksa_ermedicalauditnotescpg_dispositiondischargeadequacy,
 } from '../../generated/models/Cpg_ksa_ermedicalauditnotesModel';
 import { Cpg_ksa_ermedicalauditnotesService } from '../../dataverse/services';
 import { Cpg_ksalostopportunitiesService } from '../../dataverse/services';
@@ -72,6 +75,14 @@ interface FormState {
   ndDiagnosis: string;
   diagnosisValue: YesNo;
   comorbidities: YesNo;
+  dispositionDischargeStatus: YesNo;
+  historyAdequacy: string;
+  chiefComplaintAdequacy: string;
+  examinationAdequacy: string;
+  diagnosisAdequacy: string;
+  allergyAdequacy: string;
+  planOfCareAdequacy: string;
+  dispositionDischargeAdequacy: string;
   labFinding: string;
   radFinding: string;
   chiefComplain: string;
@@ -254,6 +265,15 @@ function initialForm(r: Cpg_ksa_ermedicalauditnotes): FormState {
     ndDiagnosis: r.cpg_nddiagnosis || '',
     diagnosisValue: r.cpg_diagnosisvalue ?? null,
     comorbidities: r.cpg_comorbidities ?? null,
+    // Yes/No column whose Dataverse default is No; records saved before it existed have no value, so show No.
+    dispositionDischargeStatus: r.cpg_dispositiondischargestatus ?? false,
+    historyAdequacy: r.cpg_historyadequacy != null ? String(r.cpg_historyadequacy) : DEFAULT_ADEQUACY,
+    chiefComplaintAdequacy: r.cpg_chiefcomplaintadequacy != null ? String(r.cpg_chiefcomplaintadequacy) : DEFAULT_ADEQUACY,
+    examinationAdequacy: r.cpg_examinationadequacy != null ? String(r.cpg_examinationadequacy) : DEFAULT_ADEQUACY,
+    diagnosisAdequacy: r.cpg_diagnosisadequacy != null ? String(r.cpg_diagnosisadequacy) : DEFAULT_ADEQUACY,
+    allergyAdequacy: r.cpg_allergyadequacy != null ? String(r.cpg_allergyadequacy) : DEFAULT_ADEQUACY,
+    planOfCareAdequacy: r.cpg_planofcareadequacy != null ? String(r.cpg_planofcareadequacy) : DEFAULT_ADEQUACY,
+    dispositionDischargeAdequacy: r.cpg_dispositiondischargeadequacy != null ? String(r.cpg_dispositiondischargeadequacy) : DEFAULT_ADEQUACY,
     labFinding: r.cpg_labfinding || '',
     radFinding: r.cpg_radfinding || '',
     chiefComplain: r.cpg_chiefcomplain || '',
@@ -285,17 +305,11 @@ function initialForm(r: Cpg_ksa_ermedicalauditnotes): FormState {
 const LENGTH_LIMITED_FIELDS: { key: keyof FormState; label: string }[] = [
   { key: 'chiefComplain', label: 'Chief Complaint' },
   { key: 'finalDiagnosis', label: 'Final Diagnosis' },
-  { key: 'ndDiagnosis', label: '2nd Diagnosis' },
-  { key: 'labFinding', label: 'Lab Finding' },
-  { key: 'radFinding', label: 'Rad Finding' },
-  { key: 'riskFactor3', label: 'Risk Factor 3' },
-  { key: 'recommendationForComprehensiveness', label: 'Recommendation for Comprehensiveness' },
-  { key: 'recommendationForClinicalVariance', label: 'Recommendation for Clinical Variance' },
-  { key: 'recommendationForLeakage', label: 'Recommendation for Leakage' },
   { key: 'auditNotes', label: 'Audit Notes' },
 ];
 const MAX_TEXT_LEN = 2000;
-const MAX_SERVICE_VAL = 10000;
+// Default for every Documentation Adequacy choice (1 = Adequate).
+const DEFAULT_ADEQUACY = '1';
 
 function deduplicateDiagnosis(raw?: string): string {
   if (!raw) return '–';
@@ -775,19 +789,6 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     if (!form.investigationAppropriate) next.investigationAppropriate = 'Investigation Appropriate is required';
     if (!form.procedureAppropriate) next.procedureAppropriate = 'Procedure Appropriate is required';
     if (!form.consultationAppropriate) next.consultationAppropriate = 'Consultation Appropriate is required';
-    if (form.servicesRequested === '') next.servicesRequested = 'Services Requested is required';
-    const svcFields: [keyof FormState, string][] = [
-      ['servicesRequested', 'Services Requested'],
-      ['servicesRequired', 'Services Required'],
-      ['servicesDone', 'Services Done'],
-    ];
-    for (const [key, label] of svcFields) {
-      const v = form[key] as string;
-      if (v !== '') {
-        const n = Number(v);
-        if (!Number.isInteger(n) || n < 0 || n > MAX_SERVICE_VAL) next[key] = `${label} must be a whole number between 0 and ${MAX_SERVICE_VAL.toLocaleString()}`;
-      }
-    }
     for (const { key, label } of LENGTH_LIMITED_FIELDS) {
       const v = form[key] as string;
       if (v.length > MAX_TEXT_LEN) next[key] = `${label}: maximum allowed length is ${MAX_TEXT_LEN} characters (current: ${v.length})`;
@@ -864,6 +865,14 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
         cpg_nddiagnosis: form.ndDiagnosis || undefined,
         cpg_diagnosisvalue: form.diagnosisValue ?? undefined,
         cpg_comorbidities: form.comorbidities ?? undefined,
+        cpg_dispositiondischargestatus: form.dispositionDischargeStatus ?? undefined,
+        cpg_historyadequacy: form.historyAdequacy ? (parseInt(form.historyAdequacy, 10) as never) : undefined,
+        cpg_chiefcomplaintadequacy: form.chiefComplaintAdequacy ? (parseInt(form.chiefComplaintAdequacy, 10) as never) : undefined,
+        cpg_examinationadequacy: form.examinationAdequacy ? (parseInt(form.examinationAdequacy, 10) as never) : undefined,
+        cpg_diagnosisadequacy: form.diagnosisAdequacy ? (parseInt(form.diagnosisAdequacy, 10) as never) : undefined,
+        cpg_allergyadequacy: form.allergyAdequacy ? (parseInt(form.allergyAdequacy, 10) as never) : undefined,
+        cpg_planofcareadequacy: form.planOfCareAdequacy ? (parseInt(form.planOfCareAdequacy, 10) as never) : undefined,
+        cpg_dispositiondischargeadequacy: form.dispositionDischargeAdequacy ? (parseInt(form.dispositionDischargeAdequacy, 10) as never) : undefined,
         cpg_labfinding: form.labFinding || undefined,
         cpg_radfinding: form.radFinding || undefined,
         cpg_chiefcomplain: form.chiefComplain || undefined,
@@ -1441,30 +1450,122 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
               </div>
 
               <div className="oa-fs">
-                <div className="oa-fst">Medical Audit Comments</div>
-                <div className="oa-fg3">
-                  <div className="oa-fg">
-                    <label className="oa-fl">Comorbidities</label>
-                    <select className="oa-fc" value={ynValue(form.comorbidities)} onChange={(e) => setField('comorbidities', parseYn(e.target.value))}>
-                      <option value="">-- Select --</option>
-                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Chief Complain 2</label>
-                    <select className="oa-fc" value={ynValue(form.chiefComplain2)} onChange={(e) => setField('chiefComplain2', parseYn(e.target.value))}>
-                      <option value="">-- Select --</option>
-                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Diagnosis Value</label>
-                    <select className="oa-fc" value={ynValue(form.diagnosisValue)} onChange={(e) => setField('diagnosisValue', parseYn(e.target.value))}>
-                      <option value="">-- Select --</option>
-                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
+                <div className="oa-fst">Documentation</div>
+                <div className="oa-sg-wrap">
+                  <table className="oa-sg oa-doc">
+                    <thead>
+                      <tr>
+                        <th>Element</th>
+                        <th>Documented</th>
+                        <th>Adequacy</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                      <td className="oa-doc-el">History</td>
+                      <td>
+                        <select className="oa-fc" aria-label="Documented: History" value={ynValue(form.history)} onChange={(e) => setField('history', parseYn(e.target.value))}>
+                            <option value="">-- Select --</option>
+                            {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          </select>
+                      </td>
+                      <td>
+                        <select className="oa-fc" aria-label="History Adequacy" value={form.historyAdequacy} onChange={(e) => setField('historyAdequacy', e.target.value)}>
+                          {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_historyadequacy).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        </select>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="oa-doc-el">Chief Complaint</td>
+                      <td>
+                        <select className="oa-fc" aria-label="Documented: Chief Complaint" value={ynValue(form.chiefComplain2)} onChange={(e) => setField('chiefComplain2', parseYn(e.target.value))}>
+                            <option value="">-- Select --</option>
+                            {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          </select>
+                      </td>
+                      <td>
+                        <select className="oa-fc" aria-label="Chief Complaint Adequacy" value={form.chiefComplaintAdequacy} onChange={(e) => setField('chiefComplaintAdequacy', e.target.value)}>
+                          {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_chiefcomplaintadequacy).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        </select>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="oa-doc-el">Clinical Examination</td>
+                      <td>
+                        <select className="oa-fc" aria-label="Documented: Clinical Examination" value={ynValue(form.clinicalExamination)} onChange={(e) => setField('clinicalExamination', parseYn(e.target.value))}>
+                            <option value="">-- Select --</option>
+                            {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          </select>
+                      </td>
+                      <td>
+                        <select className="oa-fc" aria-label="Examination Adequacy" value={form.examinationAdequacy} onChange={(e) => setField('examinationAdequacy', e.target.value)}>
+                          {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_examinationadequacy).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        </select>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="oa-doc-el">Diagnosis</td>
+                      <td>
+                        <select className="oa-fc" aria-label="Documented: Diagnosis" value={ynValue(form.diagnosisValue)} onChange={(e) => setField('diagnosisValue', parseYn(e.target.value))}>
+                            <option value="">-- Select --</option>
+                            {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          </select>
+                      </td>
+                      <td>
+                        <select className="oa-fc" aria-label="Diagnosis Adequacy" value={form.diagnosisAdequacy} onChange={(e) => setField('diagnosisAdequacy', e.target.value)}>
+                          {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_diagnosisadequacy).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        </select>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="oa-doc-el">Allergy</td>
+                      <td>
+                        <select className="oa-fc" aria-label="Documented: Allergy" value={ynValue(form.allergy)} onChange={(e) => setField('allergy', parseYn(e.target.value))}>
+                            <option value="">-- Select --</option>
+                            {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          </select>
+                      </td>
+                      <td>
+                        <select className="oa-fc" aria-label="Allergy Adequacy" value={form.allergyAdequacy} onChange={(e) => setField('allergyAdequacy', e.target.value)}>
+                          {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_allergyadequacy).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        </select>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="oa-doc-el">Treatment Plan (Plan of Care)</td>
+                      <td>
+                        <select className="oa-fc" aria-label="Documented: Treatment Plan (Plan of Care)" value={ynValue(form.treatmentPlan)} onChange={(e) => setField('treatmentPlan', parseYn(e.target.value))}>
+                            <option value="">-- Select --</option>
+                            {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          </select>
+                      </td>
+                      <td>
+                        <select className="oa-fc" aria-label="Plan of Care Adequacy" value={form.planOfCareAdequacy} onChange={(e) => setField('planOfCareAdequacy', e.target.value)}>
+                          {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_planofcareadequacy).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        </select>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="oa-doc-el">Disposition / Discharge Status</td>
+                      <td>
+                        <select className="oa-fc" aria-label="Documented: Disposition / Discharge Status" value={ynValue(form.dispositionDischargeStatus)} onChange={(e) => setField('dispositionDischargeStatus', parseYn(e.target.value))}>
+                            {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          </select>
+                      </td>
+                      <td>
+                        <select className="oa-fc" aria-label="Disposition / Discharge Adequacy" value={form.dispositionDischargeAdequacy} onChange={(e) => setField('dispositionDischargeAdequacy', e.target.value)}>
+                          {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_dispositiondischargeadequacy).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        </select>
+                      </td>
+                    </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
 
+              <div className="oa-fs">
+                <div className="oa-fst">Diagnosis</div>
+                <div className="oa-fg3">
                   <div className="oa-fg">
                     <label className="oa-fl">ICD-10 Diagnosis Accuracy</label>
                     <select className="oa-fc" value={ynValue(form.icd10DiagnosisAccuracy)} onChange={(e) => setField('icd10DiagnosisAccuracy', parseYn(e.target.value))}>
@@ -1472,186 +1573,15 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                       {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Allergy</label>
-                    <select className="oa-fc" value={ynValue(form.allergy)} onChange={(e) => setField('allergy', parseYn(e.target.value))}>
-                      <option value="">-- Select --</option>
-                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">History</label>
-                    <select className="oa-fc" value={ynValue(form.history)} onChange={(e) => setField('history', parseYn(e.target.value))}>
-                      <option value="">-- Select --</option>
-                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-
-                  <div className="oa-fg">
-                    <label className="oa-fl">Clinical Examination</label>
-                    <select className="oa-fc" value={ynValue(form.clinicalExamination)} onChange={(e) => setField('clinicalExamination', parseYn(e.target.value))}>
-                      <option value="">-- Select --</option>
-                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Treatment Plan (Plan of Care)</label>
-                    <select className="oa-fc" value={ynValue(form.treatmentPlan)} onChange={(e) => setField('treatmentPlan', parseYn(e.target.value))}>
-                      <option value="">-- Select --</option>
-                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Follow Up Requests</label>
-                    <select className="oa-fc" value={form.followUpRequests} onChange={(e) => setField('followUpRequests', e.target.value)}>
-                      <option value="">-- Select --</option>
-                      {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_followuprequests).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-
-                  <div className="oa-fg">
-                    <label className="oa-fl">Consultation Request</label>
-                    <select className="oa-fc" value={form.consultationRequest} onChange={(e) => setField('consultationRequest', e.target.value)}>
-                      <option value="">-- Select --</option>
-                      {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_consultationrequest).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Indication for ER</label>
-                    <select className="oa-fc" value={ynValue(form.indicationForEr)} onChange={(e) => setField('indicationForEr', parseYn(e.target.value))}>
-                      <option value="">-- Select --</option>
-                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">ER Outcome</label>
-                    <select className="oa-fc" value={form.erOutcome} onChange={(e) => setField('erOutcome', e.target.value)}>
-                      <option value="">-- Select --</option>
-                      {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_eroutcome).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-
-                  <div className={`oa-fg${inv('finalDiagnosis')}`}>
-                    <label className="oa-fl">Final Diagnosis</label>
-                    <textarea className="oa-fc" value={form.finalDiagnosis} onChange={(e) => setField('finalDiagnosis', e.target.value)} />
-                    {errors.finalDiagnosis && <div className="oa-fc-err">{errors.finalDiagnosis}</div>}
-                  </div>
-                  <div className={`oa-fg${inv('ndDiagnosis')}`}>
-                    <label className="oa-fl">2nd Diagnosis</label>
-                    <textarea className="oa-fc" value={form.ndDiagnosis} onChange={(e) => setField('ndDiagnosis', e.target.value)} />
-                    {errors.ndDiagnosis && <div className="oa-fc-err">{errors.ndDiagnosis}</div>}
-                  </div>
                   <div className={`oa-fg${inv('chiefComplain')}`}>
                     <label className="oa-fl">Chief Complain</label>
                     <textarea className="oa-fc" value={form.chiefComplain} onChange={(e) => setField('chiefComplain', e.target.value)} />
                     {errors.chiefComplain && <div className="oa-fc-err">{errors.chiefComplain}</div>}
                   </div>
-
-                  <div className={`oa-fg${inv('servicesRequested')}`}>
-                    <label className="oa-fl">Services Requested <span className="req">* Required</span></label>
-                    <input type="number" className="oa-fc" min={0} max={MAX_SERVICE_VAL} value={form.servicesRequested} onChange={(e) => setField('servicesRequested', e.target.value)} placeholder="0" />
-                    {errors.servicesRequested && <div className="oa-fc-err">{errors.servicesRequested}</div>}
-                  </div>
-                  <div className={`oa-fg${inv('servicesRequired')}`}>
-                    <label className="oa-fl">Services Required</label>
-                    <input type="number" className="oa-fc" min={0} max={MAX_SERVICE_VAL} value={form.servicesRequired} onChange={(e) => setField('servicesRequired', e.target.value)} placeholder="0" />
-                    {errors.servicesRequired && <div className="oa-fc-err">{errors.servicesRequired}</div>}
-                  </div>
-                  <div className={`oa-fg${inv('servicesDone')}`}>
-                    <label className="oa-fl">Services Done</label>
-                    <input type="number" className="oa-fc" min={0} max={MAX_SERVICE_VAL} value={form.servicesDone} onChange={(e) => setField('servicesDone', e.target.value)} placeholder="0" />
-                    {errors.servicesDone && <div className="oa-fc-err">{errors.servicesDone}</div>}
-                  </div>
-
-                  <div className="oa-fg">
-                    <label className="oa-fl">Risk Factor 1</label>
-                    <SearchableSelect
-                      value={form.riskFactor1}
-                      onChange={(v) => setField('riskFactor1', v)}
-                      placeholder="Search risk factor…"
-                      search={(q) => (q ? refLists.riskFactors.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.riskFactors).slice(0, 40)}
-                    />
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Risk Factor 2</label>
-                    <SearchableSelect
-                      value={form.riskFactor2}
-                      onChange={(v) => setField('riskFactor2', v)}
-                      placeholder="Search risk factor…"
-                      search={(q) => (q ? refLists.riskFactors.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.riskFactors).slice(0, 40)}
-                    />
-                  </div>
-                  <div className={`oa-fg${inv('riskFactor3')}`}>
-                    <label className="oa-fl">Risk Factor 3</label>
-                    <textarea className="oa-fc" value={form.riskFactor3} onChange={(e) => setField('riskFactor3', e.target.value)} />
-                    {errors.riskFactor3 && <div className="oa-fc-err">{errors.riskFactor3}</div>}
-                  </div>
-
-                  <div className="oa-fg">
-                    <label className="oa-fl">DAMA Reason</label>
-                    <select className="oa-fc" value={form.damaReason} onChange={(e) => setField('damaReason', e.target.value)}>
-                      <option value="">-- Select --</option>
-                      {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_damareason).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className={`oa-fg${inv('labFinding')}`}>
-                    <label className="oa-fl">Lab Finding</label>
-                    <textarea className="oa-fc" value={form.labFinding} onChange={(e) => setField('labFinding', e.target.value)} />
-                    {errors.labFinding && <div className="oa-fc-err">{errors.labFinding}</div>}
-                  </div>
-                  <div className={`oa-fg${inv('radFinding')}`}>
-                    <label className="oa-fl">Rad Finding</label>
-                    <textarea className="oa-fc" value={form.radFinding} onChange={(e) => setField('radFinding', e.target.value)} />
-                    {errors.radFinding && <div className="oa-fc-err">{errors.radFinding}</div>}
-                  </div>
-                </div>
-              </div>
-
-              <div className="oa-fs">
-                <div className="oa-fst">Comprehensiveness &amp; Clinical Variance</div>
-                <div className="oa-fg84">
-                  <div className={`oa-fg${inv('recommendationForComprehensiveness')}`}>
-                    <label className="oa-fl">Recommendation For Comprehensiveness</label>
-                    <textarea className="oa-fc" value={form.recommendationForComprehensiveness} onChange={(e) => setField('recommendationForComprehensiveness', e.target.value)} />
-                    {errors.recommendationForComprehensiveness && <div className="oa-fc-err">{errors.recommendationForComprehensiveness}</div>}
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Comprehensiveness Date To Call</label>
-                    <input type="date" className="oa-fc" value={form.comprehensivenessDateToCall} onChange={(e) => setField('comprehensivenessDateToCall', e.target.value)} />
-                  </div>
-
-                  <div className={`oa-fg${inv('recommendationForClinicalVariance')}`}>
-                    <label className="oa-fl">Recommendation For Clinical Variance</label>
-                    <textarea className="oa-fc" value={form.recommendationForClinicalVariance} onChange={(e) => setField('recommendationForClinicalVariance', e.target.value)} />
-                    {errors.recommendationForClinicalVariance && <div className="oa-fc-err">{errors.recommendationForClinicalVariance}</div>}
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Clinical Variance Date To Call</label>
-                    <input type="date" className="oa-fc" value={form.clinicalVarianceDateToCall} onChange={(e) => setField('clinicalVarianceDateToCall', e.target.value)} />
-                  </div>
-
-                  <div className={`oa-fg${inv('recommendationForLeakage')}`}>
-                    <label className="oa-fl">Recommendation For Leakage</label>
-                    <textarea className="oa-fc" value={form.recommendationForLeakage} onChange={(e) => setField('recommendationForLeakage', e.target.value)} />
-                    {errors.recommendationForLeakage && <div className="oa-fc-err">{errors.recommendationForLeakage}</div>}
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">Leakage Date to Call</label>
-                    <input type="date" className="oa-fc" value={form.leakageDateToCall} onChange={(e) => setField('leakageDateToCall', e.target.value)} />
-                  </div>
-
-                  <div className="oa-fg">
-                    <label className="oa-fl">Recommendation For TTP/FUP</label>
-                    <SearchableSelect
-                      value={form.recommendationForTtpFup}
-                      onChange={(v) => setField('recommendationForTtpFup', v)}
-                      placeholder="Search TTP/FUP…"
-                      search={(q) => (q ? refLists.ttpFups.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.ttpFups).slice(0, 40)}
-                    />
-                  </div>
-                  <div className="oa-fg">
-                    <label className="oa-fl">TTP/FUP Date to Call</label>
-                    <input type="date" className="oa-fc" value={form.ttpFupDateToCall} onChange={(e) => setField('ttpFupDateToCall', e.target.value)} />
+                  <div className={`oa-fg${inv('finalDiagnosis')}`}>
+                    <label className="oa-fl">Final Diagnosis</label>
+                    <textarea className="oa-fc" value={form.finalDiagnosis} onChange={(e) => setField('finalDiagnosis', e.target.value)} />
+                    {errors.finalDiagnosis && <div className="oa-fc-err">{errors.finalDiagnosis}</div>}
                   </div>
                 </div>
               </div>
