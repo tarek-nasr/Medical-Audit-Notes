@@ -23,6 +23,8 @@ import { Cpg_egy_lostopportunitiescpg_status } from '../../generated/models/Cpg_
 import { Cpg_overusesService } from '../../dataverse/services';
 import { Cpg_inappropriatemedicationsService } from '../../dataverse/services';
 import { Cpg_inappropriateinvestigationsService } from '../../dataverse/services';
+import { Cpg_inappropriateproceduresService } from '../../dataverse/services';
+import { Cpg_inappropriateprocedurescpg_itemflagged } from '../../generated/models/Cpg_inappropriateproceduresModel';
 import { Cpg_inappropriateinvestigationscpg_itemflagged } from '../../generated/models/Cpg_inappropriateinvestigationsModel';
 import { Cpg_egy_clvscpg_clvcategory } from '../../generated/models/Cpg_egy_clvsModel';
 import { Cpg_inappropriatemedicationscpg_itemflagged } from '../../generated/models/Cpg_inappropriatemedicationsModel';
@@ -160,6 +162,22 @@ interface InvRow {
 const ITEM_FLAGGED_INVESTIGATION = 2;
 const ITEM_FLAGGED_INVESTIGATION_LABEL = Cpg_inappropriateinvestigationscpg_itemflagged[2];
 
+// One Inappropriate Procedure row, shown under CPG Compliance when Procedure Appropriate is "No".
+interface ProcRow {
+  key: string;
+  id?: string;
+  isNew: boolean;
+  procedure: SelectOption | null;
+  justification: string;
+}
+
+const ITEM_FLAGGED_PROCEDURE = 3;
+const ITEM_FLAGGED_PROCEDURE_LABEL = Cpg_inappropriateprocedurescpg_itemflagged[3];
+
+function newProcRow(key: string): ProcRow {
+  return { key, isNew: true, procedure: null, justification: '' };
+}
+
 function newInvRow(key: string): InvRow {
   return { key, isNew: true, category: '', service: null, justification: '' };
 }
@@ -294,6 +312,9 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
   const [invRows, setInvRows] = useState<InvRow[]>([]);
   const [deletedInvIds, setDeletedInvIds] = useState<string[]>([]);
   const [invLoading, setInvLoading] = useState(true);
+  const [procRows, setProcRows] = useState<ProcRow[]>([]);
+  const [deletedProcIds, setDeletedProcIds] = useState<string[]>([]);
+  const [procLoading, setProcLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
   const [askConfirm, confirmDialog] = useConfirm();
@@ -414,6 +435,27 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
       setInvLoading(false);
     });
 
+    setProcLoading(true);
+    Cpg_inappropriateproceduresService.getAll({
+      select: ['cpg_inappropriateprocedureid', 'cpg_justification', '_cpg_procedure_value'],
+      filter: `_cpg_patienter_egy_value eq '${record.cpg_egy_ermedicalauditnoteid}'`,
+      orderBy: ['createdon asc'],
+    }).then((res) => {
+      if (cancelled) return;
+      const rows: ProcRow[] = res.success
+        ? res.data.map((r) => ({
+            key: r.cpg_inappropriateprocedureid,
+            id: r.cpg_inappropriateprocedureid,
+            isNew: false,
+            procedure: lookupOption(r, '_cpg_procedure_value'),
+            justification: r.cpg_justification || '',
+          }))
+        : [];
+      setProcRows(rows);
+      setDeletedProcIds([]);
+      setProcLoading(false);
+    });
+
     return () => {
       cancelled = true;
     };
@@ -471,6 +513,21 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
     });
   }, [refLists.clvs]);
 
+  // Swap id-only procedure placeholders for names once the Procedures list has loaded.
+  useEffect(() => {
+    if (!refLists.procedures.length) return;
+    setProcRows((prev) => {
+      let changed = false;
+      const next = prev.map((row) => {
+        const procedure = resolveOption(row.procedure, refLists.procedures);
+        if (procedure === row.procedure) return row;
+        changed = true;
+        return { ...row, procedure };
+      });
+      return changed ? next : prev;
+    });
+  }, [refLists.procedures]);
+
   // Doctor Name has no preloaded reference list (systemusers is searched on demand), so its
   // placeholder is reconciled with a single targeted lookup instead.
   useEffect(() => {
@@ -527,7 +584,7 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
   }
   // ' oa-invalid' when `key` failed the last save attempt — appended to the field wrapper's class.
   const inv = (key: string) => (errors[key] ? ' oa-invalid' : '');
-  const tabHasErr = (prefix: string) => Object.keys(errors).some((k) => (prefix ? k.startsWith(prefix) : !k.includes(':') || k.startsWith('im:') || k.startsWith('ii:')));
+  const tabHasErr = (prefix: string) => Object.keys(errors).some((k) => (prefix ? k.startsWith(prefix) : !k.includes(':') || k.startsWith('im:') || k.startsWith('ii:') || k.startsWith('ip:')));
 
   function setField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -594,6 +651,27 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
     if (value === CHOICE_NO && !invLoading && !invRows.length) addInvRow();
   }
 
+  function addProcRow() {
+    setProcRows((prev) => [...prev, newProcRow(`new-${Date.now()}-${prev.length}`)]);
+    clearErrors(['procRows']);
+  }
+  function removeProcRow(key: string) {
+    setProcRows((prev) => {
+      const row = prev.find((r) => r.key === key);
+      if (row && !row.isNew && row.id) setDeletedProcIds((ids) => [...ids, row.id!]);
+      return prev.filter((r) => r.key !== key);
+    });
+  }
+  function updateProcRow(key: string, patch: Partial<ProcRow>) {
+    setProcRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+    clearErrors(Object.keys(patch).map((field) => `ip:${key}:${field}`));
+  }
+  function setProcedureAppropriate(value: string) {
+    setField('procedureAppropriate', value);
+    // Choosing "No" opens Non-compliance details with one empty row ready to fill in.
+    if (value === CHOICE_NO && !procLoading && !procRows.length) addProcRow();
+  }
+
   function addOveruseRow() {
     setOveruseRows((prev) => [...prev, newOveruseRow(`new-${Date.now()}-${prev.length}`)]);
   }
@@ -653,6 +731,13 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
         if (!row.category) next[`ii:${row.key}:category`] = 'CLV Category is required';
         if (!row.service) next[`ii:${row.key}:service`] = 'Service Name is required';
         if (!row.justification.trim()) next[`ii:${row.key}:justification`] = 'Justification is required';
+      }
+    }
+    if (form.procedureAppropriate === CHOICE_NO) {
+      if (!procRows.length) next.procRows = 'Add at least one Inappropriate Procedure when Procedure Appropriate is No';
+      for (const row of procRows) {
+        if (!row.procedure) next[`ip:${row.key}:procedure`] = 'Procedure Name is required';
+        if (!row.justification.trim()) next[`ip:${row.key}:justification`] = 'Justification is required';
       }
     }
     for (const row of loRows) {
@@ -829,6 +914,31 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
         if (invFail) throw new Error(invFail.error?.message ?? 'Saving Inappropriate Investigations failed');
       }
 
+      // Same rule for Inappropriate Procedures and Procedure Appropriate.
+      const keepProcs = form.procedureAppropriate === CHOICE_NO;
+      const procIdsToDelete = keepProcs ? deletedProcIds : [...deletedProcIds, ...procRows.filter((r) => !r.isNew && r.id).map((r) => r.id!)];
+      await Promise.all(procIdsToDelete.map((id) => Cpg_inappropriateproceduresService.delete(id)));
+      if (keepProcs) {
+        const procResults = await Promise.all(
+          procRows.map((row) => {
+            const procBody: Record<string, unknown> = {
+              cpg_itemflagged: ITEM_FLAGGED_PROCEDURE,
+              cpg_justification: row.justification.trim(),
+            };
+            if (row.procedure) procBody['cpg_Procedure@odata.bind'] = `/cpg_procedures(${row.procedure.id})`;
+            if (row.isNew) {
+              procBody.cpg_name = `${record.cpg_patientname} — Inappropriate Procedure`;
+              procBody.statecode = 0;
+              procBody['cpg_PatientER_EGY@odata.bind'] = `/cpg_egy_ermedicalauditnotes(${rid})`;
+              return Cpg_inappropriateproceduresService.create(procBody as never);
+            }
+            return Cpg_inappropriateproceduresService.update(row.id!, procBody as never);
+          }),
+        );
+        const procFail = procResults.find((r) => !r.success);
+        if (procFail) throw new Error(procFail.error?.message ?? 'Saving Inappropriate Procedures failed');
+      }
+
       const fresh = await Cpg_egy_ermedicalauditnotesService.get(rid);
       toast('Saved', 'Audit saved successfully.', 'success');
       onSaved(fresh.success ? fresh.data : { ...record, ...patchResult.data });
@@ -966,7 +1076,7 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
                   </div>
                   <div className={`oa-fg${inv('procedureAppropriate')}`}>
                     <label className="oa-fl">Procedure Appropriate <span className="req">* Required</span></label>
-                    <select className="oa-fc" value={form.procedureAppropriate} onChange={(e) => setField('procedureAppropriate', e.target.value)}>
+                    <select className="oa-fc" value={form.procedureAppropriate} onChange={(e) => setProcedureAppropriate(e.target.value)}>
                       <option value="">-- Select --</option>
                       {enumToOptions(Cpg_egy_ermedicalauditnotescpg_procedureappropriate).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
@@ -982,7 +1092,7 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
                   </div>
                 </div>
 
-                {(form.medicationAppropriate === CHOICE_NO || form.investigationAppropriate === CHOICE_NO) && (
+                {(form.medicationAppropriate === CHOICE_NO || form.investigationAppropriate === CHOICE_NO || form.procedureAppropriate === CHOICE_NO) && (
                   <div className="oa-nc">
                     <div className="oa-fst">Non-compliance details</div>
                     {form.medicationAppropriate === CHOICE_NO && (
@@ -1105,6 +1215,60 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
                         </table>
                       </div>
                       {errors.invRows && <div className="oa-fc-err">{errors.invRows}</div>}
+                    </div>
+                    )}
+
+                    {form.procedureAppropriate === CHOICE_NO && (
+                    <div className={`oa-nc-block${inv('procRows')}`}>
+                      <div className="oa-nc-title">
+                        Inappropriate Procedures <span className="oa-tc">{procRows.length}</span>
+                      </div>
+                      <div className="oa-sg-wrap">
+                        <table className="oa-sg">
+                          <thead>
+                            <tr>
+                              <th>Item Flagged</th>
+                              <th>Procedure Name <span style={{ color: 'var(--danger)' }}>*</span></th>
+                              <th>Justification <span style={{ color: 'var(--danger)' }}>*</span></th>
+                              <th className="oa-sg-act">
+                                <button type="button" className="oa-th-add" title="Add Inappropriate Procedure" aria-label="Add Inappropriate Procedure" onClick={addProcRow} disabled={procLoading}>
+                                  <span className="ic">+</span> Add
+                                </button>
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {procLoading ? (
+                              <tr><td colSpan={4} className="oa-sg-empty"><Loader label="Loading inappropriate procedures…" /></td></tr>
+                            ) : procRows.length === 0 ? (
+                              <tr><td colSpan={4} className="oa-sg-empty">No inappropriate procedures yet. Click <b>+ Add</b> to record one.</td></tr>
+                            ) : (
+                              procRows.map((row) => (
+                                <tr key={row.key}>
+                                  <td style={{ minWidth: 190 }}>
+                                    <input className="oa-fc" readOnly tabIndex={-1} value={ITEM_FLAGGED_PROCEDURE_LABEL} style={{ background: 'var(--canvas)', cursor: 'default' }} />
+                                  </td>
+                                  <td className={inv(`ip:${row.key}:procedure`)} style={{ minWidth: 220 }}>
+                                    <SearchableSelect
+                                      value={row.procedure}
+                                      onChange={(v) => updateProcRow(row.key, { procedure: v })}
+                                      placeholder="Search procedure…"
+                                      search={(q) => (q ? refLists.procedures.filter((o) => o.label.toLowerCase().includes(q.toLowerCase())) : refLists.procedures).slice(0, 40)}
+                                    />
+                                  </td>
+                                  <td className={inv(`ip:${row.key}:justification`)} style={{ minWidth: 220 }}>
+                                    <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_TEXT_LEN} value={row.justification} onChange={(e) => updateProcRow(row.key, { justification: e.target.value })} />
+                                  </td>
+                                  <td className="oa-sg-act">
+                                    <button className="oa-dr" title="Remove" onClick={() => removeProcRow(row.key)}>✕</button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                      {errors.procRows && <div className="oa-fc-err">{errors.procRows}</div>}
                     </div>
                     )}
                   </div>

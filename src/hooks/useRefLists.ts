@@ -8,6 +8,7 @@ import { Cpg_egy_clvsService } from '../dataverse/services';
 import { Cpg_egy_cmpsService } from '../dataverse/services';
 import { Cpg_ksaclvsService } from '../dataverse/services';
 import { Cpg_cmpksasService } from '../dataverse/services';
+import { Cpg_proceduresService } from '../dataverse/services';
 import { SystemusersService } from '../dataverse/services';
 import { BusinessunitsService } from '../dataverse/services';
 import { fetchAllPages } from '../utils/dataverse';
@@ -23,6 +24,7 @@ export interface RefLists {
   cmps: SelectOption[];
   ksaClvs: (SelectOption & { price?: number; category?: number })[];
   ksaCmps: SelectOption[];
+  procedures: SelectOption[];
   loading: boolean;
 }
 
@@ -37,13 +39,14 @@ export function useRefLists(): RefLists {
     cmps: [],
     ksaClvs: [],
     ksaCmps: [],
+    procedures: [],
     loading: true,
   });
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [rf, ttpfup, sp, coe, spec, clv, cmp, ksaClv, ksaCmp] = await Promise.all([
+      const [rf, ttpfup, sp, coe, spec, clv, cmp, ksaClv, ksaCmp, proc] = await Promise.all([
         Cpg_riskfactorsService.getAll({ select: ['cpg_riskfactorid', 'cpg_name'], orderBy: ['cpg_name asc'] }),
         Cpg_ttpfupsService.getAll({ select: ['cpg_ttpfupid', 'cpg_name'], orderBy: ['cpg_name asc'], top: 500 }),
         Cpg_screeningprogramsService.getAll({ select: ['cpg_screeningprogramid', 'cpg_name'], orderBy: ['cpg_name asc'] }),
@@ -65,6 +68,10 @@ export function useRefLists(): RefLists {
           Cpg_ksaclvsService.getAll({ select: ['cpg_ksaclvid', 'cpg_servicename', 'cpg_price', 'cpg_clvcategory'], orderBy: ['cpg_servicename asc'], maxPageSize: 5000, skipToken }),
         ).catch(() => []),
         Cpg_cmpksasService.getAll({ select: ['cpg_cmpksaid', 'cpg_name'], orderBy: ['cpg_name asc'], top: 500 }),
+        // Procedures (shared by EGY and KSA) for the Inappropriate Procedures picker, loaded in full.
+        fetchAllPages((skipToken) =>
+          Cpg_proceduresService.getAll({ select: ['cpg_procedureid', 'cpg_name'], filter: 'statecode eq 0', orderBy: ['cpg_name asc'], maxPageSize: 5000, skipToken }),
+        ).catch(() => []),
       ]);
       if (cancelled) return;
       setState({
@@ -77,6 +84,7 @@ export function useRefLists(): RefLists {
         cmps: cmp.success ? cmp.data.map((r) => ({ id: r.cpg_egy_cmpid, label: r.cpg_name })) : [],
         ksaClvs: ksaClv.map((r) => ({ id: r.cpg_ksaclvid, label: r.cpg_servicename, price: r.cpg_price, category: r.cpg_clvcategory as number | undefined })),
         ksaCmps: ksaCmp.success ? ksaCmp.data.map((r) => ({ id: r.cpg_cmpksaid, label: r.cpg_name })) : [],
+        procedures: proc.filter((r) => r.cpg_name).map((r) => ({ id: r.cpg_procedureid, label: r.cpg_name! })),
         loading: false,
       });
     })();

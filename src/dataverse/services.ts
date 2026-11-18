@@ -18,6 +18,7 @@ import type { Cpg_egy_lostopportunitiesService as GeneratedCpg_egy_lostopportuni
 import type { Cpg_egy_medicationauditnotesService as GeneratedCpg_egy_medicationauditnotesService } from '../generated/services/Cpg_egy_medicationauditnotesService';
 import type { Cpg_egy_ttp_dentalsService as GeneratedCpg_egy_ttp_dentalsService } from '../generated/services/Cpg_egy_ttp_dentalsService';
 import type { Cpg_inappropriateinvestigationsService as GeneratedCpg_inappropriateinvestigationsService } from '../generated/services/Cpg_inappropriateinvestigationsService';
+import type { Cpg_inappropriateproceduresService as GeneratedCpg_inappropriateproceduresService } from '../generated/services/Cpg_inappropriateproceduresService';
 import type { Cpg_inappropriatemedicationsService as GeneratedCpg_inappropriatemedicationsService } from '../generated/services/Cpg_inappropriatemedicationsService';
 import type { Cpg_ksa_clvdentalsService as GeneratedCpg_ksa_clvdentalsService } from '../generated/services/Cpg_ksa_clvdentalsService';
 import type { Cpg_ksa_dentalauditnotesesService as GeneratedCpg_ksa_dentalauditnotesesService } from '../generated/services/Cpg_ksa_dentalauditnotesesService';
@@ -28,6 +29,7 @@ import type { Cpg_ksaclvsService as GeneratedCpg_ksaclvsService } from '../gener
 import type { Cpg_ksalostopportunitiesService as GeneratedCpg_ksalostopportunitiesService } from '../generated/services/Cpg_ksalostopportunitiesService';
 import type { Cpg_medicalauditnotesService as GeneratedCpg_medicalauditnotesService } from '../generated/services/Cpg_medicalauditnotesService';
 import type { Cpg_overusesService as GeneratedCpg_overusesService } from '../generated/services/Cpg_overusesService';
+import type { Cpg_proceduresService as GeneratedCpg_proceduresService } from '../generated/services/Cpg_proceduresService';
 import type { Cpg_riskfactorsService as GeneratedCpg_riskfactorsService } from '../generated/services/Cpg_riskfactorsService';
 import type { Cpg_screeningprogramsService as GeneratedCpg_screeningprogramsService } from '../generated/services/Cpg_screeningprogramsService';
 import type { Cpg_ttpfupsService as GeneratedCpg_ttpfupsService } from '../generated/services/Cpg_ttpfupsService';
@@ -52,6 +54,7 @@ export const Cpg_egy_lostopportunitiesService = crossEnvTable<typeof GeneratedCp
 export const Cpg_egy_medicationauditnotesService = crossEnvTable<typeof GeneratedCpg_egy_medicationauditnotesService>('cpg_egy_medicationauditnotes');
 export const Cpg_egy_ttp_dentalsService = crossEnvTable<typeof GeneratedCpg_egy_ttp_dentalsService>('cpg_egy_ttp_dentals');
 export const Cpg_inappropriateinvestigationsService = crossEnvTable<typeof GeneratedCpg_inappropriateinvestigationsService>('cpg_inappropriateinvestigations');
+export const Cpg_inappropriateproceduresService = crossEnvTable<typeof GeneratedCpg_inappropriateproceduresService>('cpg_inappropriateprocedures');
 export const Cpg_inappropriatemedicationsService = crossEnvTable<typeof GeneratedCpg_inappropriatemedicationsService>('cpg_inappropriatemedications');
 export const Cpg_ksa_clvdentalsService = crossEnvTable<typeof GeneratedCpg_ksa_clvdentalsService>('cpg_ksa_clvdentals');
 export const Cpg_ksa_dentalauditnotesesService = crossEnvTable<typeof GeneratedCpg_ksa_dentalauditnotesesService>('cpg_ksa_dentalauditnoteses');
@@ -62,6 +65,7 @@ export const Cpg_ksaclvsService = crossEnvTable<typeof GeneratedCpg_ksaclvsServi
 export const Cpg_ksalostopportunitiesService = crossEnvTable<typeof GeneratedCpg_ksalostopportunitiesService>('cpg_ksalostopportunities');
 export const Cpg_medicalauditnotesService = crossEnvTable<typeof GeneratedCpg_medicalauditnotesService>('cpg_medicalauditnotes');
 export const Cpg_overusesService = crossEnvTable<typeof GeneratedCpg_overusesService>('cpg_overuses');
+export const Cpg_proceduresService = crossEnvTable<typeof GeneratedCpg_proceduresService>('cpg_procedures');
 export const Cpg_riskfactorsService = crossEnvTable<typeof GeneratedCpg_riskfactorsService>('cpg_riskfactors');
 export const Cpg_screeningprogramsService = crossEnvTable<typeof GeneratedCpg_screeningprogramsService>('cpg_screeningprograms');
 export const Cpg_ttpfupsService = crossEnvTable<typeof GeneratedCpg_ttpfupsService>('cpg_ttpfups');
