@@ -24,6 +24,8 @@ import { Cpg_overusesService } from '../../dataverse/services';
 import { Cpg_inappropriatemedicationsService } from '../../dataverse/services';
 import { Cpg_inappropriateinvestigationsService } from '../../dataverse/services';
 import { Cpg_inappropriateproceduresService } from '../../dataverse/services';
+import { Cpg_inappropriateconsultationsService } from '../../dataverse/services';
+import { Cpg_inappropriateconsultationscpg_itemflagged } from '../../generated/models/Cpg_inappropriateconsultationsModel';
 import { Cpg_inappropriateprocedurescpg_itemflagged } from '../../generated/models/Cpg_inappropriateproceduresModel';
 import { Cpg_inappropriateinvestigationscpg_itemflagged } from '../../generated/models/Cpg_inappropriateinvestigationsModel';
 import { Cpg_ksaclvscpg_clvcategory } from '../../generated/models/Cpg_ksaclvsModel';
@@ -174,6 +176,22 @@ interface ProcRow {
 const ITEM_FLAGGED_PROCEDURE = 3;
 const ITEM_FLAGGED_PROCEDURE_LABEL = Cpg_inappropriateprocedurescpg_itemflagged[3];
 
+// One Inappropriate Consultation row, shown under CPG Compliance when Consultation Appropriate is "No".
+interface ConsRow {
+  key: string;
+  id?: string;
+  isNew: boolean;
+  specialty: SelectOption | null;
+  justification: string;
+}
+
+const ITEM_FLAGGED_CONSULTATION = 4;
+const ITEM_FLAGGED_CONSULTATION_LABEL = Cpg_inappropriateconsultationscpg_itemflagged[4];
+
+function newConsRow(key: string): ConsRow {
+  return { key, isNew: true, specialty: null, justification: '' };
+}
+
 function newProcRow(key: string): ProcRow {
   return { key, isNew: true, procedure: null, justification: '' };
 }
@@ -315,6 +333,9 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
   const [procRows, setProcRows] = useState<ProcRow[]>([]);
   const [deletedProcIds, setDeletedProcIds] = useState<string[]>([]);
   const [procLoading, setProcLoading] = useState(true);
+  const [consRows, setConsRows] = useState<ConsRow[]>([]);
+  const [deletedConsIds, setDeletedConsIds] = useState<string[]>([]);
+  const [consLoading, setConsLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
   const [askConfirm, confirmDialog] = useConfirm();
@@ -453,6 +474,27 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
       setProcLoading(false);
     });
 
+    setConsLoading(true);
+    Cpg_inappropriateconsultationsService.getAll({
+      select: ['cpg_inappropriateconsultationid', 'cpg_justification', '_cpg_consultationspecialty_value'],
+      filter: `_cpg_patienter_ksa_value eq '${record.cpg_ksa_ermedicalauditnoteid}'`,
+      orderBy: ['createdon asc'],
+    }).then((res) => {
+      if (cancelled) return;
+      const rows: ConsRow[] = res.success
+        ? res.data.map((r) => ({
+            key: r.cpg_inappropriateconsultationid,
+            id: r.cpg_inappropriateconsultationid,
+            isNew: false,
+            specialty: lookupOption(r, '_cpg_consultationspecialty_value'),
+            justification: r.cpg_justification || '',
+          }))
+        : [];
+      setConsRows(rows);
+      setDeletedConsIds([]);
+      setConsLoading(false);
+    });
+
     return () => {
       cancelled = true;
     };
@@ -509,6 +551,21 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
       return changed ? next : prev;
     });
   }, [refLists.ksaClvs]);
+
+  // Swap id-only specialty placeholders for names once the Specialties list has loaded.
+  useEffect(() => {
+    if (!refLists.specialties.length) return;
+    setConsRows((prev) => {
+      let changed = false;
+      const next = prev.map((row) => {
+        const specialty = resolveOption(row.specialty, refLists.specialties);
+        if (specialty === row.specialty) return row;
+        changed = true;
+        return { ...row, specialty };
+      });
+      return changed ? next : prev;
+    });
+  }, [refLists.specialties]);
 
   // Swap id-only procedure placeholders for names once the Procedures list has loaded.
   useEffect(() => {
@@ -581,7 +638,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
   }
   // ' oa-invalid' when `key` failed the last save attempt — appended to the field wrapper's class.
   const inv = (key: string) => (errors[key] ? ' oa-invalid' : '');
-  const tabHasErr = (prefix: string) => Object.keys(errors).some((k) => (prefix ? k.startsWith(prefix) : !k.includes(':') || k.startsWith('im:') || k.startsWith('ii:') || k.startsWith('ip:')));
+  const tabHasErr = (prefix: string) => Object.keys(errors).some((k) => (prefix ? k.startsWith(prefix) : !k.includes(':') || k.startsWith('im:') || k.startsWith('ii:') || k.startsWith('ip:') || k.startsWith('ic:')));
 
   function setField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -669,6 +726,27 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     if (value === CHOICE_NO && !procLoading && !procRows.length) addProcRow();
   }
 
+  function addConsRow() {
+    setConsRows((prev) => [...prev, newConsRow(`new-${Date.now()}-${prev.length}`)]);
+    clearErrors(['consRows']);
+  }
+  function removeConsRow(key: string) {
+    setConsRows((prev) => {
+      const row = prev.find((r) => r.key === key);
+      if (row && !row.isNew && row.id) setDeletedConsIds((ids) => [...ids, row.id!]);
+      return prev.filter((r) => r.key !== key);
+    });
+  }
+  function updateConsRow(key: string, patch: Partial<ConsRow>) {
+    setConsRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+    clearErrors(Object.keys(patch).map((field) => `ic:${key}:${field}`));
+  }
+  function setConsultationAppropriate(value: string) {
+    setField('consultationAppropriate', value);
+    // Choosing "No" opens Non-compliance details with one empty row ready to fill in.
+    if (value === CHOICE_NO && !consLoading && !consRows.length) addConsRow();
+  }
+
   function addOveruseRow() {
     setOveruseRows((prev) => [...prev, newOveruseRow(`new-${Date.now()}-${prev.length}`)]);
   }
@@ -735,6 +813,13 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
       for (const row of procRows) {
         if (!row.procedure) next[`ip:${row.key}:procedure`] = 'Procedure Name is required';
         if (!row.justification.trim()) next[`ip:${row.key}:justification`] = 'Justification is required';
+      }
+    }
+    if (form.consultationAppropriate === CHOICE_NO) {
+      if (!consRows.length) next.consRows = 'Add at least one Inappropriate Consultation when Consultation Appropriate is No';
+      for (const row of consRows) {
+        if (!row.specialty) next[`ic:${row.key}:specialty`] = 'Consultation / Specialty is required';
+        if (!row.justification.trim()) next[`ic:${row.key}:justification`] = 'Justification is required';
       }
     }
     for (const row of loRows) {
@@ -937,6 +1022,31 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
         if (procFail) throw new Error(procFail.error?.message ?? 'Saving Inappropriate Procedures failed');
       }
 
+      // Same rule for Inappropriate Consultations and Consultation Appropriate.
+      const keepCons = form.consultationAppropriate === CHOICE_NO;
+      const consIdsToDelete = keepCons ? deletedConsIds : [...deletedConsIds, ...consRows.filter((r) => !r.isNew && r.id).map((r) => r.id!)];
+      await Promise.all(consIdsToDelete.map((id) => Cpg_inappropriateconsultationsService.delete(id)));
+      if (keepCons) {
+        const consResults = await Promise.all(
+          consRows.map((row) => {
+            const consBody: Record<string, unknown> = {
+              cpg_itemflagged: ITEM_FLAGGED_CONSULTATION,
+              cpg_justification: row.justification.trim(),
+            };
+            if (row.specialty) consBody['cpg_ConsultationSpecialty@odata.bind'] = `/crd04_specialtieses(${row.specialty.id})`;
+            if (row.isNew) {
+              consBody.cpg_name = `${record.cpg_patientname} — Inappropriate Consultation`;
+              consBody.statecode = 0;
+              consBody['cpg_PatientER_KSA@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
+              return Cpg_inappropriateconsultationsService.create(consBody as never);
+            }
+            return Cpg_inappropriateconsultationsService.update(row.id!, consBody as never);
+          }),
+        );
+        const consFail = consResults.find((r) => !r.success);
+        if (consFail) throw new Error(consFail.error?.message ?? 'Saving Inappropriate Consultations failed');
+      }
+
       const fresh = await Cpg_ksa_ermedicalauditnotesService.get(rid);
       toast('Saved', 'Audit saved successfully.', 'success');
       onSaved(fresh.success ? fresh.data : { ...record, ...patchResult.data });
@@ -1082,7 +1192,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                   </div>
                   <div className={`oa-fg${inv('consultationAppropriate')}`}>
                     <label className="oa-fl">Consultation Appropriate <span className="req">* Required</span></label>
-                    <select className="oa-fc" value={form.consultationAppropriate} onChange={(e) => setField('consultationAppropriate', e.target.value)}>
+                    <select className="oa-fc" value={form.consultationAppropriate} onChange={(e) => setConsultationAppropriate(e.target.value)}>
                       <option value="">-- Select --</option>
                       {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_consultationappropriate).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
@@ -1090,7 +1200,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                   </div>
                 </div>
 
-                {(form.medicationAppropriate === CHOICE_NO || form.investigationAppropriate === CHOICE_NO || form.procedureAppropriate === CHOICE_NO) && (
+                {(form.medicationAppropriate === CHOICE_NO || form.investigationAppropriate === CHOICE_NO || form.procedureAppropriate === CHOICE_NO || form.consultationAppropriate === CHOICE_NO) && (
                   <div className="oa-nc">
                     <div className="oa-fst">Non-compliance details</div>
                     {form.medicationAppropriate === CHOICE_NO && (
@@ -1267,6 +1377,63 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                         </table>
                       </div>
                       {errors.procRows && <div className="oa-fc-err">{errors.procRows}</div>}
+                    </div>
+                    )}
+
+                    {form.consultationAppropriate === CHOICE_NO && (
+                    <div className={`oa-nc-block${inv('consRows')}`}>
+                      <div className="oa-nc-title">
+                        Inappropriate Consultations <span className="oa-tc">{consRows.length}</span>
+                      </div>
+                      <div className="oa-sg-wrap">
+                        <table className="oa-sg">
+                          <thead>
+                            <tr>
+                              <th>Item Flagged</th>
+                              <th>Consultation / Specialty <span style={{ color: 'var(--danger)' }}>*</span></th>
+                              <th>Justification <span style={{ color: 'var(--danger)' }}>*</span></th>
+                              <th className="oa-sg-act">
+                                <button type="button" className="oa-th-add" title="Add Inappropriate Consultation" aria-label="Add Inappropriate Consultation" onClick={addConsRow} disabled={consLoading}>
+                                  <span className="ic">+</span> Add
+                                </button>
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {consLoading ? (
+                              <tr><td colSpan={4} className="oa-sg-empty"><Loader label="Loading inappropriate consultations…" /></td></tr>
+                            ) : consRows.length === 0 ? (
+                              <tr><td colSpan={4} className="oa-sg-empty">No inappropriate consultations yet. Click <b>+ Add</b> to record one.</td></tr>
+                            ) : (
+                              consRows.map((row) => (
+                                <tr key={row.key}>
+                                  <td style={{ minWidth: 190 }}>
+                                    <input className="oa-fc" readOnly tabIndex={-1} value={ITEM_FLAGGED_CONSULTATION_LABEL} style={{ background: 'var(--canvas)', cursor: 'default' }} />
+                                  </td>
+                                  <td className={inv(`ic:${row.key}:specialty`)} style={{ minWidth: 220 }}>
+                                    <SearchableSelect
+                                      value={row.specialty}
+                                      onChange={(v) => updateConsRow(row.key, { specialty: v })}
+                                      placeholder="Search specialty…"
+                                      search={(q) => {
+                                        const t = q.toLowerCase();
+                                        return (t ? refLists.specialties.filter((o) => o.label.toLowerCase().includes(t) || (o.sublabel ?? '').toLowerCase().includes(t)) : refLists.specialties).slice(0, 40);
+                                      }}
+                                    />
+                                  </td>
+                                  <td className={inv(`ic:${row.key}:justification`)} style={{ minWidth: 220 }}>
+                                    <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_TEXT_LEN} value={row.justification} onChange={(e) => updateConsRow(row.key, { justification: e.target.value })} />
+                                  </td>
+                                  <td className="oa-sg-act">
+                                    <button className="oa-dr" title="Remove" onClick={() => removeConsRow(row.key)}>✕</button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                      {errors.consRows && <div className="oa-fc-err">{errors.consRows}</div>}
                     </div>
                     )}
                   </div>
