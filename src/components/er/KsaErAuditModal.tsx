@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   Cpg_ksa_ermedicalauditnotes,
   Cpg_ksa_ermedicalauditnotesBase,
@@ -333,6 +333,9 @@ const LENGTH_LIMITED_FIELDS: { key: keyof FormState; label: string }[] = [
 ];
 const MAX_TEXT_LEN = 2000;
 
+// Stand-in result for a saved child row that wasn't edited, so no update request is sent.
+const UNCHANGED: { success: true; error?: { message?: string } } = { success: true };
+
 function tomorrowIso(): string {
   const d = new Date();
   d.setDate(d.getDate() + 1);
@@ -360,6 +363,8 @@ function deduplicateDiagnosis(raw?: string): string {
 export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: KsaErAuditModalProps) {
   const toast = useToast();
   const refLists = useRefLists();
+  // Keys of saved child rows edited since the record was opened; untouched rows are not re-sent on Save.
+  const dirtyRowKeys = useRef<Set<string>>(new Set());
   const [tab, setTab] = useState<'audit' | 'lo' | 'overuse' | 'finding'>('audit');
   const [form, setForm] = useState<FormState>(() => initialForm(record));
   const [loRows, setLoRows] = useState<LoRow[]>([]);
@@ -405,6 +410,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     setForm(initialForm(record));
     setTab('audit');
     setErrors({});
+    dirtyRowKeys.current = new Set();
     let cancelled = false;
     setLoLoading(true);
     Cpg_ksalostopportunitiesService.getAll({
@@ -795,6 +801,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     });
   }
   function updateLoRow(key: string, patch: Partial<LoRow>) {
+    dirtyRowKeys.current.add(key);
     setLoRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
     clearErrors(Object.keys(patch).map((field) => `lo:${key}:${field}`));
   }
@@ -811,6 +818,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     });
   }
   function updateMedRow(key: string, patch: Partial<MedRow>) {
+    dirtyRowKeys.current.add(key);
     setMedRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
     clearErrors(Object.keys(patch).map((field) => `im:${key}:${field}`));
   }
@@ -832,6 +840,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     });
   }
   function updateInvRow(key: string, patch: Partial<InvRow>) {
+    dirtyRowKeys.current.add(key);
     setInvRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
     clearErrors(Object.keys(patch).map((field) => `ii:${key}:${field}`));
   }
@@ -853,6 +862,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     });
   }
   function updateProcRow(key: string, patch: Partial<ProcRow>) {
+    dirtyRowKeys.current.add(key);
     setProcRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
     clearErrors(Object.keys(patch).map((field) => `ip:${key}:${field}`));
   }
@@ -882,6 +892,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     });
   }
   function updateFindingRow(key: string, patch: Partial<FindingRow>) {
+    dirtyRowKeys.current.add(key);
     setFindingRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
     clearErrors(Object.keys(patch).map((field) => `cf:${key}:${field}`));
   }
@@ -898,6 +909,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     });
   }
   function updateConsRow(key: string, patch: Partial<ConsRow>) {
+    dirtyRowKeys.current.add(key);
     setConsRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
     clearErrors(Object.keys(patch).map((field) => `ic:${key}:${field}`));
   }
@@ -918,6 +930,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     });
   }
   function updateOveruseRow(key: string, patch: Partial<OveruseRow>) {
+    dirtyRowKeys.current.add(key);
     setOveruseRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
     clearErrors(Object.keys(patch).map((field) => `ou:${key}:${field}`));
   }
@@ -1063,220 +1076,240 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
       const patchResult = await Cpg_ksa_ermedicalauditnotesService.update(rid, body);
       if (!patchResult.success) throw new Error(patchResult.error?.message ?? 'Save failed');
 
-      await Promise.all(deletedLoIds.map((id) => Cpg_ksalostopportunitiesService.delete(id)));
-
-      await Promise.all(
-        loRows.map((row) => {
-          const loBody: Record<string, unknown> = {
-            cpg_type: row.type,
-            cpg_status: row.status,
-            cpg_medicalauditcomment: row.medicalAuditComment || null,
-            cpg_physicianscomment: row.physicianComment || null,
-          };
-          if (row.type === LO_TYPE_CLV && row.clv) loBody['cpg_CLV@odata.bind'] = `/cpg_ksaclvs(${row.clv.id})`;
-          if (row.type === LO_TYPE_CMP && row.cmp) loBody['cpg_CMP@odata.bind'] = `/cpg_cmpksas(${row.cmp.id})`;
-          if (row.isNew) {
-            loBody['cpg_PatientER@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
-            // KSA's required "name" field is oddly called cpg_newcolumn, not cpg_name.
-            loBody.cpg_newcolumn = `${record.cpg_patientname} — Lost Opportunity`;
-            loBody.statecode = 0;
-            return Cpg_ksalostopportunitiesService.create(loBody as never);
-          }
-          return Cpg_ksalostopportunitiesService.update(row.id!, loBody as never);
-        }),
-      );
-
-      await Promise.all(deletedOveruseIds.map((id) => Cpg_overusesService.delete(id)));
-
-      // When a row's Overuse is No/unset, its detail fields are cleared server-side too, not
-      // just disabled in the UI, so stale category/reason/comment can't linger from a prior "Yes".
-      await Promise.all(
-        overuseRows.map((row) => {
-          const isYes = row.overuse === true;
-          const ouBody: Record<string, unknown> = {
-            cpg_overuse: row.overuse ?? null,
-            cpg_overusecategory: isYes && row.category ? parseInt(row.category, 10) : null,
-            cpg_overusereason: isYes && row.reason ? parseInt(row.reason, 10) : null,
-            cpg_documentationgap: isYes ? row.documentationGap : null,
-            cpg_auditorcomment: isYes ? row.auditorComment || null : null,
-            cpg_physicianreply: isYes ? row.physicianReply || null : null,
-          };
-          if (row.isNew) {
-            ouBody.cpg_name = `${record.cpg_patientname} — Overuse`;
-            ouBody.statecode = 0;
-            ouBody['cpg_PatientER_KSA@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
-            return Cpg_overusesService.create(ouBody as never);
-          }
-          return Cpg_overusesService.update(row.id!, ouBody as never);
-        }),
-      );
-
-      // Inappropriate Medications only apply while Medication Appropriate is "No"; otherwise any
-      // saved rows are removed so stale non-compliance details don't linger on the record.
-      const keepMeds = form.medicationAppropriate === CHOICE_NO;
-      const medIdsToDelete = keepMeds ? deletedMedIds : [...deletedMedIds, ...medRows.filter((r) => !r.isNew && r.id).map((r) => r.id!)];
-      await Promise.all(medIdsToDelete.map((id) => Cpg_inappropriatemedicationsService.delete(id)));
-      if (keepMeds) {
-        const medResults = await Promise.all(
-          medRows.map((row) => {
-            const medBody: Record<string, unknown> = {
-              cpg_itemflagged: parseInt(ITEM_FLAGGED_MEDICATION, 10),
-              cpg_medicationname: row.medicationName.trim(),
-              cpg_justification: row.justification.trim(),
-            };
-            if (row.isNew) {
-              medBody.cpg_name = `${record.cpg_patientname} — Inappropriate Medication`;
-              medBody.statecode = 0;
-              medBody['cpg_PatientER_KSA@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
-              return Cpg_inappropriatemedicationsService.create(medBody as never);
-            }
-            return Cpg_inappropriatemedicationsService.update(row.id!, medBody as never);
-          }),
-        );
-        const medFail = medResults.find((r) => !r.success);
-        if (medFail) throw new Error(medFail.error?.message ?? 'Saving Inappropriate Medications failed');
-      }
-
-      // Same rule for Inappropriate Investigations and Investigation Appropriate.
-      const keepInvs = form.investigationAppropriate === CHOICE_NO;
-      const invIdsToDelete = keepInvs ? deletedInvIds : [...deletedInvIds, ...invRows.filter((r) => !r.isNew && r.id).map((r) => r.id!)];
-      await Promise.all(invIdsToDelete.map((id) => Cpg_inappropriateinvestigationsService.delete(id)));
-      if (keepInvs) {
-        const invResults = await Promise.all(
-          invRows.map((row) => {
-            const invBody: Record<string, unknown> = {
-              cpg_itemflagged: ITEM_FLAGGED_INVESTIGATION,
-              cpg_justification: row.justification.trim(),
-            };
-            if (row.service) invBody['cpg_KSAServiceName@odata.bind'] = `/cpg_ksaclvs(${row.service.id})`;
-            if (row.isNew) {
-              invBody.cpg_name = `${record.cpg_patientname} — Inappropriate Investigation`;
-              invBody.statecode = 0;
-              invBody['cpg_PatientER_KSA@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
-              return Cpg_inappropriateinvestigationsService.create(invBody as never);
-            }
-            return Cpg_inappropriateinvestigationsService.update(row.id!, invBody as never);
-          }),
-        );
-        const invFail = invResults.find((r) => !r.success);
-        if (invFail) throw new Error(invFail.error?.message ?? 'Saving Inappropriate Investigations failed');
-      }
-
-      // Same rule for Inappropriate Procedures and Procedure Appropriate.
-      const keepProcs = form.procedureAppropriate === CHOICE_NO;
-      const procIdsToDelete = keepProcs ? deletedProcIds : [...deletedProcIds, ...procRows.filter((r) => !r.isNew && r.id).map((r) => r.id!)];
-      await Promise.all(procIdsToDelete.map((id) => Cpg_inappropriateproceduresService.delete(id)));
-      if (keepProcs) {
-        const procResults = await Promise.all(
-          procRows.map((row) => {
-            const procBody: Record<string, unknown> = {
-              cpg_itemflagged: ITEM_FLAGGED_PROCEDURE,
-              cpg_justification: row.justification.trim(),
-            };
-            if (row.procedure) procBody['cpg_Procedure@odata.bind'] = `/cpg_procedures(${row.procedure.id})`;
-            if (row.isNew) {
-              procBody.cpg_name = `${record.cpg_patientname} — Inappropriate Procedure`;
-              procBody.statecode = 0;
-              procBody['cpg_PatientER_KSA@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
-              return Cpg_inappropriateproceduresService.create(procBody as never);
-            }
-            return Cpg_inappropriateproceduresService.update(row.id!, procBody as never);
-          }),
-        );
-        const procFail = procResults.find((r) => !r.success);
-        if (procFail) throw new Error(procFail.error?.message ?? 'Saving Inappropriate Procedures failed');
-      }
-
-      // Same rule for Inappropriate Consultations and Consultation Appropriate.
-      const keepCons = form.consultationAppropriate === CHOICE_NO;
-      const consIdsToDelete = keepCons ? deletedConsIds : [...deletedConsIds, ...consRows.filter((r) => !r.isNew && r.id).map((r) => r.id!)];
-      await Promise.all(consIdsToDelete.map((id) => Cpg_inappropriateconsultationsService.delete(id)));
-      if (keepCons) {
-        const consResults = await Promise.all(
-          consRows.map((row) => {
-            const consBody: Record<string, unknown> = {
-              cpg_itemflagged: ITEM_FLAGGED_CONSULTATION,
-              cpg_justification: row.justification.trim(),
-            };
-            if (row.specialty) consBody['cpg_ConsultationSpecialty@odata.bind'] = `/crd04_specialtieses(${row.specialty.id})`;
-            if (row.isNew) {
-              consBody.cpg_name = `${record.cpg_patientname} — Inappropriate Consultation`;
-              consBody.statecode = 0;
-              consBody['cpg_PatientER_KSA@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
-              return Cpg_inappropriateconsultationsService.create(consBody as never);
-            }
-            return Cpg_inappropriateconsultationsService.update(row.id!, consBody as never);
-          }),
-        );
-        const consFail = consResults.find((r) => !r.success);
-        if (consFail) throw new Error(consFail.error?.message ?? 'Saving Inappropriate Consultations failed');
-      }
-
-      // Comprehensive Recommendations: add/remove TTP/FUP and Risk Factor link rows to match the selections.
-      const ttpRemoved = [...ttpLinks].filter(([id]) => !ttpSel.has(id));
-      const riskRemoved = [...riskLinks].filter(([id]) => !riskSel.has(id));
+      // The child tables don't depend on each other, so they are saved in parallel rather than
+      // one after another; each section still deletes before it creates/updates.
       await Promise.all([
-        ...ttpRemoved.map(([, linkId]) => Cpg_ttpfup_ksaermedicalauditsService.delete(linkId)),
-        ...riskRemoved.map(([, linkId]) => Cpg_riskfactor_ksaermedicalauditsService.delete(linkId)),
-      ]);
-      const ttpAdded = [...ttpSel].filter((id) => !ttpLinks.has(id));
-      const riskAdded = [...riskSel].filter((id) => !riskLinks.has(id));
-      const ttpCreates = await Promise.all(
-        ttpAdded.map((id) =>
-          Cpg_ttpfup_ksaermedicalauditsService.create({
-            cpg_name: `${record.cpg_patientname} — ${refLists.ttpFups.find((o) => o.id === id)?.label ?? 'TTP/FUP'}`,
-            statecode: 0,
-            'cpg_TTPFUP@odata.bind': `/cpg_ttpfups(${id})`,
-            'cpg_KSA_ERMedicalAuditNote@odata.bind': `/cpg_ksa_ermedicalauditnotes(${rid})`,
-          } as never),
-        ),
-      );
-      const riskCreates = await Promise.all(
-        riskAdded.map((id) =>
-          Cpg_riskfactor_ksaermedicalauditsService.create({
-            cpg_name: `${record.cpg_patientname} — ${refLists.riskFactors.find((o) => o.id === id)?.label ?? 'Risk Factor'}`,
-            statecode: 0,
-            'cpg_RiskFactor@odata.bind': `/cpg_riskfactors(${id})`,
-            'cpg_KSA_ERMedicalAuditNote@odata.bind': `/cpg_ksa_ermedicalauditnotes(${rid})`,
-          } as never),
-        ),
-      );
-      // Track what was saved so a retry after a partial failure doesn't create duplicates.
-      const nextTtpLinks = new Map([...ttpLinks].filter(([id]) => ttpSel.has(id)));
-      ttpCreates.forEach((r, i) => { if (r.success) nextTtpLinks.set(ttpAdded[i], r.data.cpg_ttpfup_ksaermedicalauditid); });
-      setTtpLinks(nextTtpLinks);
-      const nextRiskLinks = new Map([...riskLinks].filter(([id]) => riskSel.has(id)));
-      riskCreates.forEach((r, i) => { if (r.success) nextRiskLinks.set(riskAdded[i], r.data.cpg_riskfactor_ksaermedicalauditid); });
-      setRiskLinks(nextRiskLinks);
-      const createFail = [...ttpCreates, ...riskCreates].find((r) => !r.success);
-      if (createFail) throw new Error(createFail.error?.message ?? 'Saving recommendations failed');
+        (async () => {
+          await Promise.all(deletedLoIds.map((id) => Cpg_ksalostopportunitiesService.delete(id)));
 
-      // Clinical Findings Requiring Correction.
-      await Promise.all(deletedFindingIds.map((id) => Cpg_clinicalfindingsService.delete(id)));
-      setDeletedFindingIds([]);
-      const findingResults = await Promise.all(
-        findingRows.map((row) => {
-          const cfBody: Record<string, unknown> = {
-            cpg_findingtext: row.findingText,
-            cpg_findingcategory: row.category ? parseInt(row.category, 10) : null,
-            cpg_findingseverity: row.severity ? parseInt(row.severity, 10) : null,
-            cpg_findingrepeated: !!row.repeated,
-            cpg_correctiveaction: row.correctiveAction || null,
-            cpg_preventiveaction: row.preventiveAction || null,
-          };
-          if (row.correctiveOwner) cfBody['cpg_CorrectiveTaskOwner@odata.bind'] = `/systemusers(${row.correctiveOwner.id})`;
-          if (row.preventiveOwner) cfBody['cpg_PreventiveTaskOwner@odata.bind'] = `/systemusers(${row.preventiveOwner.id})`;
-          if (row.isNew) {
-            cfBody.cpg_name = `${record.cpg_patientname} — Clinical Finding`;
-            cfBody.statecode = 0;
-            cfBody['cpg_KSA_ERMedicalAuditNote@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
-            return Cpg_clinicalfindingsService.create(cfBody as never);
+          await Promise.all(
+            loRows.map((row) => {
+              const loBody: Record<string, unknown> = {
+                cpg_type: row.type,
+                cpg_status: row.status,
+                cpg_medicalauditcomment: row.medicalAuditComment || null,
+                cpg_physicianscomment: row.physicianComment || null,
+              };
+              if (row.type === LO_TYPE_CLV && row.clv) loBody['cpg_CLV@odata.bind'] = `/cpg_ksaclvs(${row.clv.id})`;
+              if (row.type === LO_TYPE_CMP && row.cmp) loBody['cpg_CMP@odata.bind'] = `/cpg_cmpksas(${row.cmp.id})`;
+              if (row.isNew) {
+                loBody['cpg_PatientER@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
+                // KSA's required "name" field is oddly called cpg_newcolumn, not cpg_name.
+                loBody.cpg_newcolumn = `${record.cpg_patientname} — Lost Opportunity`;
+                loBody.statecode = 0;
+                return Cpg_ksalostopportunitiesService.create(loBody as never);
+              }
+              if (!dirtyRowKeys.current.has(row.key)) return Promise.resolve(UNCHANGED);
+              return Cpg_ksalostopportunitiesService.update(row.id!, loBody as never);
+            }),
+          );
+        })(),
+        (async () => {
+          await Promise.all(deletedOveruseIds.map((id) => Cpg_overusesService.delete(id)));
+
+          // When a row's Overuse is No/unset, its detail fields are cleared server-side too, not
+          // just disabled in the UI, so stale category/reason/comment can't linger from a prior "Yes".
+          await Promise.all(
+            overuseRows.map((row) => {
+              const isYes = row.overuse === true;
+              const ouBody: Record<string, unknown> = {
+                cpg_overuse: row.overuse ?? null,
+                cpg_overusecategory: isYes && row.category ? parseInt(row.category, 10) : null,
+                cpg_overusereason: isYes && row.reason ? parseInt(row.reason, 10) : null,
+                cpg_documentationgap: isYes ? row.documentationGap : null,
+                cpg_auditorcomment: isYes ? row.auditorComment || null : null,
+                cpg_physicianreply: isYes ? row.physicianReply || null : null,
+              };
+              if (row.isNew) {
+                ouBody.cpg_name = `${record.cpg_patientname} — Overuse`;
+                ouBody.statecode = 0;
+                ouBody['cpg_PatientER_KSA@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
+                return Cpg_overusesService.create(ouBody as never);
+              }
+              if (!dirtyRowKeys.current.has(row.key)) return Promise.resolve(UNCHANGED);
+              return Cpg_overusesService.update(row.id!, ouBody as never);
+            }),
+          );
+        })(),
+        (async () => {
+          // Inappropriate Medications only apply while Medication Appropriate is "No"; otherwise any
+          // saved rows are removed so stale non-compliance details don't linger on the record.
+          const keepMeds = form.medicationAppropriate === CHOICE_NO;
+          const medIdsToDelete = keepMeds ? deletedMedIds : [...deletedMedIds, ...medRows.filter((r) => !r.isNew && r.id).map((r) => r.id!)];
+          await Promise.all(medIdsToDelete.map((id) => Cpg_inappropriatemedicationsService.delete(id)));
+          if (keepMeds) {
+            const medResults = await Promise.all(
+              medRows.map((row) => {
+                const medBody: Record<string, unknown> = {
+                  cpg_itemflagged: parseInt(ITEM_FLAGGED_MEDICATION, 10),
+                  cpg_medicationname: row.medicationName.trim(),
+                  cpg_justification: row.justification.trim(),
+                };
+                if (row.isNew) {
+                  medBody.cpg_name = `${record.cpg_patientname} — Inappropriate Medication`;
+                  medBody.statecode = 0;
+                  medBody['cpg_PatientER_KSA@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
+                  return Cpg_inappropriatemedicationsService.create(medBody as never);
+                }
+                if (!dirtyRowKeys.current.has(row.key)) return Promise.resolve(UNCHANGED);
+                return Cpg_inappropriatemedicationsService.update(row.id!, medBody as never);
+              }),
+            );
+            const medFail = medResults.find((r) => !r.success);
+            if (medFail) throw new Error(medFail.error?.message ?? 'Saving Inappropriate Medications failed');
           }
-          return Cpg_clinicalfindingsService.update(row.id!, cfBody as never);
-        }),
-      );
-      const findingFail = findingResults.find((r) => !r.success);
-      if (findingFail) throw new Error(findingFail.error?.message ?? 'Saving Clinical Findings failed');
+        })(),
+        (async () => {
+          // Same rule for Inappropriate Investigations and Investigation Appropriate.
+          const keepInvs = form.investigationAppropriate === CHOICE_NO;
+          const invIdsToDelete = keepInvs ? deletedInvIds : [...deletedInvIds, ...invRows.filter((r) => !r.isNew && r.id).map((r) => r.id!)];
+          await Promise.all(invIdsToDelete.map((id) => Cpg_inappropriateinvestigationsService.delete(id)));
+          if (keepInvs) {
+            const invResults = await Promise.all(
+              invRows.map((row) => {
+                const invBody: Record<string, unknown> = {
+                  cpg_itemflagged: ITEM_FLAGGED_INVESTIGATION,
+                  cpg_justification: row.justification.trim(),
+                };
+                if (row.service) invBody['cpg_KSAServiceName@odata.bind'] = `/cpg_ksaclvs(${row.service.id})`;
+                if (row.isNew) {
+                  invBody.cpg_name = `${record.cpg_patientname} — Inappropriate Investigation`;
+                  invBody.statecode = 0;
+                  invBody['cpg_PatientER_KSA@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
+                  return Cpg_inappropriateinvestigationsService.create(invBody as never);
+                }
+                if (!dirtyRowKeys.current.has(row.key)) return Promise.resolve(UNCHANGED);
+                return Cpg_inappropriateinvestigationsService.update(row.id!, invBody as never);
+              }),
+            );
+            const invFail = invResults.find((r) => !r.success);
+            if (invFail) throw new Error(invFail.error?.message ?? 'Saving Inappropriate Investigations failed');
+          }
+        })(),
+        (async () => {
+          // Same rule for Inappropriate Procedures and Procedure Appropriate.
+          const keepProcs = form.procedureAppropriate === CHOICE_NO;
+          const procIdsToDelete = keepProcs ? deletedProcIds : [...deletedProcIds, ...procRows.filter((r) => !r.isNew && r.id).map((r) => r.id!)];
+          await Promise.all(procIdsToDelete.map((id) => Cpg_inappropriateproceduresService.delete(id)));
+          if (keepProcs) {
+            const procResults = await Promise.all(
+              procRows.map((row) => {
+                const procBody: Record<string, unknown> = {
+                  cpg_itemflagged: ITEM_FLAGGED_PROCEDURE,
+                  cpg_justification: row.justification.trim(),
+                };
+                if (row.procedure) procBody['cpg_Procedure@odata.bind'] = `/cpg_procedures(${row.procedure.id})`;
+                if (row.isNew) {
+                  procBody.cpg_name = `${record.cpg_patientname} — Inappropriate Procedure`;
+                  procBody.statecode = 0;
+                  procBody['cpg_PatientER_KSA@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
+                  return Cpg_inappropriateproceduresService.create(procBody as never);
+                }
+                if (!dirtyRowKeys.current.has(row.key)) return Promise.resolve(UNCHANGED);
+                return Cpg_inappropriateproceduresService.update(row.id!, procBody as never);
+              }),
+            );
+            const procFail = procResults.find((r) => !r.success);
+            if (procFail) throw new Error(procFail.error?.message ?? 'Saving Inappropriate Procedures failed');
+          }
+        })(),
+        (async () => {
+          // Same rule for Inappropriate Consultations and Consultation Appropriate.
+          const keepCons = form.consultationAppropriate === CHOICE_NO;
+          const consIdsToDelete = keepCons ? deletedConsIds : [...deletedConsIds, ...consRows.filter((r) => !r.isNew && r.id).map((r) => r.id!)];
+          await Promise.all(consIdsToDelete.map((id) => Cpg_inappropriateconsultationsService.delete(id)));
+          if (keepCons) {
+            const consResults = await Promise.all(
+              consRows.map((row) => {
+                const consBody: Record<string, unknown> = {
+                  cpg_itemflagged: ITEM_FLAGGED_CONSULTATION,
+                  cpg_justification: row.justification.trim(),
+                };
+                if (row.specialty) consBody['cpg_ConsultationSpecialty@odata.bind'] = `/crd04_specialtieses(${row.specialty.id})`;
+                if (row.isNew) {
+                  consBody.cpg_name = `${record.cpg_patientname} — Inappropriate Consultation`;
+                  consBody.statecode = 0;
+                  consBody['cpg_PatientER_KSA@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
+                  return Cpg_inappropriateconsultationsService.create(consBody as never);
+                }
+                if (!dirtyRowKeys.current.has(row.key)) return Promise.resolve(UNCHANGED);
+                return Cpg_inappropriateconsultationsService.update(row.id!, consBody as never);
+              }),
+            );
+            const consFail = consResults.find((r) => !r.success);
+            if (consFail) throw new Error(consFail.error?.message ?? 'Saving Inappropriate Consultations failed');
+          }
+        })(),
+        (async () => {
+          // Comprehensive Recommendations: add/remove TTP/FUP and Risk Factor link rows to match the selections.
+          const ttpRemoved = [...ttpLinks].filter(([id]) => !ttpSel.has(id));
+          const riskRemoved = [...riskLinks].filter(([id]) => !riskSel.has(id));
+          await Promise.all([
+            ...ttpRemoved.map(([, linkId]) => Cpg_ttpfup_ksaermedicalauditsService.delete(linkId)),
+            ...riskRemoved.map(([, linkId]) => Cpg_riskfactor_ksaermedicalauditsService.delete(linkId)),
+          ]);
+          const ttpAdded = [...ttpSel].filter((id) => !ttpLinks.has(id));
+          const riskAdded = [...riskSel].filter((id) => !riskLinks.has(id));
+          const ttpCreates = await Promise.all(
+            ttpAdded.map((id) =>
+              Cpg_ttpfup_ksaermedicalauditsService.create({
+                cpg_name: `${record.cpg_patientname} — ${refLists.ttpFups.find((o) => o.id === id)?.label ?? 'TTP/FUP'}`,
+                statecode: 0,
+                'cpg_TTPFUP@odata.bind': `/cpg_ttpfups(${id})`,
+                'cpg_KSA_ERMedicalAuditNote@odata.bind': `/cpg_ksa_ermedicalauditnotes(${rid})`,
+              } as never),
+            ),
+          );
+          const riskCreates = await Promise.all(
+            riskAdded.map((id) =>
+              Cpg_riskfactor_ksaermedicalauditsService.create({
+                cpg_name: `${record.cpg_patientname} — ${refLists.riskFactors.find((o) => o.id === id)?.label ?? 'Risk Factor'}`,
+                statecode: 0,
+                'cpg_RiskFactor@odata.bind': `/cpg_riskfactors(${id})`,
+                'cpg_KSA_ERMedicalAuditNote@odata.bind': `/cpg_ksa_ermedicalauditnotes(${rid})`,
+              } as never),
+            ),
+          );
+          // Track what was saved so a retry after a partial failure doesn't create duplicates.
+          const nextTtpLinks = new Map([...ttpLinks].filter(([id]) => ttpSel.has(id)));
+          ttpCreates.forEach((r, i) => { if (r.success) nextTtpLinks.set(ttpAdded[i], r.data.cpg_ttpfup_ksaermedicalauditid); });
+          setTtpLinks(nextTtpLinks);
+          const nextRiskLinks = new Map([...riskLinks].filter(([id]) => riskSel.has(id)));
+          riskCreates.forEach((r, i) => { if (r.success) nextRiskLinks.set(riskAdded[i], r.data.cpg_riskfactor_ksaermedicalauditid); });
+          setRiskLinks(nextRiskLinks);
+          const createFail = [...ttpCreates, ...riskCreates].find((r) => !r.success);
+          if (createFail) throw new Error(createFail.error?.message ?? 'Saving recommendations failed');
+        })(),
+        (async () => {
+          // Clinical Findings Requiring Correction.
+          await Promise.all(deletedFindingIds.map((id) => Cpg_clinicalfindingsService.delete(id)));
+          setDeletedFindingIds([]);
+          const findingResults = await Promise.all(
+            findingRows.map((row) => {
+              const cfBody: Record<string, unknown> = {
+                cpg_findingtext: row.findingText,
+                cpg_findingcategory: row.category ? parseInt(row.category, 10) : null,
+                cpg_findingseverity: row.severity ? parseInt(row.severity, 10) : null,
+                cpg_findingrepeated: !!row.repeated,
+                cpg_correctiveaction: row.correctiveAction || null,
+                cpg_preventiveaction: row.preventiveAction || null,
+              };
+              if (row.correctiveOwner) cfBody['cpg_CorrectiveTaskOwner@odata.bind'] = `/systemusers(${row.correctiveOwner.id})`;
+              if (row.preventiveOwner) cfBody['cpg_PreventiveTaskOwner@odata.bind'] = `/systemusers(${row.preventiveOwner.id})`;
+              if (row.isNew) {
+                cfBody.cpg_name = `${record.cpg_patientname} — Clinical Finding`;
+                cfBody.statecode = 0;
+                cfBody['cpg_KSA_ERMedicalAuditNote@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
+                return Cpg_clinicalfindingsService.create(cfBody as never);
+              }
+              if (!dirtyRowKeys.current.has(row.key)) return Promise.resolve(UNCHANGED);
+              return Cpg_clinicalfindingsService.update(row.id!, cfBody as never);
+            }),
+          );
+          const findingFail = findingResults.find((r) => !r.success);
+          if (findingFail) throw new Error(findingFail.error?.message ?? 'Saving Clinical Findings failed');
+        })(),
+      ]);
 
       const fresh = await Cpg_ksa_ermedicalauditnotesService.get(rid);
       toast('Saved', 'Audit saved successfully.', 'success');
