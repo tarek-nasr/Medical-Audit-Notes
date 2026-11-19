@@ -48,7 +48,9 @@ export function useRefLists(): RefLists {
     (async () => {
       const [rf, ttpfup, sp, coe, spec, clv, cmp, ksaClv, ksaCmp, proc] = await Promise.all([
         Cpg_riskfactorsService.getAll({ select: ['cpg_riskfactorid', 'cpg_name'], orderBy: ['cpg_name asc'] }),
-        Cpg_ttpfupsService.getAll({ select: ['cpg_ttpfupid', 'cpg_name'], orderBy: ['cpg_name asc'], top: 500 }),
+        fetchAllPages((skipToken) =>
+          Cpg_ttpfupsService.getAll({ select: ['cpg_ttpfupid', 'cpg_name'], orderBy: ['cpg_name asc'], maxPageSize: 5000, skipToken }),
+        ).catch(() => []),
         Cpg_screeningprogramsService.getAll({ select: ['cpg_screeningprogramid', 'cpg_name'], orderBy: ['cpg_name asc'] }),
         Cpg_coesService.getAll({ select: ['cpg_coeid', 'cpg_name'], orderBy: ['cpg_name asc'], filter: 'statecode eq 0' }),
         Crd04_specialtiesesService.getAll({
@@ -76,7 +78,7 @@ export function useRefLists(): RefLists {
       if (cancelled) return;
       setState({
         riskFactors: rf.success ? rf.data.map((r) => ({ id: r.cpg_riskfactorid, label: r.cpg_name })) : [],
-        ttpFups: ttpfup.success ? ttpfup.data.map((r) => ({ id: r.cpg_ttpfupid, label: r.cpg_name })) : [],
+        ttpFups: ttpfup.map((r) => ({ id: r.cpg_ttpfupid, label: r.cpg_name })),
         screeningPrograms: sp.success ? sp.data.map((r) => ({ id: r.cpg_screeningprogramid, label: r.cpg_name })) : [],
         coes: coe.success ? coe.data.map((r) => ({ id: r.cpg_coeid, label: r.cpg_name })) : [],
         specialties: spec.success ? spec.data.map((r) => ({ id: r.crd04_specialtiesid, label: r.crd04_title, sublabel: r.cpg_code })) : [],

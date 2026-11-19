@@ -28,6 +28,9 @@ import { Cpg_inappropriatemedicationsService } from '../../dataverse/services';
 import { Cpg_inappropriateinvestigationsService } from '../../dataverse/services';
 import { Cpg_inappropriateproceduresService } from '../../dataverse/services';
 import { Cpg_inappropriateconsultationsService } from '../../dataverse/services';
+import { Cpg_ttpfup_ksaermedicalauditsService } from '../../dataverse/services';
+import { Cpg_riskfactor_ksaermedicalauditsService } from '../../dataverse/services';
+import { MultiCheckFilter } from '../common/MultiCheckFilter';
 import { Cpg_inappropriateconsultationscpg_itemflagged } from '../../generated/models/Cpg_inappropriateconsultationsModel';
 import { Cpg_inappropriateprocedurescpg_itemflagged } from '../../generated/models/Cpg_inappropriateproceduresModel';
 import { Cpg_inappropriateinvestigationscpg_itemflagged } from '../../generated/models/Cpg_inappropriateinvestigationsModel';
@@ -308,6 +311,12 @@ const LENGTH_LIMITED_FIELDS: { key: keyof FormState; label: string }[] = [
   { key: 'auditNotes', label: 'Audit Notes' },
 ];
 const MAX_TEXT_LEN = 2000;
+
+function tomorrowIso(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 // Default for every Documentation Adequacy choice (1 = Adequate).
 const DEFAULT_ADEQUACY = '1';
 
@@ -350,6 +359,12 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
   const [consRows, setConsRows] = useState<ConsRow[]>([]);
   const [deletedConsIds, setDeletedConsIds] = useState<string[]>([]);
   const [consLoading, setConsLoading] = useState(true);
+  const [ttpSel, setTtpSel] = useState<Set<string>>(new Set());
+  const [ttpLinks, setTtpLinks] = useState<Map<string, string>>(new Map());
+  const [ttpLoading, setTtpLoading] = useState(true);
+  const [riskSel, setRiskSel] = useState<Set<string>>(new Set());
+  const [riskLinks, setRiskLinks] = useState<Map<string, string>>(new Map());
+  const [riskLoading, setRiskLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
   const [askConfirm, confirmDialog] = useConfirm();
@@ -507,6 +522,32 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
       setConsRows(rows);
       setDeletedConsIds([]);
       setConsLoading(false);
+    });
+
+    setTtpLoading(true);
+    Cpg_ttpfup_ksaermedicalauditsService.getAll({
+      select: ['cpg_ttpfup_ksaermedicalauditid', '_cpg_ttpfup_value'],
+      filter: `_cpg_ksa_ermedicalauditnote_value eq '${record.cpg_ksa_ermedicalauditnoteid}'`,
+    }).then((res) => {
+      if (cancelled) return;
+      const links = new Map<string, string>();
+      if (res.success) for (const r of res.data) if (r._cpg_ttpfup_value && !links.has(r._cpg_ttpfup_value)) links.set(r._cpg_ttpfup_value, r.cpg_ttpfup_ksaermedicalauditid);
+      setTtpLinks(links);
+      setTtpSel(new Set(links.keys()));
+      setTtpLoading(false);
+    });
+
+    setRiskLoading(true);
+    Cpg_riskfactor_ksaermedicalauditsService.getAll({
+      select: ['cpg_riskfactor_ksaermedicalauditid', '_cpg_riskfactor_value'],
+      filter: `_cpg_ksa_ermedicalauditnote_value eq '${record.cpg_ksa_ermedicalauditnoteid}'`,
+    }).then((res) => {
+      if (cancelled) return;
+      const links = new Map<string, string>();
+      if (res.success) for (const r of res.data) if (r._cpg_riskfactor_value && !links.has(r._cpg_riskfactor_value)) links.set(r._cpg_riskfactor_value, r.cpg_riskfactor_ksaermedicalauditid);
+      setRiskLinks(links);
+      setRiskSel(new Set(links.keys()));
+      setRiskLoading(false);
     });
 
     return () => {
@@ -740,6 +781,15 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     if (value === CHOICE_NO && !procLoading && !procRows.length) addProcRow();
   }
 
+  // TTP/FUP Date to Call is fixed once the audit has been saved with one.
+  const ttpDateLocked = !!record.cpg_ttpfupdatetocall;
+  function setTtpSelection(next: Set<string>) {
+    setTtpSel(next);
+    if (ttpDateLocked) return;
+    if (next.size > 0 && !form.ttpFupDateToCall) setField('ttpFupDateToCall', tomorrowIso());
+    else if (next.size === 0 && form.ttpFupDateToCall) setField('ttpFupDateToCall', '');
+  }
+
   function addConsRow() {
     setConsRows((prev) => [...prev, newConsRow(`new-${Date.now()}-${prev.length}`)]);
     clearErrors(['consRows']);
@@ -823,6 +873,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
         if (!row.justification.trim()) next[`ic:${row.key}:justification`] = 'Justification is required';
       }
     }
+    if (ttpSel.size > 0 && !form.ttpFupDateToCall) next.ttpFupDateToCall = 'TTP/ FUP Date to Call is required when a TTP/FUP is selected';
     for (const row of loRows) {
       const field = row.type === LO_TYPE_CLV ? 'clv' : 'cmp';
       if (!row[field]) next[`lo:${row.key}:${field}`] = 'CLV / CMP is required for all Lost Opportunity rows';
@@ -1055,6 +1106,45 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
         const consFail = consResults.find((r) => !r.success);
         if (consFail) throw new Error(consFail.error?.message ?? 'Saving Inappropriate Consultations failed');
       }
+
+      // Comprehensive Recommendations: add/remove TTP/FUP and Risk Factor link rows to match the selections.
+      const ttpRemoved = [...ttpLinks].filter(([id]) => !ttpSel.has(id));
+      const riskRemoved = [...riskLinks].filter(([id]) => !riskSel.has(id));
+      await Promise.all([
+        ...ttpRemoved.map(([, linkId]) => Cpg_ttpfup_ksaermedicalauditsService.delete(linkId)),
+        ...riskRemoved.map(([, linkId]) => Cpg_riskfactor_ksaermedicalauditsService.delete(linkId)),
+      ]);
+      const ttpAdded = [...ttpSel].filter((id) => !ttpLinks.has(id));
+      const riskAdded = [...riskSel].filter((id) => !riskLinks.has(id));
+      const ttpCreates = await Promise.all(
+        ttpAdded.map((id) =>
+          Cpg_ttpfup_ksaermedicalauditsService.create({
+            cpg_name: `${record.cpg_patientname} — ${refLists.ttpFups.find((o) => o.id === id)?.label ?? 'TTP/FUP'}`,
+            statecode: 0,
+            'cpg_TTPFUP@odata.bind': `/cpg_ttpfups(${id})`,
+            'cpg_KSA_ERMedicalAuditNote@odata.bind': `/cpg_ksa_ermedicalauditnotes(${rid})`,
+          } as never),
+        ),
+      );
+      const riskCreates = await Promise.all(
+        riskAdded.map((id) =>
+          Cpg_riskfactor_ksaermedicalauditsService.create({
+            cpg_name: `${record.cpg_patientname} — ${refLists.riskFactors.find((o) => o.id === id)?.label ?? 'Risk Factor'}`,
+            statecode: 0,
+            'cpg_RiskFactor@odata.bind': `/cpg_riskfactors(${id})`,
+            'cpg_KSA_ERMedicalAuditNote@odata.bind': `/cpg_ksa_ermedicalauditnotes(${rid})`,
+          } as never),
+        ),
+      );
+      // Track what was saved so a retry after a partial failure doesn't create duplicates.
+      const nextTtpLinks = new Map([...ttpLinks].filter(([id]) => ttpSel.has(id)));
+      ttpCreates.forEach((r, i) => { if (r.success) nextTtpLinks.set(ttpAdded[i], r.data.cpg_ttpfup_ksaermedicalauditid); });
+      setTtpLinks(nextTtpLinks);
+      const nextRiskLinks = new Map([...riskLinks].filter(([id]) => riskSel.has(id)));
+      riskCreates.forEach((r, i) => { if (r.success) nextRiskLinks.set(riskAdded[i], r.data.cpg_riskfactor_ksaermedicalauditid); });
+      setRiskLinks(nextRiskLinks);
+      const createFail = [...ttpCreates, ...riskCreates].find((r) => !r.success);
+      if (createFail) throw new Error(createFail.error?.message ?? 'Saving recommendations failed');
 
       const fresh = await Cpg_ksa_ermedicalauditnotesService.get(rid);
       toast('Saved', 'Audit saved successfully.', 'success');
@@ -1607,6 +1697,68 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     <label className="oa-fl">Audit Notes</label>
                     <textarea className="oa-fc" rows={3} value={form.auditNotes} onChange={(e) => setField('auditNotes', e.target.value)} />
                     {errors.auditNotes && <div className="oa-fc-err">{errors.auditNotes}</div>}
+                  </div>
+                </div>
+              </div>
+
+              <div className="oa-fs">
+                <div className="oa-fst">Comprehensive Recommendations</div>
+                <div className="oa-fg3">
+                  <div className="oa-fg">
+                    <label className="oa-fl">Recommendation for TTP/FUP <span className="oa-fl-hint">(select multiple)</span></label>
+                    <MultiCheckFilter
+                      options={refLists.ttpFups.map((o) => ({ value: o.id, label: o.label }))}
+                      selected={ttpSel}
+                      onChange={setTtpSelection}
+                      disabled={ttpLoading}
+                      loading={refLists.loading}
+                      placeholder={ttpLoading ? 'Loading…' : 'Select TTP/FUP...'}
+                    />
+                    {ttpSel.size > 0 && (
+                      <div className="oa-chips">
+                        {[...ttpSel].map((id) => (
+                          <span key={id} className="oa-chip">
+                            {refLists.ttpFups.find((o) => o.id === id)?.label ?? 'Loading…'}
+                            <button type="button" title="Remove" aria-label="Remove" onClick={() => { const next = new Set(ttpSel); next.delete(id); setTtpSelection(next); }}>✕</button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className={`oa-fg${inv('ttpFupDateToCall')}`}>
+                    <label className="oa-fl">TTP/ FUP Date to Call{ttpSel.size > 0 && !ttpDateLocked && <span style={{ color: 'var(--danger)' }}> *</span>}</label>
+                    <input
+                      type="date"
+                      className="oa-fc"
+                      value={form.ttpFupDateToCall}
+                      onChange={(e) => setField('ttpFupDateToCall', e.target.value)}
+                      readOnly={ttpDateLocked}
+                      disabled={!ttpDateLocked && ttpSel.size === 0}
+                      title={ttpDateLocked ? 'Locked after the audit was saved' : ttpSel.size === 0 ? 'Select a TTP/FUP first' : undefined}
+                      style={ttpDateLocked ? { background: 'var(--canvas)', cursor: 'default' } : undefined}
+                    />
+                    {errors.ttpFupDateToCall && <div className="oa-fc-err">{errors.ttpFupDateToCall}</div>}
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Risk Factors <span className="oa-fl-hint">(select multiple)</span></label>
+                    <MultiCheckFilter
+                      options={refLists.riskFactors.map((o) => ({ value: o.id, label: o.label }))}
+                      selected={riskSel}
+                      onChange={setRiskSel}
+                      disabled={riskLoading}
+                      loading={refLists.loading}
+                      placeholder={riskLoading ? 'Loading…' : 'Select Risk Factors...'}
+                    />
+                    {riskSel.size > 0 && (
+                      <div className="oa-chips">
+                        {[...riskSel].map((id) => (
+                          <span key={id} className="oa-chip">
+                            {refLists.riskFactors.find((o) => o.id === id)?.label ?? 'Loading…'}
+                            <button type="button" title="Remove" aria-label="Remove" onClick={() => { const next = new Set(riskSel); next.delete(id); setRiskSel(next); }}>✕</button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

@@ -31,6 +31,10 @@ import type { Cpg_ksalostopportunitiesService as GeneratedCpg_ksalostopportuniti
 import type { Cpg_medicalauditnotesService as GeneratedCpg_medicalauditnotesService } from '../generated/services/Cpg_medicalauditnotesService';
 import type { Cpg_overusesService as GeneratedCpg_overusesService } from '../generated/services/Cpg_overusesService';
 import type { Cpg_proceduresService as GeneratedCpg_proceduresService } from '../generated/services/Cpg_proceduresService';
+import type { Cpg_riskfactor_egy_ermedicalauditsService as GeneratedCpg_riskfactor_egy_ermedicalauditsService } from '../generated/services/Cpg_riskfactor_egy_ermedicalauditsService';
+import type { Cpg_riskfactor_ksaermedicalauditsService as GeneratedCpg_riskfactor_ksaermedicalauditsService } from '../generated/services/Cpg_riskfactor_ksaermedicalauditsService';
+import type { Cpg_ttpfup_egyermedicalauditsService as GeneratedCpg_ttpfup_egyermedicalauditsService } from '../generated/services/Cpg_ttpfup_egyermedicalauditsService';
+import type { Cpg_ttpfup_ksaermedicalauditsService as GeneratedCpg_ttpfup_ksaermedicalauditsService } from '../generated/services/Cpg_ttpfup_ksaermedicalauditsService';
 import type { Cpg_riskfactorsService as GeneratedCpg_riskfactorsService } from '../generated/services/Cpg_riskfactorsService';
 import type { Cpg_screeningprogramsService as GeneratedCpg_screeningprogramsService } from '../generated/services/Cpg_screeningprogramsService';
 import type { Cpg_ttpfupsService as GeneratedCpg_ttpfupsService } from '../generated/services/Cpg_ttpfupsService';
@@ -68,6 +72,10 @@ export const Cpg_ksalostopportunitiesService = crossEnvTable<typeof GeneratedCpg
 export const Cpg_medicalauditnotesService = crossEnvTable<typeof GeneratedCpg_medicalauditnotesService>('cpg_medicalauditnotes');
 export const Cpg_overusesService = crossEnvTable<typeof GeneratedCpg_overusesService>('cpg_overuses');
 export const Cpg_proceduresService = crossEnvTable<typeof GeneratedCpg_proceduresService>('cpg_procedures');
+export const Cpg_riskfactor_egy_ermedicalauditsService = crossEnvTable<typeof GeneratedCpg_riskfactor_egy_ermedicalauditsService>('cpg_riskfactor_egy_ermedicalaudits');
+export const Cpg_riskfactor_ksaermedicalauditsService = crossEnvTable<typeof GeneratedCpg_riskfactor_ksaermedicalauditsService>('cpg_riskfactor_ksaermedicalaudits');
+export const Cpg_ttpfup_egyermedicalauditsService = crossEnvTable<typeof GeneratedCpg_ttpfup_egyermedicalauditsService>('cpg_ttpfup_egyermedicalaudits');
+export const Cpg_ttpfup_ksaermedicalauditsService = crossEnvTable<typeof GeneratedCpg_ttpfup_ksaermedicalauditsService>('cpg_ttpfup_ksaermedicalaudits');
 export const Cpg_riskfactorsService = crossEnvTable<typeof GeneratedCpg_riskfactorsService>('cpg_riskfactors');
 export const Cpg_screeningprogramsService = crossEnvTable<typeof GeneratedCpg_screeningprogramsService>('cpg_screeningprograms');
 export const Cpg_ttpfupsService = crossEnvTable<typeof GeneratedCpg_ttpfupsService>('cpg_ttpfups');

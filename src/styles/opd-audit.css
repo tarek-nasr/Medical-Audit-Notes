@@ -270,3 +270,9 @@ textarea.oa-fc { height: auto; resize: vertical; min-height: 52px; }
 .oa-doc td .oa-fc { max-width: 260px; }
 .oa-doc tbody tr:nth-child(even) td { background: var(--canvas); }
 .oa-doc tbody tr:hover td { background: var(--surface-hover); }
+
+/* Selected values of a multi-select, shown as removable pills under it */
+.oa-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.oa-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--canvas); border: 1px solid var(--border); font-size: 11.5px; color: var(--text-body); }
+.oa-chip button { border: none; background: transparent; cursor: pointer; width: 18px; height: 18px; border-radius: 50%; font-size: 10px; line-height: 1; color: var(--text-body); }
+.oa-chip button:hover { background: var(--danger); color: #fff; }
