@@ -31,6 +31,8 @@ import { Cpg_inappropriateconsultationsService } from '../../dataverse/services'
 import { Cpg_ttpfup_ksaermedicalauditsService } from '../../dataverse/services';
 import { Cpg_riskfactor_ksaermedicalauditsService } from '../../dataverse/services';
 import { MultiCheckFilter } from '../common/MultiCheckFilter';
+import { Cpg_clinicalfindingsService } from '../../dataverse/services';
+import { Cpg_clinicalfindingscpg_findingcategory, Cpg_clinicalfindingscpg_findingseverity } from '../../generated/models/Cpg_clinicalfindingsModel';
 import { Cpg_inappropriateconsultationscpg_itemflagged } from '../../generated/models/Cpg_inappropriateconsultationsModel';
 import { Cpg_inappropriateprocedurescpg_itemflagged } from '../../generated/models/Cpg_inappropriateproceduresModel';
 import { Cpg_inappropriateinvestigationscpg_itemflagged } from '../../generated/models/Cpg_inappropriateinvestigationsModel';
@@ -231,6 +233,25 @@ const FORMATTED = '@OData.Community.Display.V1.FormattedValue';
 // lookup's display name in its FormattedValue annotation, so the field opens already showing the
 // name; only when that annotation is missing does the id stand in as a placeholder label, which
 // the reconciliation effects below then swap for the real name.
+// One Clinical Finding Requiring Correction row (same structure as IPD's).
+interface FindingRow {
+  key: string;
+  id?: string;
+  isNew: boolean;
+  findingText: string;
+  category: string;
+  severity: string;
+  repeated: YesNo;
+  correctiveAction: string;
+  correctiveOwner: SelectOption | null;
+  preventiveAction: string;
+  preventiveOwner: SelectOption | null;
+}
+
+function newFindingRow(key: string): FindingRow {
+  return { key, isNew: true, findingText: '', category: '', severity: '', repeated: null, correctiveAction: '', correctiveOwner: null, preventiveAction: '', preventiveOwner: null };
+}
+
 function lookupOption(row: object, field: string): SelectOption | null {
   const r = row as Record<string, unknown>;
   const id = r[field];
@@ -339,7 +360,7 @@ function deduplicateDiagnosis(raw?: string): string {
 export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: KsaErAuditModalProps) {
   const toast = useToast();
   const refLists = useRefLists();
-  const [tab, setTab] = useState<'audit' | 'lo' | 'overuse'>('audit');
+  const [tab, setTab] = useState<'audit' | 'lo' | 'overuse' | 'finding'>('audit');
   const [form, setForm] = useState<FormState>(() => initialForm(record));
   const [loRows, setLoRows] = useState<LoRow[]>([]);
   const [deletedLoIds, setDeletedLoIds] = useState<string[]>([]);
@@ -347,6 +368,9 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
   const [overuseRows, setOveruseRows] = useState<OveruseRow[]>([]);
   const [deletedOveruseIds, setDeletedOveruseIds] = useState<string[]>([]);
   const [overuseLoading, setOveruseLoading] = useState(true);
+  const [findingRows, setFindingRows] = useState<FindingRow[]>([]);
+  const [deletedFindingIds, setDeletedFindingIds] = useState<string[]>([]);
+  const [findingLoading, setFindingLoading] = useState(true);
   const [medRows, setMedRows] = useState<MedRow[]>([]);
   const [deletedMedIds, setDeletedMedIds] = useState<string[]>([]);
   const [medLoading, setMedLoading] = useState(true);
@@ -550,6 +574,33 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
       setRiskLoading(false);
     });
 
+    setFindingLoading(true);
+    Cpg_clinicalfindingsService.getAll({
+      select: ['cpg_clinicalfindingid', 'cpg_findingtext', 'cpg_findingcategory', 'cpg_findingseverity', 'cpg_findingrepeated', 'cpg_correctiveaction', 'cpg_preventiveaction', '_cpg_correctivetaskowner_value', '_cpg_preventivetaskowner_value'],
+      filter: `_cpg_ksa_ermedicalauditnote_value eq '${record.cpg_ksa_ermedicalauditnoteid}'`,
+      orderBy: ['createdon asc'],
+    }).then((res) => {
+      if (cancelled) return;
+      const rows: FindingRow[] = res.success
+        ? res.data.map((cf) => ({
+            key: cf.cpg_clinicalfindingid,
+            id: cf.cpg_clinicalfindingid,
+            isNew: false,
+            findingText: cf.cpg_findingtext || '',
+            category: cf.cpg_findingcategory != null ? String(cf.cpg_findingcategory) : '',
+            severity: cf.cpg_findingseverity != null ? String(cf.cpg_findingseverity) : '',
+            repeated: cf.cpg_findingrepeated ?? null,
+            correctiveAction: cf.cpg_correctiveaction || '',
+            correctiveOwner: lookupOption(cf, '_cpg_correctivetaskowner_value'),
+            preventiveAction: cf.cpg_preventiveaction || '',
+            preventiveOwner: lookupOption(cf, '_cpg_preventivetaskowner_value'),
+          }))
+        : [];
+      setFindingRows(rows);
+      setDeletedFindingIds([]);
+      setFindingLoading(false);
+    });
+
     return () => {
       cancelled = true;
     };
@@ -606,6 +657,36 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
       return changed ? next : prev;
     });
   }, [refLists.ksaClvs]);
+
+  // Corrective/Preventive owners come back id-only when no formatted name is returned; fetch their names.
+  useEffect(() => {
+    const ids = new Set<string>();
+    findingRows.forEach((r) => {
+      if (r.correctiveOwner && r.correctiveOwner.label === r.correctiveOwner.id) ids.add(r.correctiveOwner.id);
+      if (r.preventiveOwner && r.preventiveOwner.label === r.preventiveOwner.id) ids.add(r.preventiveOwner.id);
+    });
+    if (!ids.size) return;
+    let cancelled = false;
+    Promise.all(Array.from(ids).map((id) => SystemusersService.get(id, { select: ['systemuserid', 'fullname'] }))).then((results) => {
+      if (cancelled) return;
+      const nameById = new Map<string, string>();
+      results.forEach((r) => {
+        if (r.success && r.data.fullname) nameById.set(r.data.systemuserid, r.data.fullname);
+      });
+      if (!nameById.size) return;
+      setFindingRows((prev) =>
+        prev.map((row) => ({
+          ...row,
+          correctiveOwner: row.correctiveOwner && nameById.has(row.correctiveOwner.id) ? { id: row.correctiveOwner.id, label: nameById.get(row.correctiveOwner.id)! } : row.correctiveOwner,
+          preventiveOwner: row.preventiveOwner && nameById.has(row.preventiveOwner.id) ? { id: row.preventiveOwner.id, label: nameById.get(row.preventiveOwner.id)! } : row.preventiveOwner,
+        })),
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [findingRows.length]);
 
   // Swap id-only specialty placeholders for names once the Specialties list has loaded.
   useEffect(() => {
@@ -790,6 +871,21 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     else if (next.size === 0 && form.ttpFupDateToCall) setField('ttpFupDateToCall', '');
   }
 
+  function addFindingRow() {
+    setFindingRows((prev) => [...prev, newFindingRow(`new-${Date.now()}-${prev.length}`)]);
+  }
+  function removeFindingRow(key: string) {
+    setFindingRows((prev) => {
+      const row = prev.find((r) => r.key === key);
+      if (row && !row.isNew && row.id) setDeletedFindingIds((ids) => [...ids, row.id!]);
+      return prev.filter((r) => r.key !== key);
+    });
+  }
+  function updateFindingRow(key: string, patch: Partial<FindingRow>) {
+    setFindingRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+    clearErrors(Object.keys(patch).map((field) => `cf:${key}:${field}`));
+  }
+
   function addConsRow() {
     setConsRows((prev) => [...prev, newConsRow(`new-${Date.now()}-${prev.length}`)]);
     clearErrors(['consRows']);
@@ -874,6 +970,15 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
       }
     }
     if (ttpSel.size > 0 && !form.ttpFupDateToCall) next.ttpFupDateToCall = 'TTP/ FUP Date to Call is required when a TTP/FUP is selected';
+    findingRows.forEach((r, i) => {
+      const row = `(Finding row ${i + 1})`;
+      if (!r.findingText.trim()) next[`cf:${r.key}:findingText`] = `Finding is required ${row}`;
+      if (!r.category) next[`cf:${r.key}:category`] = `Category is required ${row}`;
+      if (!r.severity) next[`cf:${r.key}:severity`] = `Severity is required ${row}`;
+      if (r.repeated == null) next[`cf:${r.key}:repeated`] = `Repeat? is required ${row}`;
+      if (!r.correctiveAction.trim()) next[`cf:${r.key}:correctiveAction`] = `Corr. Action is required ${row}`;
+      if (!r.correctiveOwner) next[`cf:${r.key}:correctiveOwner`] = `Corr. Owner is required ${row}`;
+    });
     for (const row of loRows) {
       const field = row.type === LO_TYPE_CLV ? 'clv' : 'cmp';
       if (!row[field]) next[`lo:${row.key}:${field}`] = 'CLV / CMP is required for all Lost Opportunity rows';
@@ -889,7 +994,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     const keys = Object.keys(next);
     if (!keys.length) return null;
     const first = keys.find((k) => !k.includes(':')) ?? keys.find((k) => k.startsWith('lo:')) ?? keys[0];
-    setTab(first.startsWith('lo:') ? 'lo' : first.startsWith('ou:') ? 'overuse' : 'audit');
+    setTab(first.startsWith('lo:') ? 'lo' : first.startsWith('ou:') ? 'overuse' : first.startsWith('cf:') ? 'finding' : 'audit');
     return next[first];
   }
 
@@ -1146,6 +1251,33 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
       const createFail = [...ttpCreates, ...riskCreates].find((r) => !r.success);
       if (createFail) throw new Error(createFail.error?.message ?? 'Saving recommendations failed');
 
+      // Clinical Findings Requiring Correction.
+      await Promise.all(deletedFindingIds.map((id) => Cpg_clinicalfindingsService.delete(id)));
+      setDeletedFindingIds([]);
+      const findingResults = await Promise.all(
+        findingRows.map((row) => {
+          const cfBody: Record<string, unknown> = {
+            cpg_findingtext: row.findingText,
+            cpg_findingcategory: row.category ? parseInt(row.category, 10) : null,
+            cpg_findingseverity: row.severity ? parseInt(row.severity, 10) : null,
+            cpg_findingrepeated: !!row.repeated,
+            cpg_correctiveaction: row.correctiveAction || null,
+            cpg_preventiveaction: row.preventiveAction || null,
+          };
+          if (row.correctiveOwner) cfBody['cpg_CorrectiveTaskOwner@odata.bind'] = `/systemusers(${row.correctiveOwner.id})`;
+          if (row.preventiveOwner) cfBody['cpg_PreventiveTaskOwner@odata.bind'] = `/systemusers(${row.preventiveOwner.id})`;
+          if (row.isNew) {
+            cfBody.cpg_name = `${record.cpg_patientname} — Clinical Finding`;
+            cfBody.statecode = 0;
+            cfBody['cpg_KSA_ERMedicalAuditNote@odata.bind'] = `/cpg_ksa_ermedicalauditnotes(${rid})`;
+            return Cpg_clinicalfindingsService.create(cfBody as never);
+          }
+          return Cpg_clinicalfindingsService.update(row.id!, cfBody as never);
+        }),
+      );
+      const findingFail = findingResults.find((r) => !r.success);
+      if (findingFail) throw new Error(findingFail.error?.message ?? 'Saving Clinical Findings failed');
+
       const fresh = await Cpg_ksa_ermedicalauditnotesService.get(rid);
       toast('Saved', 'Audit saved successfully.', 'success');
       onSaved(fresh.success ? fresh.data : { ...record, ...patchResult.data });
@@ -1222,6 +1354,9 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
           </button>
           <button className={`oa-mt${tab === 'overuse' ? ' active' : ''}${tabHasErr('ou:') ? ' has-err' : ''}`} onClick={() => setTab('overuse')}>
             Overuses <span className="oa-tc">{overuseRows.length}</span>
+          </button>
+          <button className={`oa-mt${tab === 'finding' ? ' active' : ''}${tabHasErr('cf:') ? ' has-err' : ''}`} onClick={() => setTab('finding')}>
+            Clinical Finding Requiring Correction <span className="oa-tc">{findingRows.length}</span>
           </button>
         </div>
 
@@ -1914,6 +2049,77 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                 </div>
               )}
               <button className="oa-arb" onClick={addOveruseRow}>+ Add Overuse Record</button>
+            </div>
+          )}
+
+          {tab === 'finding' && (
+            <div className="oa-tp active">
+              {findingLoading ? (
+                <div className="oa-empty-grid"><Loader label="Loading clinical findings…" /></div>
+              ) : findingRows.length === 0 ? (
+                <div className="oa-empty-grid">No findings.</div>
+              ) : (
+                <div className="oa-sg-wrap">
+                  <table className="oa-sg">
+                    <thead>
+                      <tr>
+                        <th>Finding <span style={{ color: 'var(--danger)' }}>*</span></th>
+                        <th>Category <span style={{ color: 'var(--danger)' }}>*</span></th>
+                        <th>Severity <span style={{ color: 'var(--danger)' }}>*</span></th>
+                        <th>Repeat? <span style={{ color: 'var(--danger)' }}>*</span></th>
+                        <th>Corr. Action <span style={{ color: 'var(--danger)' }}>*</span></th>
+                        <th>Corr. Owner <span style={{ color: 'var(--danger)' }}>*</span></th>
+                        <th>Prev. Action</th>
+                        <th>Prev. Owner</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {findingRows.map((row) => (
+                        <tr key={row.key}>
+                          <td className={inv(`cf:${row.key}:findingText`)} style={{ minWidth: 160 }}>
+                            <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_TEXT_LEN} value={row.findingText} onChange={(e) => updateFindingRow(row.key, { findingText: e.target.value })} />
+                          </td>
+                          <td className={inv(`cf:${row.key}:category`)} style={{ minWidth: 150 }}>
+                            <select className="oa-fc" value={row.category} onChange={(e) => updateFindingRow(row.key, { category: e.target.value })}>
+                              <option value="">-- Select --</option>
+                              {enumToOptions(Cpg_clinicalfindingscpg_findingcategory).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                            </select>
+                          </td>
+                          <td className={inv(`cf:${row.key}:severity`)} style={{ minWidth: 120 }}>
+                            <select className="oa-fc" value={row.severity} onChange={(e) => updateFindingRow(row.key, { severity: e.target.value })}>
+                              <option value="">-- Select --</option>
+                              {enumToOptions(Cpg_clinicalfindingscpg_findingseverity).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                            </select>
+                          </td>
+                          <td className={inv(`cf:${row.key}:repeated`)} style={{ minWidth: 90 }}>
+                            <select className="oa-fc" value={ynValue(row.repeated)} onChange={(e) => updateFindingRow(row.key, { repeated: parseYn(e.target.value) })}>
+                              <option value="">-- Select --</option>
+                              {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                            </select>
+                          </td>
+                          <td className={inv(`cf:${row.key}:correctiveAction`)} style={{ minWidth: 160 }}>
+                            <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_TEXT_LEN} value={row.correctiveAction} onChange={(e) => updateFindingRow(row.key, { correctiveAction: e.target.value })} />
+                          </td>
+                          <td className={inv(`cf:${row.key}:correctiveOwner`)} style={{ minWidth: 180 }}>
+                            <SearchableSelect value={row.correctiveOwner} onChange={(v) => updateFindingRow(row.key, { correctiveOwner: v })} search={searchDoctors} placeholder="Search user…" />
+                          </td>
+                          <td style={{ minWidth: 160 }}>
+                            <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_TEXT_LEN} value={row.preventiveAction} onChange={(e) => updateFindingRow(row.key, { preventiveAction: e.target.value })} />
+                          </td>
+                          <td style={{ minWidth: 180 }}>
+                            <SearchableSelect value={row.preventiveOwner} onChange={(v) => updateFindingRow(row.key, { preventiveOwner: v })} search={searchDoctors} placeholder="Search user…" />
+                          </td>
+                          <td>
+                            <button className="oa-dr" title="Remove" onClick={() => removeFindingRow(row.key)}>✕</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <button className="oa-arb" onClick={addFindingRow} disabled={findingLoading}>+ Add Clinical Finding</button>
             </div>
           )}
         </div>

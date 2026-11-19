@@ -45,10 +45,12 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'egy-er', label: 'EGY ER' },
       { id: 'egy-er-lost', label: 'EGY Lost Opportunities' },
       { id: 'egy-er-overuse', label: 'EGY Overuses' },
+      { id: 'egy-er-clinical-finding', label: 'EGY Clinical Findings' },
       { type: 'divider' },
       { id: 'ksa-er', label: 'KSA ER' },
       { id: 'ksa-er-lost', label: 'KSA Lost Opportunities' },
       { id: 'ksa-er-overuse', label: 'KSA Overuses' },
+      { id: 'ksa-er-clinical-finding', label: 'KSA Clinical Findings' },
     ],
   },
   {
