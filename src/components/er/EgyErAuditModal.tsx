@@ -665,7 +665,7 @@ export function EgyErAuditModal({ record, onClose, onSaved, onDeactivated }: Egy
       });
       return changed ? next : prev;
     });
-  }, [refLists.clvs]);
+  }, [refLists.clvs, invLoading]);
 
   // Corrective/Preventive owners come back id-only when no formatted name is returned; fetch their names.
   useEffect(() => {

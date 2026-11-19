@@ -662,7 +662,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
       });
       return changed ? next : prev;
     });
-  }, [refLists.ksaClvs]);
+  }, [refLists.ksaClvs, invLoading]);
 
   // Corrective/Preventive owners come back id-only when no formatted name is returned; fetch their names.
   useEffect(() => {
