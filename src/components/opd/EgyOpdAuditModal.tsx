@@ -4,6 +4,7 @@ import type {
   Cpg_egy_medicationauditnotesBase,
 } from '../../generated/models/Cpg_egy_medicationauditnotesModel';
 import {
+  Cpg_egy_medicationauditnotescpg_aiaccuracy,
   Cpg_egy_medicationauditnotescpg_calltoaction,
   Cpg_egy_medicationauditnotescpg_diseasestatus,
   Cpg_egy_medicationauditnotescpg_followuprequests,
@@ -81,6 +82,16 @@ interface FormState {
   wellLeadsDate: string;
   callToAction: string;
   auditNote: string;
+
+  // AI Analyzer Data — mirrors KSA_OPD.
+  chiefComplainAi: string;
+  clinicalExaminationAi: string;
+  diagnosisAi: string;
+  historyAi: string;
+  treatmentPlanAi: string;
+  arabicTreatmentPlanAi: string;
+  comorbiditiesAi: string;
+  aiAccuracy: string;
 }
 
 // Labels come from the Dataverse choice set (Pending / Approved / Rejected).
@@ -193,6 +204,15 @@ function initialForm(r: Cpg_egy_medicationauditnotes): FormState {
     wellLeadsDate: r.cpg_wellleadsdate ? r.cpg_wellleadsdate.substring(0, 10) : '',
     callToAction: r.cpg_calltoaction != null ? String(r.cpg_calltoaction) : '',
     auditNote: r.cpg_auditnote || '',
+
+    chiefComplainAi: r.cpg_chiefcomplainai || '',
+    clinicalExaminationAi: r.cpg_clinicalexaminationai || '',
+    diagnosisAi: r.cpg_diagnosisai || '',
+    historyAi: r.cpg_historyai || '',
+    treatmentPlanAi: r.cpg_treatmentplanai || '',
+    arabicTreatmentPlanAi: r.cpg_arabictreatmentplanai || '',
+    comorbiditiesAi: r.cpg_comorbiditiesai || '',
+    aiAccuracy: r.cpg_aiaccuracy != null ? String(r.cpg_aiaccuracy) : '',
   };
 }
 
@@ -543,6 +563,7 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
         cpg_leakagedatetocall: form.leakageDateToCall || undefined,
         cpg_ttpleadsdatetocall: form.ttpLeadsDateToCall || undefined,
         cpg_wellleadsdate: form.wellLeadsDate || undefined,
+        cpg_aiaccuracy: form.aiAccuracy ? (parseInt(form.aiAccuracy, 10) as never) : undefined,
       };
       // Doctor Name only ever writes cpg_DoctorName — cpg_AuditorName (who actually performed
       // the audit) is a distinct field and is left untouched by this form.
@@ -703,6 +724,42 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
                       search={(q) => (q ? refLists.specialties.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())) : refLists.specialties).slice(0, 40)}
                     />
                     {errors.specialty && <div className="oa-fc-err">{errors.specialty}</div>}
+                  </div>
+                </div>
+              </div>
+
+              <div className="oa-fs">
+                <div className="oa-fst">AI Analyzer Data</div>
+                <div className="oa-fg3">
+                  <div className="oa-fg">
+                    <label className="oa-fl">Chief Complain (AI)</label>
+                    <textarea className="oa-fc" disabled value={form.chiefComplainAi} readOnly />
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Clinical Examination (AI)</label>
+                    <textarea className="oa-fc" disabled value={form.clinicalExaminationAi} readOnly />
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Diagnosis (AI)</label>
+                    <textarea className="oa-fc" disabled value={form.diagnosisAi} readOnly />
+                  </div>
+
+                  <div className="oa-fg">
+                    <label className="oa-fl">History (AI)</label>
+                    <textarea className="oa-fc" disabled value={form.historyAi} readOnly />
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Treatment Plan (AI)</label>
+                    <textarea className="oa-fc" disabled value={form.treatmentPlanAi} readOnly />
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">Arabic Treatment Plan AI</label>
+                    <textarea className="oa-fc" dir="rtl" disabled value={form.arabicTreatmentPlanAi} readOnly />
+                  </div>
+
+                  <div className="oa-fg">
+                    <label className="oa-fl">Comorbidities AI</label>
+                    <textarea className="oa-fc" disabled value={form.comorbiditiesAi} readOnly />
                   </div>
                 </div>
               </div>
@@ -954,6 +1011,13 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
                     <label className="oa-fl">Audit Note</label>
                     <textarea className="oa-fc" rows={3} value={form.auditNote} onChange={(e) => setField('auditNote', e.target.value)} />
                     {errors.auditNote && <div className="oa-fc-err">{errors.auditNote}</div>}
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">AI Accuracy</label>
+                    <select className="oa-fc" value={form.aiAccuracy} onChange={(e) => setField('aiAccuracy', e.target.value)}>
+                      <option value="">-- Select --</option>
+                      {enumToOptions(Cpg_egy_medicationauditnotescpg_aiaccuracy).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
                   </div>
                 </div>
               </div>

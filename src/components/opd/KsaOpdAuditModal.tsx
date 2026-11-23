@@ -569,13 +569,8 @@ export function KsaOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Ks
         cpg_leakagedatetocall: form.leakageDateToCall || undefined,
         cpg_ttpleadsdatetocall: form.ttpLeadsDateToCall || undefined,
         cpg_wellleadsdate: form.wellLeadsDate || undefined,
-        cpg_chiefcomplainai: form.chiefComplainAi || undefined,
-        cpg_clinicalexaminationai: form.clinicalExaminationAi || undefined,
-        cpg_diagnosisai: form.diagnosisAi || undefined,
-        cpg_historyai: form.historyAi || undefined,
-        cpg_treatmentplanai: form.treatmentPlanAi || undefined,
-        cpg_arabictreatmentplanai: form.arabicTreatmentPlanAi || undefined,
-        cpg_comorbiditiesai: form.comorbiditiesAi || undefined,
+        // The AI Analyzer text fields are read-only here and deliberately not sent, so a save
+        // can never overwrite what the AI Analyzer wrote. Only AI Accuracy is auditor-editable.
         cpg_aiaccuracy: form.aiAccuracy ? (parseInt(form.aiAccuracy, 10) as never) : undefined,
       };
       // Doctor Name only ever writes cpg_DoctorName — cpg_AuditorName (who actually performed

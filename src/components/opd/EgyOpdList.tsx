@@ -94,6 +94,15 @@ const SELECT_FIELDS = [
   'cpg_serviceunjustified',
   'cpg_calltoaction',
   'cpg_auditnote',
+  // AI Analyzer Data
+  'cpg_chiefcomplainai',
+  'cpg_clinicalexaminationai',
+  'cpg_diagnosisai',
+  'cpg_historyai',
+  'cpg_treatmentplanai',
+  'cpg_arabictreatmentplanai',
+  'cpg_comorbiditiesai',
+  'cpg_aiaccuracy',
 ];
 
 // Independent of the current row set (which is capped at TOP_ROWS by default) — used only to

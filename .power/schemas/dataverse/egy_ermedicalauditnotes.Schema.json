@@ -25,6 +25,37 @@
           "x-ms-dataverse-type": "IntegerType",
           "x-ms-schema-name": "cpg_Age"
         },
+        "cpg_aiaccuracy": {
+          "type": "string",
+          "title": "AI Accuracy",
+          "x-ms-dataverse-attribute": "cpg_aiaccuracy",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_AIAccuracy",
+          "enum": [
+            "Accurate",
+            "Inaccurate"
+          ],
+          "x-ms-enum-values": [
+            769380000,
+            769380001
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "3d65d370-2ce7-f111-84e9-00224882d001",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "AI Accuracy",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_aiaccuracyname": {
+          "type": "string",
+          "title": "cpg_aiaccuracyname",
+          "x-ms-dataverse-attribute": "cpg_aiaccuracyname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_aiaccuracyName",
+          "x-ms-read-only": true
+        },
         "cpg_allergy": {
           "type": "string",
           "title": "Allergy",
@@ -771,6 +802,14 @@
           "x-ms-schema-name": "cpg_DoctorNameYomiName",
           "x-ms-read-only": true,
           "maxLength": 200
+        },
+        "cpg_documentationcompleteness": {
+          "type": "string",
+          "title": "Documentation Completeness",
+          "x-ms-dataverse-attribute": "cpg_documentationcompleteness",
+          "x-ms-dataverse-type": "DecimalType",
+          "x-ms-schema-name": "cpg_DocumentationCompleteness",
+          "x-ms-read-only": true
         },
         "cpg_documentationquality": {
           "type": "string",
