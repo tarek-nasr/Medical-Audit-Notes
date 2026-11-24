@@ -126,6 +126,7 @@ interface FilterOptions {
   actualClasses: Option[];
   effectiveClasses: Option[];
   businessUnits: Option[];
+  contractorCompanies: Option[];
 }
 
 const EMPTY_OPTIONS: FilterOptions = {
@@ -136,6 +137,7 @@ const EMPTY_OPTIONS: FilterOptions = {
   actualClasses: [],
   effectiveClasses: [],
   businessUnits: [],
+  contractorCompanies: [],
 };
 
 function sortedValues(values: Set<string>): Option[] {
@@ -191,6 +193,7 @@ const DISTINCT_LOADERS: Record<keyof FilterOptions, () => Promise<Option[]>> = {
   actualClasses: distinctVisitText('ipd_actualclass'),
   effectiveClasses: distinctVisitText('ipd_effectiveclass'),
   businessUnits: distinctVisitText('ipd_bu'),
+  contractorCompanies: distinctVisitText('ipd_contractorcompany'),
 };
 
 // Fallback when the distinct queries fail: download every visit (narrow select) and build the
@@ -198,7 +201,7 @@ const DISTINCT_LOADERS: Record<keyof FilterOptions, () => Promise<Option[]>> = {
 async function loadVisitOptionsFullScan(): Promise<Omit<FilterOptions, 'auditors'>> {
   const [visitOwnerRows, userRows] = await Promise.all([
     fetchAllPages<Ipd_visits>((skipToken) =>
-      Ipd_visitsService.getAll({ select: ['ipd_visitid', 'ipd_mainspecialty', 'ipd_floor', 'ipd_actualclass', 'ipd_effectiveclass', 'ipd_bu', '_ownerid_value'], maxPageSize: 5000, skipToken }),
+      Ipd_visitsService.getAll({ select: ['ipd_visitid', 'ipd_mainspecialty', 'ipd_floor', 'ipd_actualclass', 'ipd_effectiveclass', 'ipd_bu', 'ipd_contractorcompany', '_ownerid_value'], maxPageSize: 5000, skipToken }),
     ),
     fetchAllPages((skipToken) => SystemusersService.getAll({ select: ['systemuserid', 'fullname'], maxPageSize: 5000, skipToken })),
   ]);
@@ -209,6 +212,7 @@ async function loadVisitOptionsFullScan(): Promise<Omit<FilterOptions, 'auditors
   const actualClassSet = new Set<string>();
   const effectiveClassSet = new Set<string>();
   const businessUnitSet = new Set<string>();
+  const contractorCompanySet = new Set<string>();
   const ownerMap = new Map<string, string>();
   visitOwnerRows.forEach((r) => {
     if (r.ipd_mainspecialty) specialtySet.add(r.ipd_mainspecialty);
@@ -216,6 +220,7 @@ async function loadVisitOptionsFullScan(): Promise<Omit<FilterOptions, 'auditors
     if (r.ipd_actualclass) actualClassSet.add(r.ipd_actualclass);
     if (r.ipd_effectiveclass) effectiveClassSet.add(r.ipd_effectiveclass);
     if (r.ipd_bu) businessUnitSet.add(r.ipd_bu);
+    if (r.ipd_contractorcompany) contractorCompanySet.add(r.ipd_contractorcompany);
     const ownerId = (r as WithOwnerLookup)._ownerid_value;
     if (ownerId) ownerMap.set(ownerId, userNameById.get(ownerId) || ownerId);
   });
@@ -227,6 +232,7 @@ async function loadVisitOptionsFullScan(): Promise<Omit<FilterOptions, 'auditors
     actualClasses: sortedValues(actualClassSet),
     effectiveClasses: sortedValues(effectiveClassSet),
     businessUnits: sortedValues(businessUnitSet),
+    contractorCompanies: sortedValues(contractorCompanySet),
   };
 }
 
@@ -239,6 +245,7 @@ interface VisitFilterState {
   actualClasses: Set<string>;
   effectiveClasses: Set<string>;
   businessUnits: Set<string>;
+  contractorCompanies: Set<string>;
   admissionFrom: string;
   admissionTo: string;
   dischargeFrom: string;
@@ -262,6 +269,7 @@ function buildVisitODataFilter(f: VisitFilterState): string {
   if (f.actualClasses.size) parts.push(`(${Array.from(f.actualClasses).map((x) => `ipd_actualclass eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.effectiveClasses.size) parts.push(`(${Array.from(f.effectiveClasses).map((x) => `ipd_effectiveclass eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.businessUnits.size) parts.push(`(${Array.from(f.businessUnits).map((x) => `ipd_bu eq '${odEsc(x)}'`).join(' or ')})`);
+  if (f.contractorCompanies.size) parts.push(`(${Array.from(f.contractorCompanies).map((x) => `ipd_contractorcompany eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.owners.size) parts.push(`(${Array.from(f.owners).map((x) => `_ownerid_value eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.admissionStatus) parts.push(`cpg_admissionstatus eq ${parseInt(f.admissionStatus, 10)}`);
   const admissionRange = buildDateRangeFilter('ipd_accommodationstartdate', f.admissionFrom, f.admissionTo, true);
@@ -306,6 +314,7 @@ export function IpdList() {
   const [actualClasses, setActualClasses] = useState<Set<string>>(new Set());
   const [effectiveClasses, setEffectiveClasses] = useState<Set<string>>(new Set());
   const [businessUnits, setBusinessUnits] = useState<Set<string>>(new Set());
+  const [contractorCompanies, setContractorCompanies] = useState<Set<string>>(new Set());
   const [auditDateFrom, setAuditDateFrom] = useState('');
   const [auditDateTo, setAuditDateTo] = useState('');
   const [admissionFrom, setAdmissionFrom] = useState('');
@@ -406,12 +415,13 @@ export function IpdList() {
         actualClasses,
         effectiveClasses,
         businessUnits,
+        contractorCompanies,
         admissionFrom,
         admissionTo,
         dischargeFrom,
         dischargeTo,
       }),
-    [search, owners, admissionStatus, specialties, floors, actualClasses, effectiveClasses, businessUnits, admissionFrom, admissionTo, dischargeFrom, dischargeTo],
+    [search, owners, admissionStatus, specialties, floors, actualClasses, effectiveClasses, businessUnits, contractorCompanies, admissionFrom, admissionTo, dischargeFrom, dischargeTo],
   );
 
   useEffect(() => {
@@ -474,6 +484,7 @@ export function IpdList() {
       const matchesActualClass = actualClasses.size === 0 || actualClasses.has(r.ipd_actualclass || '');
       const matchesEffectiveClass = effectiveClasses.size === 0 || effectiveClasses.has(r.ipd_effectiveclass || '');
       const matchesBusinessUnit = businessUnits.size === 0 || businessUnits.has(r.ipd_bu || '');
+      const matchesContractorCompany = contractorCompanies.size === 0 || contractorCompanies.has(r.ipd_contractorcompany || '');
       const matchesAdmissionRange = !(admissionFrom || admissionTo) || (!!r.ipd_accommodationstartdate && dateInRange(clockDateKey(r.ipd_accommodationstartdate), admissionFrom, admissionTo));
       const matchesDischargeRange = !(dischargeFrom || dischargeTo) || (!!r.ipd_medicaldischargedate && dateInRange(clockDateKey(r.ipd_medicaldischargedate), dischargeFrom, dischargeTo));
       const auditDateValue = audit?.cpg_auditdate || audit?.modifiedon;
@@ -490,6 +501,7 @@ export function IpdList() {
         matchesActualClass &&
         matchesEffectiveClass &&
         matchesBusinessUnit &&
+        matchesContractorCompany &&
         matchesAdmissionRange &&
         matchesDischargeRange &&
         matchesAuditDate;
@@ -514,6 +526,7 @@ export function IpdList() {
     actualClasses,
     effectiveClasses,
     businessUnits,
+    contractorCompanies,
     admissionFrom,
     admissionTo,
     dischargeFrom,
@@ -554,6 +567,7 @@ export function IpdList() {
     setActualClasses(new Set());
     setEffectiveClasses(new Set());
     setBusinessUnits(new Set());
+    setContractorCompanies(new Set());
     setAuditDateFrom('');
     setAuditDateTo('');
     setAdmissionFrom('');
@@ -628,9 +642,9 @@ export function IpdList() {
           <button className="oa-rst-btn" onClick={resetFilters} disabled={exporting}>✕ Reset Filters</button>
         </div>
         <fieldset className="oa-filters-grid" disabled={exporting}>
-          <div className="oa-f-col srch">
+          <div className="oa-f-col">
             <label className="oa-f-lbl">Search</label>
-            <input className="oa-inp" placeholder="Visit, patient, code, phone, doctor, diagnosis…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+            <input className="oa-inp" placeholder="Patient, code, phone…" title="Search by visit, patient, code, phone, doctor or diagnosis" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Audit Status</label>
@@ -656,6 +670,14 @@ export function IpdList() {
             <label className="oa-f-lbl">Owner</label>
             <MultiCheckFilter disabled={exporting} options={options.owners} selected={owners} onChange={(s) => { setOwners(s); setPage(1); }} placeholder="All Owners" />
           </div>
+          <div className="oa-f-col">
+            <label className="oa-f-lbl">Admission Status</label>
+            <select className="oa-sel" value={admissionStatus} onChange={(e) => { setAdmissionStatus(e.target.value); setPage(1); }}>
+              <option value="">All</option>
+              <option value="769380000">Admitted</option>
+              <option value="769380001">Discharged</option>
+            </select>
+          </div>
           <div className="oa-f-col range">
             <label className="oa-f-lbl">Audit Date Range</label>
             <div className="oa-date-range">
@@ -678,12 +700,8 @@ export function IpdList() {
             </div>
           </div>
           <div className="oa-f-col">
-            <label className="oa-f-lbl">Admission Status</label>
-            <select className="oa-sel" value={admissionStatus} onChange={(e) => { setAdmissionStatus(e.target.value); setPage(1); }}>
-              <option value="">All</option>
-              <option value="769380000">Admitted</option>
-              <option value="769380001">Discharged</option>
-            </select>
+            <label className="oa-f-lbl">Account</label>
+            <MultiCheckFilter disabled={exporting} options={options.contractorCompanies} selected={contractorCompanies} onChange={(s) => { setContractorCompanies(s); setPage(1); }} placeholder="All Accounts" />
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Specialty</label>
