@@ -187,6 +187,7 @@ export interface Cpg_ksa_ermedicalauditnotesBase {
   cpg_examinationadequacy?: Cpg_ksa_ermedicalauditnotescpg_examinationadequacy;
   cpg_filenumberpatientid?: string;
   cpg_finaldiagnosis?: string;
+  cpg_finaldiagnosisai?: string;
   cpg_followuprequests?: Cpg_ksa_ermedicalauditnotescpg_followuprequests;
   cpg_gender?: Cpg_ksa_ermedicalauditnotescpg_gender;
   cpg_history?: boolean;

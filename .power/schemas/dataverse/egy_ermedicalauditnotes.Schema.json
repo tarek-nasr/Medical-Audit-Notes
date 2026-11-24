@@ -989,6 +989,14 @@
           "x-ms-schema-name": "cpg_FinalDiagnosis",
           "maxLength": 2000
         },
+        "cpg_finaldiagnosisai": {
+          "type": "string",
+          "title": "Final Diagnosis AI",
+          "x-ms-dataverse-attribute": "cpg_finaldiagnosisai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_FinalDiagnosisAI",
+          "maxLength": 2000
+        },
         "cpg_followuprequests": {
           "type": "string",
           "title": "Follow Up Requests",

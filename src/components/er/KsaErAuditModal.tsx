@@ -332,7 +332,6 @@ function initialForm(r: Cpg_ksa_ermedicalauditnotes): FormState {
 const LENGTH_LIMITED_FIELDS: { key: keyof FormState; label: string }[] = [
   { key: 'chiefComplain', label: 'Chief Complaint' },
   { key: 'finalDiagnosis', label: 'Final Diagnosis' },
-  { key: 'ndDiagnosis', label: '2nd Diagnosis' },
   { key: 'auditNotes', label: 'Audit Notes' },
 ];
 const MAX_TEXT_LEN = 2000;
@@ -1859,16 +1858,8 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                 <div className="oa-fst">Diagnosis</div>
                 <div className="oa-fg3">
                   <div className="oa-fg">
-                    <label className="oa-fl">ICD-10 Diagnosis Accuracy</label>
-                    <select className="oa-fc" value={ynValue(form.icd10DiagnosisAccuracy)} onChange={(e) => setField('icd10DiagnosisAccuracy', parseYn(e.target.value))}>
-                      <option value="">-- Select --</option>
-                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                    </select>
-                  </div>
-                  <div className={`oa-fg${inv('ndDiagnosis')}`}>
-                    <label className="oa-fl">2nd Diagnosis</label>
-                    <textarea className="oa-fc" value={form.ndDiagnosis} onChange={(e) => setField('ndDiagnosis', e.target.value)} />
-                    {errors.ndDiagnosis && <div className="oa-fc-err">{errors.ndDiagnosis}</div>}
+                    <label className="oa-fl">Final Diagnosis AI</label>
+                    <div className={`oa-ai-val${record.cpg_finaldiagnosisai ? '' : ' empty'}`} role="textbox" aria-readonly="true" aria-label="Final Diagnosis AI">{record.cpg_finaldiagnosisai || 'No AI output'}</div>
                   </div>
                   <div className={`oa-fg${inv('finalDiagnosis')}`}>
                     <label className="oa-fl">Final Diagnosis</label>
@@ -1879,6 +1870,17 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     <label className="oa-fl">Chief Complain</label>
                     <textarea className="oa-fc" value={form.chiefComplain} onChange={(e) => setField('chiefComplain', e.target.value)} />
                     {errors.chiefComplain && <div className="oa-fc-err">{errors.chiefComplain}</div>}
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">ICD-10 Accuracy AI</label>
+                    <div className={`oa-ai-val${record.cpg_icd10accuracyai ? '' : ' empty'}`} role="textbox" aria-readonly="true" aria-label="ICD-10 Accuracy AI">{record.cpg_icd10accuracyai || 'No AI output'}</div>
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">ICD-10 Diagnosis Accuracy</label>
+                    <select className="oa-fc" value={ynValue(form.icd10DiagnosisAccuracy)} onChange={(e) => setField('icd10DiagnosisAccuracy', parseYn(e.target.value))}>
+                      <option value="">-- Select --</option>
+                      {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
                   </div>
                 </div>
               </div>

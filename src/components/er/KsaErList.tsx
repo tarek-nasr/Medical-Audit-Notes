@@ -110,6 +110,7 @@ const SELECT_FIELDS = [
   'cpg_treatmentplanai',
   'cpg_dispositiondischargeai',
   'cpg_icd10accuracyai',
+  'cpg_finaldiagnosisai',
   'cpg_ttpfupdatetocall',
   'cpg_indicationforer',
   'cpg_consultationrequest',

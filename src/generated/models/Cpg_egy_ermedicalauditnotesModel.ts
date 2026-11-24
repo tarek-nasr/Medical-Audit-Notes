@@ -188,6 +188,7 @@ export interface Cpg_egy_ermedicalauditnotesBase {
   cpg_examinationadequacy?: Cpg_egy_ermedicalauditnotescpg_examinationadequacy;
   cpg_filenumberpatientid?: string;
   cpg_finaldiagnosis?: string;
+  cpg_finaldiagnosisai?: string;
   cpg_followuprequests?: Cpg_egy_ermedicalauditnotescpg_followuprequests;
   cpg_gender?: Cpg_egy_ermedicalauditnotescpg_gender;
   cpg_history?: boolean;
