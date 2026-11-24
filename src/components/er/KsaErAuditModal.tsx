@@ -243,13 +243,14 @@ interface FindingRow {
   severity: string;
   repeated: YesNo;
   correctiveAction: string;
+  responsible: SelectOption | null;
   correctiveOwner: SelectOption | null;
   preventiveAction: string;
   preventiveOwner: SelectOption | null;
 }
 
 function newFindingRow(key: string): FindingRow {
-  return { key, isNew: true, findingText: '', category: '', severity: '', repeated: null, correctiveAction: '', correctiveOwner: null, preventiveAction: '', preventiveOwner: null };
+  return { key, isNew: true, findingText: '', responsible: null, category: '', severity: '', repeated: null, correctiveAction: '', correctiveOwner: null, preventiveAction: '', preventiveOwner: null };
 }
 
 function lookupOption(row: object, field: string): SelectOption | null {
@@ -582,7 +583,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
 
     setFindingLoading(true);
     Cpg_clinicalfindingsService.getAll({
-      select: ['cpg_clinicalfindingid', 'cpg_findingtext', 'cpg_findingcategory', 'cpg_findingseverity', 'cpg_findingrepeated', 'cpg_correctiveaction', 'cpg_preventiveaction', '_cpg_correctivetaskowner_value', '_cpg_preventivetaskowner_value'],
+      select: ['cpg_clinicalfindingid', 'cpg_findingtext', 'cpg_findingcategory', 'cpg_findingseverity', 'cpg_findingrepeated', 'cpg_correctiveaction', 'cpg_preventiveaction', '_cpg_correctivetaskowner_value', '_cpg_preventivetaskowner_value', '_cpg_responsible_value'],
       filter: `_cpg_ksa_ermedicalauditnote_value eq '${record.cpg_ksa_ermedicalauditnoteid}'`,
       orderBy: ['createdon asc'],
     }).then((res) => {
@@ -597,6 +598,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
             severity: cf.cpg_findingseverity != null ? String(cf.cpg_findingseverity) : '',
             repeated: cf.cpg_findingrepeated ?? null,
             correctiveAction: cf.cpg_correctiveaction || '',
+            responsible: lookupOption(cf, '_cpg_responsible_value'),
             correctiveOwner: lookupOption(cf, '_cpg_correctivetaskowner_value'),
             preventiveAction: cf.cpg_preventiveaction || '',
             preventiveOwner: lookupOption(cf, '_cpg_preventivetaskowner_value'),
@@ -668,6 +670,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
   useEffect(() => {
     const ids = new Set<string>();
     findingRows.forEach((r) => {
+      if (r.responsible && r.responsible.label === r.responsible.id) ids.add(r.responsible.id);
       if (r.correctiveOwner && r.correctiveOwner.label === r.correctiveOwner.id) ids.add(r.correctiveOwner.id);
       if (r.preventiveOwner && r.preventiveOwner.label === r.preventiveOwner.id) ids.add(r.preventiveOwner.id);
     });
@@ -683,6 +686,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
       setFindingRows((prev) =>
         prev.map((row) => ({
           ...row,
+          responsible: row.responsible && nameById.has(row.responsible.id) ? { id: row.responsible.id, label: nameById.get(row.responsible.id)! } : row.responsible,
           correctiveOwner: row.correctiveOwner && nameById.has(row.correctiveOwner.id) ? { id: row.correctiveOwner.id, label: nameById.get(row.correctiveOwner.id)! } : row.correctiveOwner,
           preventiveOwner: row.preventiveOwner && nameById.has(row.preventiveOwner.id) ? { id: row.preventiveOwner.id, label: nameById.get(row.preventiveOwner.id)! } : row.preventiveOwner,
         })),
@@ -1294,7 +1298,8 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                 cpg_correctiveaction: row.correctiveAction || null,
                 cpg_preventiveaction: row.preventiveAction || null,
               };
-              if (row.correctiveOwner) cfBody['cpg_CorrectiveTaskOwner@odata.bind'] = `/systemusers(${row.correctiveOwner.id})`;
+              if (row.responsible) cfBody['cpg_Responsible@odata.bind'] = `/systemusers(${row.responsible.id})`;
+          if (row.correctiveOwner) cfBody['cpg_CorrectiveTaskOwner@odata.bind'] = `/systemusers(${row.correctiveOwner.id})`;
               if (row.preventiveOwner) cfBody['cpg_PreventiveTaskOwner@odata.bind'] = `/systemusers(${row.preventiveOwner.id})`;
               if (row.isNew) {
                 cfBody.cpg_name = `${record.cpg_patientname} — Clinical Finding`;
@@ -2097,6 +2102,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     <thead>
                       <tr>
                         <th>Finding <span style={{ color: 'var(--danger)' }}>*</span></th>
+                        <th>Responsible</th>
                         <th>Category <span style={{ color: 'var(--danger)' }}>*</span></th>
                         <th>Severity <span style={{ color: 'var(--danger)' }}>*</span></th>
                         <th>Repeat? <span style={{ color: 'var(--danger)' }}>*</span></th>
@@ -2112,6 +2118,9 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                         <tr key={row.key}>
                           <td className={inv(`cf:${row.key}:findingText`)} style={{ minWidth: 160 }}>
                             <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_TEXT_LEN} value={row.findingText} onChange={(e) => updateFindingRow(row.key, { findingText: e.target.value })} />
+                          </td>
+                          <td style={{ minWidth: 180 }}>
+                            <SearchableSelect value={row.responsible} onChange={(v) => updateFindingRow(row.key, { responsible: v })} search={searchDoctors} placeholder="Search user…" />
                           </td>
                           <td className={inv(`cf:${row.key}:category`)} style={{ minWidth: 150 }}>
                             <select className="oa-fc" value={row.category} onChange={(e) => updateFindingRow(row.key, { category: e.target.value })}>

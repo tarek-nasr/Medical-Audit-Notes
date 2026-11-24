@@ -52,6 +52,7 @@ export interface Cpg_clinicalfindingsBase {
   cpg_name: string;
   cpg_preventiveaction?: string;
   "cpg_PreventiveTaskOwner@odata.bind"?: string;
+  "cpg_Responsible@odata.bind"?: string;
   importsequencenumber?: number;
   overriddencreatedon?: string;
   statecode: Cpg_clinicalfindingsstatecode;
@@ -71,6 +72,8 @@ export interface Cpg_clinicalfindings extends Cpg_clinicalfindingsBase {
   cpg_ksa_ermedicalauditnotename?: string;
   cpg_preventivetaskownername?: string;
   cpg_preventivetaskowneryominame?: string;
+  cpg_responsiblename?: string;
+  cpg_responsibleyominame?: string;
   createdbyname?: string;
   createdbyyominame: string;
   createdon?: string;
@@ -99,6 +102,8 @@ export interface Cpg_clinicalfindings extends Cpg_clinicalfindingsBase {
   _cpg_ksa_ermedicalauditnote_value?: string;
   cpg_preventivetaskowner?: object;
   _cpg_preventivetaskowner_value?: string;
+  cpg_responsible?: object;
+  _cpg_responsible_value?: string;
   createdby?: object;
   _createdby_value?: string;
   createdonbehalfby?: object;

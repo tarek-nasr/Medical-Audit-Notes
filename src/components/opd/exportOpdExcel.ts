@@ -6,7 +6,7 @@ import type { Cpg_overuses } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusesService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
-import { Cpg_egy_medicationauditnotescpg_calltoaction, Cpg_egy_medicationauditnotescpg_diseasestatus, Cpg_egy_medicationauditnotescpg_followuprequests, Cpg_egy_medicationauditnotescpg_gendername, Cpg_egy_medicationauditnotescpg_opportunity, Cpg_egy_medicationauditnotescpg_ttpstatus, Cpg_egy_medicationauditnotescpg_visitstatus } from '../../generated/models/Cpg_egy_medicationauditnotesModel';
+import { Cpg_egy_medicationauditnotescpg_aiaccuracy, Cpg_egy_medicationauditnotescpg_calltoaction, Cpg_egy_medicationauditnotescpg_diseasestatus, Cpg_egy_medicationauditnotescpg_followuprequests, Cpg_egy_medicationauditnotescpg_gendername, Cpg_egy_medicationauditnotescpg_opportunity, Cpg_egy_medicationauditnotescpg_ttpstatus, Cpg_egy_medicationauditnotescpg_visitstatus } from '../../generated/models/Cpg_egy_medicationauditnotesModel';
 import { Cpg_egy_lostopportunitiescpg_status, Cpg_egy_lostopportunitiescpg_type } from '../../generated/models/Cpg_egy_lostopportunitiesModel';
 import { formatted, label, withBlankCells } from '../../utils/exportLabels';
 
@@ -192,6 +192,15 @@ export async function exportOpdToExcel(rows: Cpg_egy_medicationauditnotes[]): Pr
       'Lost Opportunities Detail': lo.detail,
       'Overuse Count': ov.count,
       'Overuse Detail': ov.detail,
+      'Chief Complain (AI)': v.cpg_chiefcomplainai || '',
+      'Clinical Examination (AI)': v.cpg_clinicalexaminationai || '',
+      'Diagnosis (AI)': v.cpg_diagnosisai || '',
+      'History (AI)': v.cpg_historyai || '',
+      'Treatment Plan (AI)': v.cpg_treatmentplanai || '',
+      'Arabic Treatment Plan AI': v.cpg_arabictreatmentplanai || '',
+      'Comorbidities AI': v.cpg_comorbiditiesai || '',
+      'AI Accuracy': label(Cpg_egy_medicationauditnotescpg_aiaccuracy, v.cpg_aiaccuracy),
+      'AI Reviewed': bool(v.cpg_aireviewed),
       'Visit ID': v.cpg_visit_id || '',
     };
   });

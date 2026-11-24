@@ -290,6 +290,31 @@
           "x-ms-read-only": true,
           "maxLength": 200
         },
+        "cpg_responsible": {
+          "type": "string",
+          "title": "Responsible",
+          "x-ms-dataverse-attribute": "cpg_responsible",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "cpg_Responsible"
+        },
+        "cpg_responsiblename": {
+          "type": "string",
+          "title": "cpg_responsiblename",
+          "x-ms-dataverse-attribute": "cpg_responsiblename",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_ResponsibleName",
+          "x-ms-read-only": true,
+          "maxLength": 200
+        },
+        "cpg_responsibleyominame": {
+          "type": "string",
+          "title": "cpg_responsibleyominame",
+          "x-ms-dataverse-attribute": "cpg_responsibleyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "cpg_ResponsibleYomiName",
+          "x-ms-read-only": true,
+          "maxLength": 200
+        },
         "createdby": {
           "type": "string",
           "title": "Created By",

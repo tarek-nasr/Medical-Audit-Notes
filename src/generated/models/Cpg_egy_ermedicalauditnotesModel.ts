@@ -148,6 +148,7 @@ export interface Cpg_egy_ermedicalauditnotesBase {
   cpg_accounts?: string;
   cpg_age?: number;
   cpg_aiaccuracy?: Cpg_egy_ermedicalauditnotescpg_aiaccuracy;
+  cpg_aidefect?: string;
   cpg_allergy?: boolean;
   cpg_allergyadequacy?: Cpg_egy_ermedicalauditnotescpg_allergyadequacy;
   cpg_auditdate?: string;
