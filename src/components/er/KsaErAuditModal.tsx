@@ -332,6 +332,7 @@ function initialForm(r: Cpg_ksa_ermedicalauditnotes): FormState {
 const LENGTH_LIMITED_FIELDS: { key: keyof FormState; label: string }[] = [
   { key: 'chiefComplain', label: 'Chief Complaint' },
   { key: 'finalDiagnosis', label: 'Final Diagnosis' },
+  { key: 'ndDiagnosis', label: '2nd Diagnosis' },
   { key: 'auditNotes', label: 'Audit Notes' },
 ];
 const MAX_TEXT_LEN = 2000;
@@ -1718,7 +1719,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                 <div className="oa-fst">Documentation</div>
                 <div className="oa-fg" style={{ marginBottom: 12 }}>
                   <label className="oa-fl">Clinical Notes</label>
-                  <textarea className="oa-fc" rows={3} disabled readOnly value={form.clinicalNotes} />
+                  <div className={`oa-ai-val tall${form.clinicalNotes ? '' : ' empty'}`} role="textbox" aria-readonly="true" aria-label="Clinical Notes">{form.clinicalNotes || 'No clinical notes'}</div>
                 </div>
                 <div className="oa-sg-wrap">
                   <table className="oa-sg oa-doc">
@@ -1734,7 +1735,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     <tr>
                       <td className="oa-doc-el">History</td>
                       <td className="oa-doc-ai">
-                        <textarea className="oa-fc" rows={2} disabled readOnly aria-label="History AI" value={record.cpg_historyai || ''} />
+                        <div className={`oa-ai-val${record.cpg_historyai ? '' : ' empty'}`} role="textbox" aria-readonly="true" aria-label="History AI">{record.cpg_historyai || 'No AI output'}</div>
                       </td>
                       <td>
                         <select className="oa-fc" aria-label="Documented: History" value={ynValue(form.history)} onChange={(e) => setField('history', parseYn(e.target.value))}>
@@ -1751,7 +1752,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     <tr>
                       <td className="oa-doc-el">Chief Complaint</td>
                       <td className="oa-doc-ai">
-                        <textarea className="oa-fc" rows={2} disabled readOnly aria-label="Chief Complaint AI" value={record.cpg_chiefcomplaintai || ''} />
+                        <div className={`oa-ai-val${record.cpg_chiefcomplaintai ? '' : ' empty'}`} role="textbox" aria-readonly="true" aria-label="Chief Complaint AI">{record.cpg_chiefcomplaintai || 'No AI output'}</div>
                       </td>
                       <td>
                         <select className="oa-fc" aria-label="Documented: Chief Complaint" value={ynValue(form.chiefComplain2)} onChange={(e) => setField('chiefComplain2', parseYn(e.target.value))}>
@@ -1768,7 +1769,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     <tr>
                       <td className="oa-doc-el">Clinical Examination</td>
                       <td className="oa-doc-ai">
-                        <textarea className="oa-fc" rows={2} disabled readOnly aria-label="Clinical Examination AI" value={record.cpg_clinicalexaminationai || ''} />
+                        <div className={`oa-ai-val${record.cpg_clinicalexaminationai ? '' : ' empty'}`} role="textbox" aria-readonly="true" aria-label="Clinical Examination AI">{record.cpg_clinicalexaminationai || 'No AI output'}</div>
                       </td>
                       <td>
                         <select className="oa-fc" aria-label="Documented: Clinical Examination" value={ynValue(form.clinicalExamination)} onChange={(e) => setField('clinicalExamination', parseYn(e.target.value))}>
@@ -1785,7 +1786,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     <tr>
                       <td className="oa-doc-el">Diagnosis</td>
                       <td className="oa-doc-ai">
-                        <textarea className="oa-fc" rows={2} disabled readOnly aria-label="Diagnosis AI" value={record.cpg_diagnosisai || ''} />
+                        <div className={`oa-ai-val${record.cpg_diagnosisai ? '' : ' empty'}`} role="textbox" aria-readonly="true" aria-label="Diagnosis AI">{record.cpg_diagnosisai || 'No AI output'}</div>
                       </td>
                       <td>
                         <select className="oa-fc" aria-label="Documented: Diagnosis" value={ynValue(form.diagnosisValue)} onChange={(e) => setField('diagnosisValue', parseYn(e.target.value))}>
@@ -1802,7 +1803,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     <tr>
                       <td className="oa-doc-el">Allergy</td>
                       <td className="oa-doc-ai">
-                        <textarea className="oa-fc" rows={2} disabled readOnly aria-label="Allergy AI" value={record.cpg_allergyai || ''} />
+                        <div className={`oa-ai-val${record.cpg_allergyai ? '' : ' empty'}`} role="textbox" aria-readonly="true" aria-label="Allergy AI">{record.cpg_allergyai || 'No AI output'}</div>
                       </td>
                       <td>
                         <select className="oa-fc" aria-label="Documented: Allergy" value={ynValue(form.allergy)} onChange={(e) => setField('allergy', parseYn(e.target.value))}>
@@ -1819,7 +1820,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     <tr>
                       <td className="oa-doc-el">Treatment Plan (Plan of Care)</td>
                       <td className="oa-doc-ai">
-                        <textarea className="oa-fc" rows={2} disabled readOnly aria-label="Treatment Plan AI" value={record.cpg_treatmentplanai || ''} />
+                        <div className={`oa-ai-val${record.cpg_treatmentplanai ? '' : ' empty'}`} role="textbox" aria-readonly="true" aria-label="Treatment Plan AI">{record.cpg_treatmentplanai || 'No AI output'}</div>
                       </td>
                       <td>
                         <select className="oa-fc" aria-label="Documented: Treatment Plan (Plan of Care)" value={ynValue(form.treatmentPlan)} onChange={(e) => setField('treatmentPlan', parseYn(e.target.value))}>
@@ -1836,7 +1837,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     <tr>
                       <td className="oa-doc-el">Disposition / Discharge Status</td>
                       <td className="oa-doc-ai">
-                        <textarea className="oa-fc" rows={2} disabled readOnly aria-label="Disposition / Discharge AI" value={record.cpg_dispositiondischargeai || ''} />
+                        <div className={`oa-ai-val${record.cpg_dispositiondischargeai ? '' : ' empty'}`} role="textbox" aria-readonly="true" aria-label="Disposition / Discharge AI">{record.cpg_dispositiondischargeai || 'No AI output'}</div>
                       </td>
                       <td>
                         <select className="oa-fc" aria-label="Documented: Disposition / Discharge Status" value={ynValue(form.dispositionDischargeStatus)} onChange={(e) => setField('dispositionDischargeStatus', parseYn(e.target.value))}>
@@ -1864,15 +1865,20 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                       {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
-                  <div className={`oa-fg${inv('chiefComplain')}`}>
-                    <label className="oa-fl">Chief Complain</label>
-                    <textarea className="oa-fc" value={form.chiefComplain} onChange={(e) => setField('chiefComplain', e.target.value)} />
-                    {errors.chiefComplain && <div className="oa-fc-err">{errors.chiefComplain}</div>}
+                  <div className={`oa-fg${inv('ndDiagnosis')}`}>
+                    <label className="oa-fl">2nd Diagnosis</label>
+                    <textarea className="oa-fc" value={form.ndDiagnosis} onChange={(e) => setField('ndDiagnosis', e.target.value)} />
+                    {errors.ndDiagnosis && <div className="oa-fc-err">{errors.ndDiagnosis}</div>}
                   </div>
                   <div className={`oa-fg${inv('finalDiagnosis')}`}>
                     <label className="oa-fl">Final Diagnosis</label>
                     <textarea className="oa-fc" value={form.finalDiagnosis} onChange={(e) => setField('finalDiagnosis', e.target.value)} />
                     {errors.finalDiagnosis && <div className="oa-fc-err">{errors.finalDiagnosis}</div>}
+                  </div>
+                  <div className={`oa-fg${inv('chiefComplain')}`}>
+                    <label className="oa-fl">Chief Complain</label>
+                    <textarea className="oa-fc" value={form.chiefComplain} onChange={(e) => setField('chiefComplain', e.target.value)} />
+                    {errors.chiefComplain && <div className="oa-fc-err">{errors.chiefComplain}</div>}
                   </div>
                 </div>
               </div>

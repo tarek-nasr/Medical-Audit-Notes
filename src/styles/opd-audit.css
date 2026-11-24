@@ -269,7 +269,10 @@ textarea.oa-fc { height: auto; resize: vertical; min-height: 52px; }
 .oa-doc td.oa-doc-el { font-weight: 600; color: var(--text-body); }
 .oa-doc td .oa-fc { max-width: 260px; }
 .oa-doc td.oa-doc-ai { width: 38%; }
-.oa-doc td.oa-doc-ai .oa-fc { max-width: none; resize: vertical; }
+/* Read-only AI / system text: a quiet panel, not a disabled input. */
+.oa-ai-val { min-height: 36px; max-height: 120px; overflow-y: auto; padding: 8px 10px 8px 12px; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--gold-dark); border-radius: var(--r-sm); font: 500 12px/1.5 var(--body); color: var(--text-body); white-space: pre-wrap; word-break: break-word; }
+.oa-ai-val.tall { min-height: 56px; max-height: 160px; }
+.oa-ai-val.empty { color: var(--dim); font-style: italic; font-weight: 400; border-left-color: var(--border-hover); }
 .oa-doc tbody tr:nth-child(even) td { background: var(--canvas); }
 .oa-doc tbody tr:hover td { background: var(--surface-hover); }
 
