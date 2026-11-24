@@ -113,6 +113,7 @@ interface FormState {
   opportunity: string;
   callToAction: string;
   auditNotes: string;
+  clinicalNotes: string;
 }
 
 // Labels come from the Dataverse choice set (Pending / Approved / Rejected).
@@ -324,6 +325,7 @@ function initialForm(r: Cpg_ksa_ermedicalauditnotes): FormState {
     opportunity: r.cpg_opportunity != null ? String(r.cpg_opportunity) : '',
     callToAction: r.cpg_calltoaction != null ? String(r.cpg_calltoaction) : '769380001',
     auditNotes: r.cpg_auditnotes || '',
+    clinicalNotes: r.cpg_clinicalnotes || '',
   };
 }
 
@@ -1714,11 +1716,16 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
 
               <div className="oa-fs">
                 <div className="oa-fst">Documentation</div>
+                <div className="oa-fg" style={{ marginBottom: 12 }}>
+                  <label className="oa-fl">Clinical Notes</label>
+                  <textarea className="oa-fc" rows={3} disabled readOnly value={form.clinicalNotes} />
+                </div>
                 <div className="oa-sg-wrap">
                   <table className="oa-sg oa-doc">
                     <thead>
                       <tr>
                         <th>Element</th>
+                        <th>AI</th>
                         <th>Documented</th>
                         <th>Adequacy</th>
                       </tr>
@@ -1726,6 +1733,9 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     <tbody>
                     <tr>
                       <td className="oa-doc-el">History</td>
+                      <td className="oa-doc-ai">
+                        <textarea className="oa-fc" rows={2} disabled readOnly aria-label="History AI" value={record.cpg_historyai || ''} />
+                      </td>
                       <td>
                         <select className="oa-fc" aria-label="Documented: History" value={ynValue(form.history)} onChange={(e) => setField('history', parseYn(e.target.value))}>
                             <option value="">-- Select --</option>
@@ -1740,6 +1750,9 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     </tr>
                     <tr>
                       <td className="oa-doc-el">Chief Complaint</td>
+                      <td className="oa-doc-ai">
+                        <textarea className="oa-fc" rows={2} disabled readOnly aria-label="Chief Complaint AI" value={record.cpg_chiefcomplaintai || ''} />
+                      </td>
                       <td>
                         <select className="oa-fc" aria-label="Documented: Chief Complaint" value={ynValue(form.chiefComplain2)} onChange={(e) => setField('chiefComplain2', parseYn(e.target.value))}>
                             <option value="">-- Select --</option>
@@ -1754,6 +1767,9 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     </tr>
                     <tr>
                       <td className="oa-doc-el">Clinical Examination</td>
+                      <td className="oa-doc-ai">
+                        <textarea className="oa-fc" rows={2} disabled readOnly aria-label="Clinical Examination AI" value={record.cpg_clinicalexaminationai || ''} />
+                      </td>
                       <td>
                         <select className="oa-fc" aria-label="Documented: Clinical Examination" value={ynValue(form.clinicalExamination)} onChange={(e) => setField('clinicalExamination', parseYn(e.target.value))}>
                             <option value="">-- Select --</option>
@@ -1768,6 +1784,9 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     </tr>
                     <tr>
                       <td className="oa-doc-el">Diagnosis</td>
+                      <td className="oa-doc-ai">
+                        <textarea className="oa-fc" rows={2} disabled readOnly aria-label="Diagnosis AI" value={record.cpg_diagnosisai || ''} />
+                      </td>
                       <td>
                         <select className="oa-fc" aria-label="Documented: Diagnosis" value={ynValue(form.diagnosisValue)} onChange={(e) => setField('diagnosisValue', parseYn(e.target.value))}>
                             <option value="">-- Select --</option>
@@ -1782,6 +1801,9 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     </tr>
                     <tr>
                       <td className="oa-doc-el">Allergy</td>
+                      <td className="oa-doc-ai">
+                        <textarea className="oa-fc" rows={2} disabled readOnly aria-label="Allergy AI" value={record.cpg_allergyai || ''} />
+                      </td>
                       <td>
                         <select className="oa-fc" aria-label="Documented: Allergy" value={ynValue(form.allergy)} onChange={(e) => setField('allergy', parseYn(e.target.value))}>
                             <option value="">-- Select --</option>
@@ -1796,6 +1818,9 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     </tr>
                     <tr>
                       <td className="oa-doc-el">Treatment Plan (Plan of Care)</td>
+                      <td className="oa-doc-ai">
+                        <textarea className="oa-fc" rows={2} disabled readOnly aria-label="Treatment Plan AI" value={record.cpg_treatmentplanai || ''} />
+                      </td>
                       <td>
                         <select className="oa-fc" aria-label="Documented: Treatment Plan (Plan of Care)" value={ynValue(form.treatmentPlan)} onChange={(e) => setField('treatmentPlan', parseYn(e.target.value))}>
                             <option value="">-- Select --</option>
@@ -1810,6 +1835,9 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     </tr>
                     <tr>
                       <td className="oa-doc-el">Disposition / Discharge Status</td>
+                      <td className="oa-doc-ai">
+                        <textarea className="oa-fc" rows={2} disabled readOnly aria-label="Disposition / Discharge AI" value={record.cpg_dispositiondischargeai || ''} />
+                      </td>
                       <td>
                         <select className="oa-fc" aria-label="Documented: Disposition / Discharge Status" value={ynValue(form.dispositionDischargeStatus)} onChange={(e) => setField('dispositionDischargeStatus', parseYn(e.target.value))}>
                             {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}

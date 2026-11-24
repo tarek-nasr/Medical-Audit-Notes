@@ -118,6 +118,14 @@
           "x-ms-schema-name": "cpg_allergyadequacyName",
           "x-ms-read-only": true
         },
+        "cpg_allergyai": {
+          "type": "string",
+          "title": "Allergy AI",
+          "x-ms-dataverse-attribute": "cpg_allergyai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_AllergyAI",
+          "maxLength": 2000
+        },
         "cpg_allergyname": {
           "type": "string",
           "title": "cpg_allergyname",
@@ -332,6 +340,14 @@
           "x-ms-schema-name": "cpg_chiefcomplaintadequacyName",
           "x-ms-read-only": true
         },
+        "cpg_chiefcomplaintai": {
+          "type": "string",
+          "title": "Chief Complaint AI",
+          "x-ms-dataverse-attribute": "cpg_chiefcomplaintai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_ChiefComplaintAI",
+          "maxLength": 2000
+        },
         "cpg_clinicalexamination": {
           "type": "string",
           "title": "Clinical Examination",
@@ -355,6 +371,14 @@
           "x-ms-optionsetdisplayname": "Clinical Examination",
           "x-ms-optionSetType": "Boolean"
         },
+        "cpg_clinicalexaminationai": {
+          "type": "string",
+          "title": "Clinical Examination AI",
+          "x-ms-dataverse-attribute": "cpg_clinicalexaminationai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_ClinicalExaminationAI",
+          "maxLength": 2000
+        },
         "cpg_clinicalexaminationname": {
           "type": "string",
           "title": "cpg_clinicalexaminationname",
@@ -362,6 +386,14 @@
           "x-ms-dataverse-type": "VirtualType",
           "x-ms-schema-name": "cpg_clinicalexaminationName",
           "x-ms-read-only": true
+        },
+        "cpg_clinicalnotes": {
+          "type": "string",
+          "title": "Clinical Notes",
+          "x-ms-dataverse-attribute": "cpg_clinicalnotes",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_ClinicalNotes",
+          "maxLength": 2000
         },
         "cpg_clinicalvariancedatetocall": {
           "type": "string",
@@ -642,6 +674,14 @@
           "x-ms-schema-name": "cpg_diagnosisadequacyName",
           "x-ms-read-only": true
         },
+        "cpg_diagnosisai": {
+          "type": "string",
+          "title": "Diagnosis AI",
+          "x-ms-dataverse-attribute": "cpg_diagnosisai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_DiagnosisAI",
+          "maxLength": 2000
+        },
         "cpg_diagnosisvalue": {
           "type": "string",
           "title": "Diagnosis Value",
@@ -737,6 +777,14 @@
           "x-ms-dataverse-type": "VirtualType",
           "x-ms-schema-name": "cpg_dispositiondischargeadequacyName",
           "x-ms-read-only": true
+        },
+        "cpg_dispositiondischargeai": {
+          "type": "string",
+          "title": "Disposition / Discharge AI",
+          "x-ms-dataverse-attribute": "cpg_dispositiondischargeai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_DispositionDischargeAI",
+          "maxLength": 2000
         },
         "cpg_dispositiondischargestatus": {
           "type": "string",
@@ -1063,6 +1111,14 @@
           "x-ms-schema-name": "cpg_historyadequacyName",
           "x-ms-read-only": true
         },
+        "cpg_historyai": {
+          "type": "string",
+          "title": "History AI",
+          "x-ms-dataverse-attribute": "cpg_historyai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_HistoryAI",
+          "maxLength": 2000
+        },
         "cpg_historyname": {
           "type": "string",
           "title": "cpg_historyname",
@@ -1070,6 +1126,14 @@
           "x-ms-dataverse-type": "VirtualType",
           "x-ms-schema-name": "cpg_historyName",
           "x-ms-read-only": true
+        },
+        "cpg_icd10accuracyai": {
+          "type": "string",
+          "title": "ICD-10 Accuracy AI",
+          "x-ms-dataverse-attribute": "cpg_icd10accuracyai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_ICD10AccuracyAI",
+          "maxLength": 2000
         },
         "cpg_icd10diagnosisaccuracy": {
           "type": "string",
@@ -1548,6 +1612,14 @@
           "x-ms-dataverse-type": "StringType",
           "x-ms-schema-name": "cpg_SubAccounts",
           "maxLength": 100
+        },
+        "cpg_treatmentplanai": {
+          "type": "string",
+          "title": "Treatment Plan AI",
+          "x-ms-dataverse-attribute": "cpg_treatmentplanai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_TreatmentPlanAI",
+          "maxLength": 2000
         },
         "cpg_treatmentplanplanofcare": {
           "type": "string",

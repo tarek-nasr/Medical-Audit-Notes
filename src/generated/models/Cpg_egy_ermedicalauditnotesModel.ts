@@ -151,6 +151,7 @@ export interface Cpg_egy_ermedicalauditnotesBase {
   cpg_aidefect?: string;
   cpg_allergy?: boolean;
   cpg_allergyadequacy?: Cpg_egy_ermedicalauditnotescpg_allergyadequacy;
+  cpg_allergyai?: string;
   cpg_auditdate?: string;
   cpg_auditnotes?: string;
   "cpg_AuditorName@odata.bind"?: string;
@@ -160,7 +161,10 @@ export interface Cpg_egy_ermedicalauditnotesBase {
   cpg_chiefcomplain?: string;
   cpg_chiefcomplain2?: boolean;
   cpg_chiefcomplaintadequacy?: Cpg_egy_ermedicalauditnotescpg_chiefcomplaintadequacy;
+  cpg_chiefcomplaintai?: string;
   cpg_clinicalexamination?: boolean;
+  cpg_clinicalexaminationai?: string;
+  cpg_clinicalnotes?: string;
   cpg_clinicalvariancedatetocall?: string;
   cpg_comorbidities?: boolean;
   cpg_comprehensivenessdatetocall?: string;
@@ -170,9 +174,11 @@ export interface Cpg_egy_ermedicalauditnotesBase {
   cpg_date?: string;
   cpg_diagnosis?: string;
   cpg_diagnosisadequacy?: Cpg_egy_ermedicalauditnotescpg_diagnosisadequacy;
+  cpg_diagnosisai?: string;
   cpg_diagnosisvalue?: boolean;
   cpg_diseasestatus?: Cpg_egy_ermedicalauditnotescpg_diseasestatus;
   cpg_dispositiondischargeadequacy?: Cpg_egy_ermedicalauditnotescpg_dispositiondischargeadequacy;
+  cpg_dispositiondischargeai?: string;
   cpg_dispositiondischargestatus?: boolean;
   "cpg_DoctorName@odata.bind"?: string;
   cpg_doctornamedotcare?: string;
@@ -186,6 +192,8 @@ export interface Cpg_egy_ermedicalauditnotesBase {
   cpg_gender?: Cpg_egy_ermedicalauditnotescpg_gender;
   cpg_history?: boolean;
   cpg_historyadequacy?: Cpg_egy_ermedicalauditnotescpg_historyadequacy;
+  cpg_historyai?: string;
+  cpg_icd10accuracyai?: string;
   cpg_icd10diagnosisaccuracy?: boolean;
   cpg_id?: string;
   cpg_indicationforer?: boolean;
@@ -218,6 +226,7 @@ export interface Cpg_egy_ermedicalauditnotesBase {
   "cpg_Specialties@odata.bind"?: string;
   cpg_specialtydotcare?: string;
   cpg_subaccounts?: string;
+  cpg_treatmentplanai?: string;
   cpg_treatmentplanplanofcare?: boolean;
   cpg_ttpfupdatetocall?: string;
   cpg_ttpstatus?: Cpg_egy_ermedicalauditnotescpg_ttpstatus;
