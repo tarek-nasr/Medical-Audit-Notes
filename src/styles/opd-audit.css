@@ -169,6 +169,7 @@ fieldset.oa-filters-grid:disabled .oa-inp, fieldset.oa-filters-grid:disabled .oa
 .oa-fc:disabled { background: var(--canvas); color: var(--dim); cursor: not-allowed; }
 textarea.oa-fc { height: auto; resize: vertical; min-height: 52px; }
 .oa-fc-err { color: var(--danger); font-size: 11px; margin-top: 3px; }
+.oa-ai-note { color: var(--gold-dark); font-size: 11px; font-weight: 600; margin-top: 3px; }
 /* Failed save validation: put .oa-invalid on the field's wrapper (an .oa-fg or a grid <td>). */
 .oa-invalid .oa-fc, .oa-invalid .oa-lu-trig, .oa-invalid .oa-ms-trig, .oa-invalid .oa-yn-wrap { border-color: var(--danger) !important; background-color: var(--danger-soft); }
 .oa-invalid .oa-fc:focus, .oa-invalid .oa-lu.open .oa-lu-trig { box-shadow: 0 0 0 3px var(--danger-soft); }

@@ -393,6 +393,10 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
   const dirtyRowKeys = useRef<Set<string>>(new Set());
   const [tab, setTab] = useState<'audit' | 'lo' | 'overuse' | 'finding'>('audit');
   const [form, setForm] = useState<FormState>(() => initialForm(record));
+  // Recomputed on every edit so AI Accuracy flips to Inaccurate (and the defect list shows)
+  // while the auditor works, not only after Save.
+  const aiDefects = useMemo(() => AI_DEFECT_CHECKS.filter((c) => c.changed(record, form)).map((c) => c.label), [record, form]);
+  const allAiDefects = useMemo(() => Array.from(new Set([...(record.cpg_aidefect || '').split(',').map((s) => s.trim()).filter(Boolean), ...aiDefects])), [record, aiDefects]);
   const [loRows, setLoRows] = useState<LoRow[]>([]);
   const [deletedLoIds, setDeletedLoIds] = useState<string[]>([]);
   const [loLoading, setLoLoading] = useState(true);
@@ -1102,12 +1106,10 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
       if (form.riskFactor2) body['cpg_Riskfactor2@odata.bind'] = `/cpg_riskfactors(${form.riskFactor2.id})`;
       if (form.recommendationForTtpFup) body['cpg_RecommendationForTTPFUP@odata.bind'] = `/cpg_ttpfups(${form.recommendationForTtpFup.id})`;
 
-      // Merge with defects recorded on earlier saves so re-editing never drops them. A detected
+      // Merged with defects recorded on earlier saves so re-editing never drops them. A detected
       // defect overrides whatever AI Accuracy the auditor picked.
-      const aiDefects = AI_DEFECT_CHECKS.filter((c) => c.changed(record, form)).map((c) => c.label);
       if (aiDefects.length) {
-        const prev = (record.cpg_aidefect || '').split(',').map((s) => s.trim()).filter(Boolean);
-        body.cpg_aidefect = Array.from(new Set([...prev, ...aiDefects])).join(', ');
+        body.cpg_aidefect = allAiDefects.join(', ');
         body.cpg_aiaccuracy = AI_INACCURATE as never;
       }
 
@@ -1917,10 +1919,11 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                   </div>
                   <div className="oa-fg">
                     <label className="oa-fl">AI Accuracy</label>
-                    <select className="oa-fc" value={form.aiAccuracy} onChange={(e) => setField('aiAccuracy', e.target.value)}>
+                    <select className="oa-fc" value={aiDefects.length ? String(AI_INACCURATE) : form.aiAccuracy} disabled={aiDefects.length > 0} title={aiDefects.length ? 'Set to Inaccurate because an AI value was changed' : undefined} onChange={(e) => setField('aiAccuracy', e.target.value)}>
                       <option value="">-- Select --</option>
                       {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_aiaccuracy).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
+                    {allAiDefects.length > 0 && <div className="oa-ai-note">AI defects: {allAiDefects.join(', ')}</div>}
                   </div>
                 </div>
               </div>
