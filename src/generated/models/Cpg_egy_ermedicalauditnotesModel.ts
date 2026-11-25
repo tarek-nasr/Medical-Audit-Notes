@@ -148,10 +148,12 @@ export interface Cpg_egy_ermedicalauditnotesBase {
   cpg_accounts?: string;
   cpg_age?: number;
   cpg_aiaccuracy?: Cpg_egy_ermedicalauditnotescpg_aiaccuracy;
+  cpg_aiaccuracyapplied?: boolean;
   cpg_aidefect?: string;
   cpg_allergy?: boolean;
   cpg_allergyadequacy?: Cpg_egy_ermedicalauditnotescpg_allergyadequacy;
   cpg_allergyai?: string;
+  cpg_allergyaiapplied?: boolean;
   cpg_auditdate?: string;
   cpg_auditnotes?: string;
   "cpg_AuditorName@odata.bind"?: string;
@@ -162,8 +164,10 @@ export interface Cpg_egy_ermedicalauditnotesBase {
   cpg_chiefcomplain2?: boolean;
   cpg_chiefcomplaintadequacy?: Cpg_egy_ermedicalauditnotescpg_chiefcomplaintadequacy;
   cpg_chiefcomplaintai?: string;
+  cpg_chiefcomplaintaiapplied?: boolean;
   cpg_clinicalexamination?: boolean;
   cpg_clinicalexaminationai?: string;
+  cpg_clinicalexaminationaiapplied?: boolean;
   cpg_clinicalnotes?: string;
   cpg_clinicalvariancedatetocall?: string;
   cpg_comorbidities?: boolean;
@@ -175,10 +179,12 @@ export interface Cpg_egy_ermedicalauditnotesBase {
   cpg_diagnosis?: string;
   cpg_diagnosisadequacy?: Cpg_egy_ermedicalauditnotescpg_diagnosisadequacy;
   cpg_diagnosisai?: string;
+  cpg_diagnosisaiapplied?: boolean;
   cpg_diagnosisvalue?: boolean;
   cpg_diseasestatus?: Cpg_egy_ermedicalauditnotescpg_diseasestatus;
   cpg_dispositiondischargeadequacy?: Cpg_egy_ermedicalauditnotescpg_dispositiondischargeadequacy;
   cpg_dispositiondischargeai?: string;
+  cpg_dispositiondischargeaiapplied?: boolean;
   cpg_dispositiondischargestatus?: boolean;
   "cpg_DoctorName@odata.bind"?: string;
   cpg_doctornamedotcare?: string;
@@ -189,12 +195,15 @@ export interface Cpg_egy_ermedicalauditnotesBase {
   cpg_filenumberpatientid?: string;
   cpg_finaldiagnosis?: string;
   cpg_finaldiagnosisai?: string;
+  cpg_finaldiagnosisaiapplied?: boolean;
   cpg_followuprequests?: Cpg_egy_ermedicalauditnotescpg_followuprequests;
   cpg_gender?: Cpg_egy_ermedicalauditnotescpg_gender;
   cpg_history?: boolean;
   cpg_historyadequacy?: Cpg_egy_ermedicalauditnotescpg_historyadequacy;
   cpg_historyai?: string;
+  cpg_historyaiapplied?: boolean;
   cpg_icd10accuracyai?: string;
+  cpg_icd10accuracyaiapplied?: boolean;
   cpg_icd10diagnosisaccuracy?: boolean;
   cpg_id?: string;
   cpg_indicationforer?: boolean;
@@ -228,6 +237,7 @@ export interface Cpg_egy_ermedicalauditnotesBase {
   cpg_specialtydotcare?: string;
   cpg_subaccounts?: string;
   cpg_treatmentplanai?: string;
+  cpg_treatmentplanaiapplied?: boolean;
   cpg_treatmentplanplanofcare?: boolean;
   cpg_ttpfupdatetocall?: string;
   cpg_ttpstatus?: Cpg_egy_ermedicalauditnotescpg_ttpstatus;
@@ -243,8 +253,12 @@ export interface Cpg_egy_ermedicalauditnotesBase {
 }
 
 export interface Cpg_egy_ermedicalauditnotes extends Cpg_egy_ermedicalauditnotesBase {
+  cpg_aiaccuracyappliedname?: string;
   cpg_aiaccuracyname?: string;
+  cpg_aireviewed?: boolean;
+  cpg_aireviewedname?: string;
   cpg_allergyadequacyname?: string;
+  cpg_allergyaiappliedname?: string;
   cpg_allergyname?: string;
   cpg_auditdateformula?: string;
   cpg_auditornameformula?: string;
@@ -255,6 +269,8 @@ export interface Cpg_egy_ermedicalauditnotes extends Cpg_egy_ermedicalauditnotes
   cpg_calltoactionname?: string;
   cpg_chiefcomplain2name?: string;
   cpg_chiefcomplaintadequacyname?: string;
+  cpg_chiefcomplaintaiappliedname?: string;
+  cpg_clinicalexaminationaiappliedname?: string;
   cpg_clinicalexaminationname?: string;
   cpg_clvcount?: number;
   cpg_clvcount_date?: string;
@@ -271,9 +287,11 @@ export interface Cpg_egy_ermedicalauditnotes extends Cpg_egy_ermedicalauditnotes
   cpg_cpgcompliance?: number;
   cpg_damareasonname?: string;
   cpg_diagnosisadequacyname?: string;
+  cpg_diagnosisaiappliedname?: string;
   cpg_diagnosisvaluename?: string;
   cpg_diseasestatusname?: string;
   cpg_dispositiondischargeadequacyname?: string;
+  cpg_dispositiondischargeaiappliedname?: string;
   cpg_dispositiondischargestatusname?: string;
   cpg_doctoremail?: string;
   cpg_doctornamename?: string;
@@ -283,10 +301,13 @@ export interface Cpg_egy_ermedicalauditnotes extends Cpg_egy_ermedicalauditnotes
   cpg_eroutcomename?: string;
   cpg_examinationadequacyname?: string;
   cpg_filereviewed?: string;
+  cpg_finaldiagnosisaiappliedname?: string;
   cpg_followuprequestsname?: string;
   cpg_gendername?: string;
   cpg_historyadequacyname?: string;
+  cpg_historyaiappliedname?: string;
   cpg_historyname?: string;
+  cpg_icd10accuracyaiappliedname?: string;
   cpg_icd10diagnosisaccuracyname?: string;
   cpg_indicationforername?: string;
   cpg_investigationappropriatename?: string;
@@ -299,6 +320,7 @@ export interface Cpg_egy_ermedicalauditnotes extends Cpg_egy_ermedicalauditnotes
   cpg_riskfactor2name?: string;
   cpg_specialtiesname?: string;
   cpg_specialtycode?: string;
+  cpg_treatmentplanaiappliedname?: string;
   cpg_treatmentplanplanofcarename?: string;
   cpg_ttpstatusname?: string;
   createdbyname?: string;

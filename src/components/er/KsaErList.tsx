@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Cpg_ksa_ermedicalauditnotesService } from '../../dataverse/services';
 import type { Cpg_ksa_ermedicalauditnotes, Cpg_ksa_ermedicalauditnotesBase } from '../../generated/models/Cpg_ksa_ermedicalauditnotesModel';
-import { Cpg_ksa_ermedicalauditnotescpg_gender } from '../../generated/models/Cpg_ksa_ermedicalauditnotesModel';
+import { Cpg_ksa_ermedicalauditnotescpg_gender, Cpg_ksa_ermedicalauditnotescpg_aiaccuracy } from '../../generated/models/Cpg_ksa_ermedicalauditnotesModel';
+import { enumToOptions } from '../opd/enumOptions';
 import { SystemusersService } from '../../dataverse/services';
 import { BusinessunitsService } from '../../dataverse/services';
 import { useEntityList } from '../../hooks/useEntityList';
@@ -111,6 +112,9 @@ const SELECT_FIELDS = [
   'cpg_dispositiondischargeai',
   'cpg_icd10accuracyai',
   'cpg_finaldiagnosisai',
+  'cpg_aiaccuracy',
+  'cpg_aireviewed',
+  'cpg_aidefect',
   'cpg_ttpfupdatetocall',
   'cpg_indicationforer',
   'cpg_consultationrequest',
@@ -319,6 +323,8 @@ interface FilterState {
   auditStatusFilter: string;
   auditTeamFilter: string;
   paymentTypeFilter: string;
+  aiAccuracyFilter: string;
+  aiReviewedFilter: string;
   owners: Set<string>;
   auditors: Set<string>;
   specialties: Set<string>;
@@ -349,6 +355,9 @@ function buildODataFilter(f: FilterState): string {
   else if (f.auditStatusFilter === 'no') parts.push("(cpg_auditdate eq null and not contains(cpg_filereviewed,'Yes'))");
   if (f.auditTeamFilter) parts.push(`cpg_auditteam eq ${parseInt(f.auditTeamFilter, 10)}`);
   if (f.paymentTypeFilter) parts.push(`cpg_paymenttype eq '${odEsc(f.paymentTypeFilter)}'`);
+  if (f.aiAccuracyFilter) parts.push(`cpg_aiaccuracy eq ${parseInt(f.aiAccuracyFilter, 10)}`);
+  if (f.aiReviewedFilter === 'yes') parts.push('cpg_aireviewed eq true');
+  else if (f.aiReviewedFilter === 'no') parts.push('(cpg_aireviewed eq false or cpg_aireviewed eq null)');
   if (f.owners.size) parts.push(`(${Array.from(f.owners).map((x) => `_ownerid_value eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.auditors.size) parts.push(`(${Array.from(f.auditors).map((x) => `_cpg_auditorname_value eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `cpg_specialtydotcare eq '${odEsc(x)}'`).join(' or ')})`);
@@ -394,6 +403,8 @@ export function KsaErList() {
   const [auditStatusFilter, setAuditStatusFilter] = useState('');
   const [auditTeamFilter, setAuditTeamFilter] = useState('');
   const [paymentTypeFilter, setPaymentTypeFilter] = useState('');
+  const [aiAccuracyFilter, setAiAccuracyFilter] = useState('');
+  const [aiReviewedFilter, setAiReviewedFilter] = useState('');
   const [owners, setOwners] = useState<Set<string>>(new Set());
   const [auditors, setAuditors] = useState<Set<string>>(new Set());
   const [examDateFrom, setExamDateFrom] = useState('');
@@ -468,6 +479,8 @@ export function KsaErList() {
         auditStatusFilter,
         auditTeamFilter,
         paymentTypeFilter,
+        aiAccuracyFilter,
+        aiReviewedFilter,
         owners,
         auditors,
         specialties,
@@ -480,7 +493,7 @@ export function KsaErList() {
         auditDateFrom,
         auditDateTo,
       }),
-    [search, auditStatusFilter, auditTeamFilter, paymentTypeFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo],
+    [search, auditStatusFilter, auditTeamFilter, paymentTypeFilter, aiAccuracyFilter, aiReviewedFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo],
   );
 
   useEffect(() => {
@@ -536,6 +549,9 @@ export function KsaErList() {
       const matchesAudit = !auditStatusFilter || (auditStatusFilter === 'yes' ? audit : !audit);
       const matchesPayment = !paymentTypeFilter || r.cpg_paymenttype === paymentTypeFilter;
       const matchesTeam = !auditTeamFilter || String(r.cpg_auditteam) === auditTeamFilter;
+      const matchesAiAccuracy = !aiAccuracyFilter || String(r.cpg_aiaccuracy ?? '') === aiAccuracyFilter;
+      const aiReviewed = r.cpg_aireviewed === true;
+      const matchesAiReviewed = !aiReviewedFilter || (aiReviewedFilter === 'yes' ? aiReviewed : !aiReviewed);
       const matchesOwner = owners.size === 0 || owners.has((r as WithOwnerLookup)._ownerid_value || '');
       const matchesAuditor = auditors.size === 0 || auditors.has(r._cpg_auditorname_value || '');
       const matchesSpecialty = specialties.size === 0 || specialties.has(r.cpg_specialtydotcare || '');
@@ -550,6 +566,8 @@ export function KsaErList() {
         matchesAudit &&
         matchesPayment &&
         matchesTeam &&
+        matchesAiAccuracy &&
+        matchesAiReviewed &&
         matchesOwner &&
         matchesAuditor &&
         matchesSpecialty &&
@@ -566,7 +584,7 @@ export function KsaErList() {
       return ok;
     });
     return { rows: result, audited, pending };
-  }, [sourceRows, search, auditStatusFilter, auditTeamFilter, paymentTypeFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo]);
+  }, [sourceRows, search, auditStatusFilter, auditTeamFilter, paymentTypeFilter, aiAccuracyFilter, aiReviewedFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo]);
 
   const sorted = useMemo(() => {
     const accessor = SORT_ACCESSORS[sortKey];
@@ -586,6 +604,8 @@ export function KsaErList() {
     setAuditStatusFilter('');
     setAuditTeamFilter('');
     setPaymentTypeFilter('');
+    setAiAccuracyFilter('');
+    setAiReviewedFilter('');
     setOwners(new Set());
     setAuditors(new Set());
     setExamDateFrom('');
@@ -737,6 +757,21 @@ export function KsaErList() {
           <div className="oa-f-col">
             <label className="oa-f-lbl">Business Unit</label>
             <MultiCheckFilter disabled={exporting} options={options.businessUnits} selected={businessUnits} onChange={(s) => { setBusinessUnits(s); setPage(1); }} placeholder="All Units" />
+          </div>
+          <div className="oa-f-col">
+            <label className="oa-f-lbl">AI Accuracy</label>
+            <select className="oa-sel" value={aiAccuracyFilter} onChange={(e) => { setAiAccuracyFilter(e.target.value); setPage(1); }}>
+              <option value="">All</option>
+              {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_aiaccuracy).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </div>
+          <div className="oa-f-col">
+            <label className="oa-f-lbl">AI Reviewed</label>
+            <select className="oa-sel" value={aiReviewedFilter} onChange={(e) => { setAiReviewedFilter(e.target.value); setPage(1); }}>
+              <option value="">All</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+            </select>
           </div>
         </fieldset>
       </div>

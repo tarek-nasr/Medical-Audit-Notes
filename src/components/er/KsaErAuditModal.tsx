@@ -4,6 +4,7 @@ import type {
   Cpg_ksa_ermedicalauditnotesBase,
 } from '../../generated/models/Cpg_ksa_ermedicalauditnotesModel';
 import {
+  Cpg_ksa_ermedicalauditnotescpg_aiaccuracy,
   Cpg_ksa_ermedicalauditnotescpg_calltoaction,
   Cpg_ksa_ermedicalauditnotescpg_medicationappropriate,
   Cpg_ksa_ermedicalauditnotescpg_investigationappropriate,
@@ -98,6 +99,7 @@ interface FormState {
   allergy: YesNo;
   clinicalExamination: YesNo;
   history: YesNo;
+  aiAccuracy: string;
   servicesRequested: string;
   servicesRequired: string;
   servicesDone: string;
@@ -310,6 +312,7 @@ function initialForm(r: Cpg_ksa_ermedicalauditnotes): FormState {
     allergy: r.cpg_allergy ?? null,
     clinicalExamination: r.cpg_clinicalexamination ?? null,
     history: r.cpg_history ?? null,
+    aiAccuracy: r.cpg_aiaccuracy != null ? String(r.cpg_aiaccuracy) : '',
     servicesRequested: r.cpg_servicesrequested != null ? String(r.cpg_servicesrequested) : '',
     servicesRequired: r.cpg_servicesrequired != null ? String(r.cpg_servicesrequired) : '',
     servicesDone: r.cpg_servicesdone != null ? String(r.cpg_servicesdone) : '',
@@ -362,6 +365,26 @@ function deduplicateDiagnosis(raw?: string): string {
     });
   return unique.join(', ') || '–';
 }
+
+// AI defect detection. The AI Analyzer integration fills the *AI columns, and Dataverse business
+// rules then set the matching Documented field to Yes (or copy the text into Final Diagnosis).
+// When the auditor overrides one of those AI-driven values on save, the field is recorded in
+// cpg_aidefect and AI Accuracy becomes Inaccurate. A field only counts when its AI column has
+// data, so a manual Yes changed to No is not blamed on the AI.
+const AI_INACCURATE = 769380001;
+const hasAi = (v?: string) => !!v?.trim();
+const yesToNo = (was: boolean | null | undefined, now: YesNo) => was === true && now === false;
+const AI_DEFECT_CHECKS: { label: string; changed: (r: Cpg_ksa_ermedicalauditnotes, f: FormState) => boolean }[] = [
+  { label: 'History', changed: (r, f) => hasAi(r.cpg_historyai) && yesToNo(r.cpg_history, f.history) },
+  { label: 'Chief Complaint', changed: (r, f) => hasAi(r.cpg_chiefcomplaintai) && yesToNo(r.cpg_chiefcomplain2, f.chiefComplain2) },
+  { label: 'Clinical Examination', changed: (r, f) => hasAi(r.cpg_clinicalexaminationai) && yesToNo(r.cpg_clinicalexamination, f.clinicalExamination) },
+  { label: 'Diagnosis', changed: (r, f) => hasAi(r.cpg_diagnosisai) && yesToNo(r.cpg_diagnosisvalue, f.diagnosisValue) },
+  { label: 'Allergy', changed: (r, f) => hasAi(r.cpg_allergyai) && yesToNo(r.cpg_allergy, f.allergy) },
+  { label: 'Treatment Plan', changed: (r, f) => hasAi(r.cpg_treatmentplanai) && yesToNo(r.cpg_treatmentplanplanofcare, f.treatmentPlan) },
+  { label: 'Disposition / Discharge', changed: (r, f) => hasAi(r.cpg_dispositiondischargeai) && yesToNo(r.cpg_dispositiondischargestatus, f.dispositionDischargeStatus) },
+  { label: 'Final Diagnosis', changed: (r, f) => hasAi(r.cpg_finaldiagnosisai) && hasAi(r.cpg_finaldiagnosis) && f.finalDiagnosis.trim() !== r.cpg_finaldiagnosis!.trim() },
+  { label: 'ICD-10 Accuracy', changed: (r, f) => hasAi(r.cpg_icd10accuracyai) && yesToNo(r.cpg_icd10diagnosisaccuracy, f.icd10DiagnosisAccuracy) },
+];
 
 export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: KsaErAuditModalProps) {
   const toast = useToast();
@@ -1071,12 +1094,22 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
         cpg_opportunity: form.opportunity ? (parseInt(form.opportunity, 10) as never) : undefined,
         cpg_calltoaction: form.callToAction ? (parseInt(form.callToAction, 10) as never) : undefined,
         cpg_auditnotes: form.auditNotes || undefined,
+        cpg_aiaccuracy: form.aiAccuracy ? (parseInt(form.aiAccuracy, 10) as never) : undefined,
       };
       if (form.doctor) body['cpg_DoctorName@odata.bind'] = `/systemusers(${form.doctor.id})`;
       if (form.specialty) body['cpg_Specialties@odata.bind'] = `/crd04_specialtieses(${form.specialty.id})`;
       if (form.riskFactor1) body['cpg_Riskfactor1@odata.bind'] = `/cpg_riskfactors(${form.riskFactor1.id})`;
       if (form.riskFactor2) body['cpg_Riskfactor2@odata.bind'] = `/cpg_riskfactors(${form.riskFactor2.id})`;
       if (form.recommendationForTtpFup) body['cpg_RecommendationForTTPFUP@odata.bind'] = `/cpg_ttpfups(${form.recommendationForTtpFup.id})`;
+
+      // Merge with defects recorded on earlier saves so re-editing never drops them. A detected
+      // defect overrides whatever AI Accuracy the auditor picked.
+      const aiDefects = AI_DEFECT_CHECKS.filter((c) => c.changed(record, form)).map((c) => c.label);
+      if (aiDefects.length) {
+        const prev = (record.cpg_aidefect || '').split(',').map((s) => s.trim()).filter(Boolean);
+        body.cpg_aidefect = Array.from(new Set([...prev, ...aiDefects])).join(', ');
+        body.cpg_aiaccuracy = AI_INACCURATE as never;
+      }
 
       const rid = record.cpg_ksa_ermedicalauditnoteid;
       const patchResult = await Cpg_ksa_ermedicalauditnotesService.update(rid, body);
@@ -1880,6 +1913,13 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     <select className="oa-fc" value={ynValue(form.icd10DiagnosisAccuracy)} onChange={(e) => setField('icd10DiagnosisAccuracy', parseYn(e.target.value))}>
                       <option value="">-- Select --</option>
                       {YES_NO_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">AI Accuracy</label>
+                    <select className="oa-fc" value={form.aiAccuracy} onChange={(e) => setField('aiAccuracy', e.target.value)}>
+                      <option value="">-- Select --</option>
+                      {enumToOptions(Cpg_ksa_ermedicalauditnotescpg_aiaccuracy).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
                 </div>
