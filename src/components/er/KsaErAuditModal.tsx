@@ -1019,6 +1019,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
     findingRows.forEach((r, i) => {
       const row = `(Finding row ${i + 1})`;
       if (!r.findingText.trim()) next[`cf:${r.key}:findingText`] = `Finding is required ${row}`;
+      if (!r.responsible) next[`cf:${r.key}:responsible`] = `Responsible is required ${row}`;
       if (!r.category) next[`cf:${r.key}:category`] = `Category is required ${row}`;
       if (!r.severity) next[`cf:${r.key}:severity`] = `Severity is required ${row}`;
       if (r.repeated == null) next[`cf:${r.key}:repeated`] = `Repeat? is required ${row}`;
@@ -2181,7 +2182,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                     <thead>
                       <tr>
                         <th>Finding <span style={{ color: 'var(--danger)' }}>*</span></th>
-                        <th>Responsible</th>
+                        <th>Responsible <span style={{ color: 'var(--danger)' }}>*</span></th>
                         <th>Category <span style={{ color: 'var(--danger)' }}>*</span></th>
                         <th>Severity <span style={{ color: 'var(--danger)' }}>*</span></th>
                         <th>Repeat? <span style={{ color: 'var(--danger)' }}>*</span></th>
@@ -2198,7 +2199,7 @@ export function KsaErAuditModal({ record, onClose, onSaved, onDeactivated }: Ksa
                           <td className={inv(`cf:${row.key}:findingText`)} style={{ minWidth: 160 }}>
                             <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_TEXT_LEN} value={row.findingText} onChange={(e) => updateFindingRow(row.key, { findingText: e.target.value })} />
                           </td>
-                          <td style={{ minWidth: 180 }}>
+                          <td className={inv(`cf:${row.key}:responsible`)} style={{ minWidth: 180 }}>
                             <SearchableSelect value={row.responsible} onChange={(v) => updateFindingRow(row.key, { responsible: v })} search={searchDoctors} placeholder="Search user…" />
                           </td>
                           <td className={inv(`cf:${row.key}:category`)} style={{ minWidth: 150 }}>
