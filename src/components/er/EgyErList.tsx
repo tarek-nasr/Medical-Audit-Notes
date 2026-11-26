@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Cpg_egy_ermedicalauditnotesService } from '../../dataverse/services';
 import type { Cpg_egy_ermedicalauditnotes, Cpg_egy_ermedicalauditnotesBase } from '../../generated/models/Cpg_egy_ermedicalauditnotesModel';
-import { Cpg_egy_ermedicalauditnotescpg_gender, Cpg_egy_ermedicalauditnotescpg_aiaccuracy } from '../../generated/models/Cpg_egy_ermedicalauditnotesModel';
+import { Cpg_egy_ermedicalauditnotescpg_aiaccuracy } from '../../generated/models/Cpg_egy_ermedicalauditnotesModel';
 import { enumToOptions } from '../opd/enumOptions';
 import { SystemusersService } from '../../dataverse/services';
 import { BusinessunitsService } from '../../dataverse/services';
@@ -92,6 +92,7 @@ const SELECT_FIELDS = [
   'cpg_servicesrequested',
   'cpg_servicesrequired',
   'cpg_documentationquality',
+  'cpg_documentationcompleteness',
   'cpg_cpgcompliance',
   'cpg_servicesdone',
   'cpg_recommendationforcomprehensiveness',
@@ -845,9 +846,9 @@ export function EgyErList() {
                   <th className="sortable" onClick={() => toggleSort('cpg_doctornamedotcare')}>Doctor ↕</th>
                   <th className="sortable" onClick={() => toggleSort('cpg_specialtydotcare')}>Specialty ↕</th>
                   <th className="sortable" onClick={() => toggleSort('cpg_date')}>Examination Date ↕</th>
-                  <th>Account</th>
+                  <th>Documentation Completeness</th>
                   <th>Diagnosis</th>
-                  <th>Age / Gender</th>
+                  <th>Documentation Quality</th>
                   <th>Mobile</th>
                   <th className="sortable" onClick={() => toggleSort('auditStatus')}>Audit Status ↕</th>
                   <th style={{ width: 90, textAlign: 'center' }}>Action</th>
@@ -864,7 +865,6 @@ export function EgyErList() {
                   pageRows.map((r) => {
                     const audited = isAudited(r);
                     const isSelected = selectedIds.has(r.cpg_egy_ermedicalauditnoteid);
-                    const genderLabel = r.cpg_gender != null ? Cpg_egy_ermedicalauditnotescpg_gender[r.cpg_gender] : undefined;
                     return (
                       <tr key={r.cpg_egy_ermedicalauditnoteid} className={isSelected ? 'selected' : undefined}>
                         <td className="oa-chk-cell">
@@ -880,12 +880,9 @@ export function EgyErList() {
                         <td>{r.cpg_doctornamedotcare || '–'}</td>
                         <td><span className="oa-badge blue">{r.cpg_specialtydotcare || '–'}</span></td>
                         <td style={{ fontFamily: 'var(--mono)' }}>{formatClockDate(r.cpg_date)}</td>
-                        <td><div className="oa-diag" title={r.cpg_accounts || ''}>{r.cpg_accounts || '–'}</div></td>
+                        <td style={{ fontFamily: 'var(--mono)' }}>{r.cpg_documentationcompleteness ?? '–'}</td>
                         <td><div className="oa-diag" title={r.cpg_diagnosis || ''}>{r.cpg_diagnosis || '–'}</div></td>
-                        <td>
-                          <div style={{ fontSize: 12 }}>{r.cpg_age != null ? `${r.cpg_age} yrs` : '–'}</div>
-                          <div style={{ fontSize: 10, color: 'var(--muted)' }}>{genderLabel || '–'}</div>
-                        </td>
+                        <td style={{ fontFamily: 'var(--mono)' }}>{r.cpg_documentationquality ?? '–'}</td>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{r.cpg_mobilenumber || '–'}</td>
                         <td>
                           {audited ? <span className="oa-badge green">✓ Audited</span> : <span className="oa-badge gray">⏳ Pending</span>}

@@ -6,7 +6,9 @@ import type { Cpg_overuses } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusesService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
-import { Cpg_egy_ermedicalauditnotescpg_auditteam, Cpg_egy_ermedicalauditnotescpg_calltoaction, Cpg_egy_ermedicalauditnotescpg_consultationrequest, Cpg_egy_ermedicalauditnotescpg_damareason, Cpg_egy_ermedicalauditnotescpg_diseasestatus, Cpg_egy_ermedicalauditnotescpg_eroutcome, Cpg_egy_ermedicalauditnotescpg_followuprequests, Cpg_egy_ermedicalauditnotescpg_gender, Cpg_egy_ermedicalauditnotescpg_opportunity, Cpg_egy_ermedicalauditnotescpg_ttpstatus } from '../../generated/models/Cpg_egy_ermedicalauditnotesModel';
+import { Cpg_clinicalfindingsService, Cpg_inappropriatemedicationsService, Cpg_inappropriateinvestigationsService, Cpg_inappropriateproceduresService, Cpg_inappropriateconsultationsService, Cpg_ttpfup_egyermedicalauditsService, Cpg_riskfactor_egy_ermedicalauditsService } from '../../dataverse/services';
+import { Cpg_clinicalfindingscpg_findingcategory, Cpg_clinicalfindingscpg_findingseverity } from '../../generated/models/Cpg_clinicalfindingsModel';
+import { Cpg_egy_ermedicalauditnotescpg_aiaccuracy, Cpg_egy_ermedicalauditnotescpg_historyadequacy, Cpg_egy_ermedicalauditnotescpg_chiefcomplaintadequacy, Cpg_egy_ermedicalauditnotescpg_examinationadequacy, Cpg_egy_ermedicalauditnotescpg_diagnosisadequacy, Cpg_egy_ermedicalauditnotescpg_allergyadequacy, Cpg_egy_ermedicalauditnotescpg_planofcareadequacy, Cpg_egy_ermedicalauditnotescpg_dispositiondischargeadequacy, Cpg_egy_ermedicalauditnotescpg_medicationappropriate, Cpg_egy_ermedicalauditnotescpg_investigationappropriate, Cpg_egy_ermedicalauditnotescpg_procedureappropriate, Cpg_egy_ermedicalauditnotescpg_consultationappropriate, Cpg_egy_ermedicalauditnotescpg_auditteam, Cpg_egy_ermedicalauditnotescpg_calltoaction, Cpg_egy_ermedicalauditnotescpg_consultationrequest, Cpg_egy_ermedicalauditnotescpg_damareason, Cpg_egy_ermedicalauditnotescpg_diseasestatus, Cpg_egy_ermedicalauditnotescpg_eroutcome, Cpg_egy_ermedicalauditnotescpg_followuprequests, Cpg_egy_ermedicalauditnotescpg_gender, Cpg_egy_ermedicalauditnotescpg_opportunity, Cpg_egy_ermedicalauditnotescpg_ttpstatus } from '../../generated/models/Cpg_egy_ermedicalauditnotesModel';
 import { Cpg_egy_lostopportunitiescpg_status, Cpg_egy_lostopportunitiescpg_type } from '../../generated/models/Cpg_egy_lostopportunitiesModel';
 import { formatted, label, withBlankCells } from '../../utils/exportLabels';
 
@@ -69,9 +71,34 @@ function overuseSummary(list: Cpg_overuses[] | undefined): { count: number; deta
   return { count: list.length, detail: parts.join(',') };
 }
 
+/** Groups child rows by their parent ER record id. */
+function groupByParent<T>(list: T[], parentKey: (r: T) => string | undefined): Map<string, T[]> {
+  const map = new Map<string, T[]>();
+  list.forEach((r) => {
+    const key = parentKey(r);
+    if (!key) return;
+    const arr = map.get(key) ?? [];
+    arr.push(r);
+    map.set(key, arr);
+  });
+  return map;
+}
+
+/** Count + "[...],[...]" detail, the same shape as the Lost Opportunities / Overuse columns. */
+function childSummary<T>(list: T[] | undefined, describe: (r: T) => string): { count: number; detail: string } {
+  if (!list || !list.length) return { count: 0, detail: '' };
+  return { count: list.length, detail: list.map((r) => `[${describe(r)}]`).join(',') };
+}
+
+/** Count + "[Name: ...],[Name: ...]" detail for a multi-select (link-table) field, like the Lost Opportunities column. */
+function multiSelectSummary(list: object[] | undefined, lookupField: string, name: string): { count: number; detail: string } {
+  const names = Array.from(new Set((list ?? []).map((r) => formatted(r, lookupField)).filter(Boolean)));
+  return { count: names.length, detail: names.map((n) => `[${name}: ${n}]`).join(',') };
+}
+
 /** Exports the given (already filtered/sorted) rows plus their linked Lost Opportunities and Overuses to a single Excel sheet. */
 export async function exportErToExcel(rows: Cpg_egy_ermedicalauditnotes[]): Promise<number> {
-  const [loList, ovList] = await Promise.all([
+  const [loList, ovList, medList, invList, procList, consList, ttpList, riskList, findingList] = await Promise.all([
     fetchAllPages((skipToken) =>
       Cpg_egy_lostopportunitiesService.getAll({
         select: [
@@ -99,6 +126,62 @@ export async function exportErToExcel(rows: Cpg_egy_ermedicalauditnotes[]): Prom
         skipToken,
       }),
     ),
+    fetchAllPages((skipToken) =>
+      Cpg_inappropriatemedicationsService.getAll({
+        select: ['cpg_inappropriatemedicationid', 'cpg_medicationname', 'cpg_justification', '_cpg_patienter_egy_value'],
+        filter: 'statecode eq 0 and _cpg_patienter_egy_value ne null',
+        maxPageSize: 2000,
+        skipToken,
+      }),
+    ),
+    fetchAllPages((skipToken) =>
+      Cpg_inappropriateinvestigationsService.getAll({
+        select: ['cpg_inappropriateinvestigationid', 'cpg_justification', '_cpg_egyservicename_value', '_cpg_patienter_egy_value'],
+        filter: 'statecode eq 0 and _cpg_patienter_egy_value ne null',
+        maxPageSize: 2000,
+        skipToken,
+      }),
+    ),
+    fetchAllPages((skipToken) =>
+      Cpg_inappropriateproceduresService.getAll({
+        select: ['cpg_inappropriateprocedureid', 'cpg_justification', '_cpg_procedure_value', '_cpg_patienter_egy_value'],
+        filter: 'statecode eq 0 and _cpg_patienter_egy_value ne null',
+        maxPageSize: 2000,
+        skipToken,
+      }),
+    ),
+    fetchAllPages((skipToken) =>
+      Cpg_inappropriateconsultationsService.getAll({
+        select: ['cpg_inappropriateconsultationid', 'cpg_justification', '_cpg_consultationspecialty_value', '_cpg_patienter_egy_value'],
+        filter: 'statecode eq 0 and _cpg_patienter_egy_value ne null',
+        maxPageSize: 2000,
+        skipToken,
+      }),
+    ),
+    fetchAllPages((skipToken) =>
+      Cpg_ttpfup_egyermedicalauditsService.getAll({
+        select: ['cpg_ttpfup_egyermedicalauditid', '_cpg_ttpfup_value', '_cpg_egy_ermedicalauditnote_value'],
+        filter: 'statecode eq 0 and _cpg_egy_ermedicalauditnote_value ne null',
+        maxPageSize: 2000,
+        skipToken,
+      }),
+    ),
+    fetchAllPages((skipToken) =>
+      Cpg_riskfactor_egy_ermedicalauditsService.getAll({
+        select: ['cpg_riskfactor_egy_ermedicalauditid', '_cpg_riskfactor_value', '_cpg_egy_ermedicalauditnote_value'],
+        filter: 'statecode eq 0 and _cpg_egy_ermedicalauditnote_value ne null',
+        maxPageSize: 2000,
+        skipToken,
+      }),
+    ),
+    fetchAllPages((skipToken) =>
+      Cpg_clinicalfindingsService.getAll({
+        select: ['cpg_clinicalfindingid', 'cpg_findingtext', 'cpg_findingcategory', 'cpg_findingseverity', 'cpg_findingrepeated', 'cpg_correctiveaction', 'cpg_preventiveaction', '_cpg_correctivetaskowner_value', '_cpg_preventivetaskowner_value', '_cpg_responsible_value', '_cpg_egy_ermedicalauditnote_value'],
+        filter: 'statecode eq 0 and _cpg_egy_ermedicalauditnote_value ne null',
+        maxPageSize: 2000,
+        skipToken,
+      }),
+    ),
   ]);
 
   const loByParent = new Map<string, Cpg_egy_lostopportunities[]>();
@@ -119,9 +202,29 @@ export async function exportErToExcel(rows: Cpg_egy_ermedicalauditnotes[]): Prom
     ovByParent.set(key, list);
   });
 
+  const medByParent = groupByParent(medList, (r) => r._cpg_patienter_egy_value);
+  const invByParent = groupByParent(invList, (r) => r._cpg_patienter_egy_value);
+  const procByParent = groupByParent(procList, (r) => r._cpg_patienter_egy_value);
+  const consByParent = groupByParent(consList, (r) => r._cpg_patienter_egy_value);
+  const ttpByParent = groupByParent(ttpList, (r) => r._cpg_egy_ermedicalauditnote_value);
+  const riskByParent = groupByParent(riskList, (r) => r._cpg_egy_ermedicalauditnote_value);
+  const findingByParent = groupByParent(findingList, (r) => r._cpg_egy_ermedicalauditnote_value);
+
   const exportRows = rows.map((v) => {
     const lo = lostOpportunitySummary(loByParent.get(v.cpg_egy_ermedicalauditnoteid));
     const ov = overuseSummary(ovByParent.get(v.cpg_egy_ermedicalauditnoteid));
+    const id = v.cpg_egy_ermedicalauditnoteid;
+    const med = childSummary(medByParent.get(id), (r) => `Medication: ${r.cpg_medicationname || ''}, Justification: ${r.cpg_justification || ''}`);
+    const inv = childSummary(invByParent.get(id), (r) => `Service: ${formatted(r, '_cpg_egyservicename_value')}, Justification: ${r.cpg_justification || ''}`);
+    const proc = childSummary(procByParent.get(id), (r) => `Procedure: ${formatted(r, '_cpg_procedure_value')}, Justification: ${r.cpg_justification || ''}`);
+    const cons = childSummary(consByParent.get(id), (r) => `Specialty: ${formatted(r, '_cpg_consultationspecialty_value')}, Justification: ${r.cpg_justification || ''}`);
+    const ttp = multiSelectSummary(ttpByParent.get(id), '_cpg_ttpfup_value', 'TTP/FUP');
+    const risk = multiSelectSummary(riskByParent.get(id), '_cpg_riskfactor_value', 'Risk Factor');
+    const cf = childSummary(
+      findingByParent.get(id),
+      (r) =>
+        `Finding: ${r.cpg_findingtext || ''}, Category: ${label(Cpg_clinicalfindingscpg_findingcategory, r.cpg_findingcategory)}, Severity: ${label(Cpg_clinicalfindingscpg_findingseverity, r.cpg_findingseverity)}, Repeated: ${bool(r.cpg_findingrepeated)}, Responsible: ${formatted(r, '_cpg_responsible_value')}, Corrective Action: ${r.cpg_correctiveaction || ''}, Corrective Owner: ${formatted(r, '_cpg_correctivetaskowner_value')}, Preventive Action: ${r.cpg_preventiveaction || ''}, Preventive Owner: ${formatted(r, '_cpg_preventivetaskowner_value')}`,
+    );
     return {
       'File Reviewed': v.cpg_filereviewed || '',
       'Auditor Name': formatted(v, '_cpg_auditorname_value'),
@@ -154,9 +257,12 @@ export async function exportErToExcel(rows: Cpg_egy_ermedicalauditnotes[]): Prom
       'Risk Factor 1': formatted(v, '_cpg_riskfactor1_value'),
       'Risk Factor 2': formatted(v, '_cpg_riskfactor2_value'),
       'Risk Factor 3': v.cpg_riskfactor3 || '',
+      'Risk Factors (Select Multiple) Count': risk.count,
+      'Risk Factors (Select Multiple) Detail': risk.detail,
       'Lab Finding': v.cpg_labfinding || '',
       'Rad Finding': v.cpg_radfinding || '',
       'Chief Complain': v.cpg_chiefcomplain || '',
+      'Clinical Notes': v.cpg_clinicalnotes || '',
       Comorbidities: bool(v.cpg_comorbidities),
       'Disposition / Discharge Status': bool(v.cpg_dispositiondischargestatus),
       'Diagnosis Value': bool(v.cpg_diagnosisvalue),
@@ -166,16 +272,47 @@ export async function exportErToExcel(rows: Cpg_egy_ermedicalauditnotes[]): Prom
       'Clinical Examination': bool(v.cpg_clinicalexamination),
       History: bool(v.cpg_history),
       'ICD-10 Diagnosis Accuracy': bool(v.cpg_icd10diagnosisaccuracy),
+      'History Adequacy': label(Cpg_egy_ermedicalauditnotescpg_historyadequacy, v.cpg_historyadequacy),
+      'Chief Complaint Adequacy': label(Cpg_egy_ermedicalauditnotescpg_chiefcomplaintadequacy, v.cpg_chiefcomplaintadequacy),
+      'Clinical Examination Adequacy': label(Cpg_egy_ermedicalauditnotescpg_examinationadequacy, v.cpg_examinationadequacy),
+      'Diagnosis Adequacy': label(Cpg_egy_ermedicalauditnotescpg_diagnosisadequacy, v.cpg_diagnosisadequacy),
+      'Allergy Adequacy': label(Cpg_egy_ermedicalauditnotescpg_allergyadequacy, v.cpg_allergyadequacy),
+      'Treatment Plan Adequacy': label(Cpg_egy_ermedicalauditnotescpg_planofcareadequacy, v.cpg_planofcareadequacy),
+      'Disposition / Discharge Adequacy': label(Cpg_egy_ermedicalauditnotescpg_dispositiondischargeadequacy, v.cpg_dispositiondischargeadequacy),
+      'History AI': v.cpg_historyai || '',
+      'Chief Complaint AI': v.cpg_chiefcomplaintai || '',
+      'Clinical Examination AI': v.cpg_clinicalexaminationai || '',
+      'Diagnosis AI': v.cpg_diagnosisai || '',
+      'Allergy AI': v.cpg_allergyai || '',
+      'Treatment Plan AI': v.cpg_treatmentplanai || '',
+      'Disposition / Discharge AI': v.cpg_dispositiondischargeai || '',
+      'Final Diagnosis AI': v.cpg_finaldiagnosisai || '',
+      'ICD-10 Accuracy AI': v.cpg_icd10accuracyai || '',
       'Documentation Quality': num(v.cpg_documentationquality),
+      'Documentation Completeness': num(v.cpg_documentationcompleteness),
       'Indication For ER': bool(v.cpg_indicationforer),
       'Consultation Request': label(Cpg_egy_ermedicalauditnotescpg_consultationrequest, v.cpg_consultationrequest),
       'ER Outcome': label(Cpg_egy_ermedicalauditnotescpg_eroutcome, v.cpg_eroutcome),
       'DAMA Reason': label(Cpg_egy_ermedicalauditnotescpg_damareason, v.cpg_damareason),
       'Recommendation For TTP/FUP': formatted(v, '_cpg_recommendationforttpfup_value'),
+      'Recommendation For TTP/FUP (Select Multiple) Count': ttp.count,
+      'Recommendation For TTP/FUP (Select Multiple) Detail': ttp.detail,
       'TTP/FUP Date To Call': date(v.cpg_ttpfupdatetocall),
       'Services Requested': num(v.cpg_servicesrequested),
       'Services Done': num(v.cpg_servicesdone),
       'Services Required': num(v.cpg_servicesrequired),
+      'Medication Appropriate': label(Cpg_egy_ermedicalauditnotescpg_medicationappropriate, v.cpg_medicationappropriate),
+      'Inappropriate Medications Count': med.count,
+      'Inappropriate Medications Detail': med.detail,
+      'Investigation Appropriate': label(Cpg_egy_ermedicalauditnotescpg_investigationappropriate, v.cpg_investigationappropriate),
+      'Inappropriate Investigations Count': inv.count,
+      'Inappropriate Investigations Detail': inv.detail,
+      'Procedure Appropriate': label(Cpg_egy_ermedicalauditnotescpg_procedureappropriate, v.cpg_procedureappropriate),
+      'Inappropriate Procedures Count': proc.count,
+      'Inappropriate Procedures Detail': proc.detail,
+      'Consultation Appropriate': label(Cpg_egy_ermedicalauditnotescpg_consultationappropriate, v.cpg_consultationappropriate),
+      'Inappropriate Consultations Count': cons.count,
+      'Inappropriate Consultations Detail': cons.detail,
       'CPG Compliance': num(v.cpg_cpgcompliance),
       'CLV Count': num(v.cpg_clvcount),
       'CLV Value': num(v.cpg_clvvalue),
@@ -190,10 +327,15 @@ export async function exportErToExcel(rows: Cpg_egy_ermedicalauditnotes[]): Prom
       Opportunity: label(Cpg_egy_ermedicalauditnotescpg_opportunity, v.cpg_opportunity),
       'Call to Action': label(Cpg_egy_ermedicalauditnotescpg_calltoaction, v.cpg_calltoaction),
       'Audit Notes': v.cpg_auditnotes || '',
+      'AI Accuracy': label(Cpg_egy_ermedicalauditnotescpg_aiaccuracy, v.cpg_aiaccuracy),
+      'AI Reviewed': bool(v.cpg_aireviewed),
+      'AI Defect': v.cpg_aidefect || '',
       'Lost Opportunities Count': lo.count,
       'Lost Opportunities Detail': lo.detail,
       'Overuse Count': ov.count,
       'Overuse Detail': ov.detail,
+      'Clinical Findings Count': cf.count,
+      'Clinical Findings Detail': cf.detail,
       'Visit ID': v.cpg_visit_id || '',
     };
   });
