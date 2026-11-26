@@ -218,6 +218,7 @@ export async function exportKsaErToExcel(rows: Cpg_ksa_ermedicalauditnotes[]): P
     );
     return {
       'File Reviewed': v.cpg_filereviewed || '',
+      'Empty File': bool(v.cpg_emptyfile),
       'Auditor Name': formatted(v, '_cpg_auditorname_value'),
       'Audit Team': label(Cpg_ksa_ermedicalauditnotescpg_auditteam, v.cpg_auditteam),
       'Audit Date': date(v.cpg_auditdate),

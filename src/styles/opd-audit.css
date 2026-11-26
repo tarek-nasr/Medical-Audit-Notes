@@ -282,3 +282,12 @@ textarea.oa-fc { height: auto; resize: vertical; min-height: 52px; }
 .oa-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--canvas); border: 1px solid var(--border); font-size: 11.5px; color: var(--text-body); }
 .oa-chip button { border: none; background: transparent; cursor: pointer; width: 18px; height: 18px; border-radius: 50%; font-size: 10px; line-height: 1; color: var(--text-body); }
 .oa-chip button:hover { background: var(--danger); color: #fff; }
+/* List search box: leading icon, clear button, placeholder that fits a single grid column. */
+.oa-srch-box { position: relative; }
+.oa-srch-box .oa-inp { padding: 0 30px 0 32px; text-overflow: ellipsis; }
+.oa-srch-box .oa-inp::placeholder { color: var(--muted); opacity: .8; }
+.oa-srch-ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; display: flex; }
+.oa-srch-box:focus-within .oa-srch-ico { color: var(--gold-dark); }
+.oa-srch-clr { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 12px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.oa-srch-clr:hover { background: var(--neutral-200); color: var(--text-primary); }
+.oa-srch-box .oa-inp::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }

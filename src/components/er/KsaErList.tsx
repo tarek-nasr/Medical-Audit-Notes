@@ -115,6 +115,7 @@ const SELECT_FIELDS = [
   'cpg_finaldiagnosisai',
   'cpg_aiaccuracy',
   'cpg_aireviewed',
+  'cpg_emptyfile',
   'cpg_aidefect',
   'cpg_ttpfupdatetocall',
   'cpg_indicationforer',
@@ -326,6 +327,7 @@ interface FilterState {
   paymentTypeFilter: string;
   aiAccuracyFilter: string;
   aiReviewedFilter: string;
+  emptyFileFilter: string;
   owners: Set<string>;
   auditors: Set<string>;
   specialties: Set<string>;
@@ -349,7 +351,7 @@ function buildODataFilter(f: FilterState): string {
   if (q) {
     const qq = odEsc(q);
     parts.push(
-      `(contains(cpg_patientname,'${qq}') or contains(cpg_mobilenumber,'${qq}') or contains(cpg_doctornamedotcare,'${qq}') or contains(cpg_specialtydotcare,'${qq}') or contains(cpg_diagnosis,'${qq}') or contains(cpg_accounts,'${qq}'))`,
+      `(contains(cpg_patientname,'${qq}') or contains(cpg_visit_id,'${qq}') or contains(cpg_mobilenumber,'${qq}') or contains(cpg_doctornamedotcare,'${qq}') or contains(cpg_specialtydotcare,'${qq}') or contains(cpg_diagnosis,'${qq}') or contains(cpg_accounts,'${qq}'))`,
     );
   }
   if (f.auditStatusFilter === 'yes') parts.push("(cpg_auditdate ne null or contains(cpg_filereviewed,'Yes'))");
@@ -359,6 +361,8 @@ function buildODataFilter(f: FilterState): string {
   if (f.aiAccuracyFilter) parts.push(`cpg_aiaccuracy eq ${parseInt(f.aiAccuracyFilter, 10)}`);
   if (f.aiReviewedFilter === 'yes') parts.push('cpg_aireviewed eq true');
   else if (f.aiReviewedFilter === 'no') parts.push('(cpg_aireviewed eq false or cpg_aireviewed eq null)');
+  if (f.emptyFileFilter === 'yes') parts.push('cpg_emptyfile eq true');
+  else if (f.emptyFileFilter === 'no') parts.push('(cpg_emptyfile eq false or cpg_emptyfile eq null)');
   if (f.owners.size) parts.push(`(${Array.from(f.owners).map((x) => `_ownerid_value eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.auditors.size) parts.push(`(${Array.from(f.auditors).map((x) => `_cpg_auditorname_value eq '${odEsc(x)}'`).join(' or ')})`);
   if (f.specialties.size) parts.push(`(${Array.from(f.specialties).map((x) => `cpg_specialtydotcare eq '${odEsc(x)}'`).join(' or ')})`);
@@ -406,6 +410,7 @@ export function KsaErList() {
   const [paymentTypeFilter, setPaymentTypeFilter] = useState('');
   const [aiAccuracyFilter, setAiAccuracyFilter] = useState('');
   const [aiReviewedFilter, setAiReviewedFilter] = useState('');
+  const [emptyFileFilter, setEmptyFileFilter] = useState('');
   const [owners, setOwners] = useState<Set<string>>(new Set());
   const [auditors, setAuditors] = useState<Set<string>>(new Set());
   const [examDateFrom, setExamDateFrom] = useState('');
@@ -482,6 +487,7 @@ export function KsaErList() {
         paymentTypeFilter,
         aiAccuracyFilter,
         aiReviewedFilter,
+        emptyFileFilter,
         owners,
         auditors,
         specialties,
@@ -494,7 +500,7 @@ export function KsaErList() {
         auditDateFrom,
         auditDateTo,
       }),
-    [search, auditStatusFilter, auditTeamFilter, paymentTypeFilter, aiAccuracyFilter, aiReviewedFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo],
+    [search, auditStatusFilter, auditTeamFilter, paymentTypeFilter, aiAccuracyFilter, aiReviewedFilter, emptyFileFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo],
   );
 
   useEffect(() => {
@@ -543,7 +549,7 @@ export function KsaErList() {
     const result = sourceRows.filter((r) => {
       const matchesSearch =
         !q ||
-        [r.cpg_patientname, r.cpg_mobilenumber, r.cpg_doctornamedotcare, r.cpg_specialtydotcare, r.cpg_diagnosis, r.cpg_accounts]
+        [r.cpg_patientname, r.cpg_visit_id, r.cpg_mobilenumber, r.cpg_doctornamedotcare, r.cpg_specialtydotcare, r.cpg_diagnosis, r.cpg_accounts]
           .filter(Boolean)
           .some((v) => v!.toLowerCase().includes(q));
       const audit = isAudited(r);
@@ -553,6 +559,7 @@ export function KsaErList() {
       const matchesAiAccuracy = !aiAccuracyFilter || String(r.cpg_aiaccuracy ?? '') === aiAccuracyFilter;
       const aiReviewed = r.cpg_aireviewed === true;
       const matchesAiReviewed = !aiReviewedFilter || (aiReviewedFilter === 'yes' ? aiReviewed : !aiReviewed);
+      const matchesEmptyFile = !emptyFileFilter || (emptyFileFilter === 'yes' ? r.cpg_emptyfile === true : r.cpg_emptyfile !== true);
       const matchesOwner = owners.size === 0 || owners.has((r as WithOwnerLookup)._ownerid_value || '');
       const matchesAuditor = auditors.size === 0 || auditors.has(r._cpg_auditorname_value || '');
       const matchesSpecialty = specialties.size === 0 || specialties.has(r.cpg_specialtydotcare || '');
@@ -569,6 +576,7 @@ export function KsaErList() {
         matchesTeam &&
         matchesAiAccuracy &&
         matchesAiReviewed &&
+        matchesEmptyFile &&
         matchesOwner &&
         matchesAuditor &&
         matchesSpecialty &&
@@ -585,7 +593,7 @@ export function KsaErList() {
       return ok;
     });
     return { rows: result, audited, pending };
-  }, [sourceRows, search, auditStatusFilter, auditTeamFilter, paymentTypeFilter, aiAccuracyFilter, aiReviewedFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo]);
+  }, [sourceRows, search, auditStatusFilter, auditTeamFilter, paymentTypeFilter, aiAccuracyFilter, aiReviewedFilter, emptyFileFilter, owners, auditors, specialties, doctors, accounts, diagnoses, businessUnits, examDateFrom, examDateTo, auditDateFrom, auditDateTo]);
 
   const sorted = useMemo(() => {
     const accessor = SORT_ACCESSORS[sortKey];
@@ -607,6 +615,7 @@ export function KsaErList() {
     setPaymentTypeFilter('');
     setAiAccuracyFilter('');
     setAiReviewedFilter('');
+    setEmptyFileFilter('');
     setOwners(new Set());
     setAuditors(new Set());
     setExamDateFrom('');
@@ -690,9 +699,17 @@ export function KsaErList() {
           <button className="oa-rst-btn" onClick={resetFilters} disabled={exporting}>✕ Reset Filters</button>
         </div>
         <fieldset className="oa-filters-grid" disabled={exporting}>
-          <div className="oa-f-col srch">
+          <div className="oa-f-col">
             <label className="oa-f-lbl">Search</label>
-            <input className="oa-inp" placeholder="Patient, mobile, doctor, specialty, diagnosis, account…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+            <div className="oa-srch-box" title="Search by patient name, Visit ID, mobile, doctor, specialty, diagnosis or account">
+              <span className="oa-srch-ico" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              </span>
+              <input className="oa-inp" type="search" aria-label="Search records" placeholder="Name, Visit ID, mobile…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+              {search && (
+                <button type="button" className="oa-srch-clr" aria-label="Clear search" title="Clear search" onClick={() => { setSearch(''); setPage(1); }}>✕</button>
+              )}
+            </div>
           </div>
           <div className="oa-f-col">
             <label className="oa-f-lbl">Audit Status</label>
@@ -769,6 +786,14 @@ export function KsaErList() {
           <div className="oa-f-col">
             <label className="oa-f-lbl">AI Reviewed</label>
             <select className="oa-sel" value={aiReviewedFilter} onChange={(e) => { setAiReviewedFilter(e.target.value); setPage(1); }}>
+              <option value="">All</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+            </select>
+          </div>
+          <div className="oa-f-col">
+            <label className="oa-f-lbl">Empty File</label>
+            <select className="oa-sel" value={emptyFileFilter} onChange={(e) => { setEmptyFileFilter(e.target.value); setPage(1); }}>
               <option value="">All</option>
               <option value="yes">Yes</option>
               <option value="no">No</option>

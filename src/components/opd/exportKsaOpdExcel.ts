@@ -125,6 +125,7 @@ export async function exportKsaOpdToExcel(rows: Cpg_medicalauditnotes[]): Promis
     const ov = overuseSummary(ovByParent.get(v.cpg_medicalauditnoteid));
     return {
       'File Reviewed': v.cpg_filereviewed || '',
+      'Empty File': bool(v.cpg_emptyfile),
       'Auditor Name': formatted(v, '_cpg_auditorname_value'),
       'Audit Date': date(v.cpg_auditdate),
       'Created On': date(v.createdon),

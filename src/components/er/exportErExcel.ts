@@ -227,6 +227,7 @@ export async function exportErToExcel(rows: Cpg_egy_ermedicalauditnotes[]): Prom
     );
     return {
       'File Reviewed': v.cpg_filereviewed || '',
+      'Empty File': bool(v.cpg_emptyfile),
       'Auditor Name': formatted(v, '_cpg_auditorname_value'),
       'Audit Team': label(Cpg_egy_ermedicalauditnotescpg_auditteam, v.cpg_auditteam),
       'Audit Date': date(v.cpg_auditdate),
