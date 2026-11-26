@@ -101,6 +101,7 @@ export interface Cpg_egy_medicationauditnotesBase {
   "cpg_DoctorName@odata.bind"?: string;
   cpg_doctornamedotcare?: string;
   cpg_egy_medicationauditnoteid: string;
+  cpg_emptyfile?: boolean;
   cpg_episodekey?: string;
   cpg_filenumberpatientid?: string;
   cpg_finaldiagnosis?: string;
@@ -192,6 +193,7 @@ export interface Cpg_egy_medicationauditnotes extends Cpg_egy_medicationauditnot
   cpg_doctornamename?: string;
   cpg_doctornameyominame?: string;
   cpg_documentation?: number;
+  cpg_emptyfilename?: string;
   cpg_filereviewed?: string;
   cpg_followuprequestsname?: string;
   cpg_gendernamename?: string;

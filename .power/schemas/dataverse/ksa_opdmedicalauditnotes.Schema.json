@@ -310,6 +310,37 @@
           "x-ms-schema-name": "cpg_ChiefComplainAI",
           "maxLength": 2000
         },
+        "cpg_chiefcomplainaiapplied": {
+          "type": "string",
+          "title": "Chief Complain AI Applied",
+          "x-ms-dataverse-attribute": "cpg_chiefcomplainaiapplied",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_ChiefComplainAIApplied",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "cca37a2d-71d0-f111-a05c-00224882d001",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Chief Complain AI Applied",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_chiefcomplainaiappliedname": {
+          "type": "string",
+          "title": "cpg_chiefcomplainaiappliedname",
+          "x-ms-dataverse-attribute": "cpg_chiefcomplainaiappliedname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_chiefcomplainaiappliedName",
+          "x-ms-read-only": true
+        },
         "cpg_clinicalexamination": {
           "type": "string",
           "title": "Clinical Examination",
@@ -340,6 +371,37 @@
           "x-ms-dataverse-type": "MemoType",
           "x-ms-schema-name": "cpg_ClinicalExaminationAI",
           "maxLength": 2000
+        },
+        "cpg_clinicalexaminationaiapplied": {
+          "type": "string",
+          "title": "Clinical Examination AI Applied",
+          "x-ms-dataverse-attribute": "cpg_clinicalexaminationaiapplied",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_ClinicalExaminationAIApplied",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "30b11ed7-80d0-f111-a05c-00224882d001",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Clinical Examination AI Applied",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_clinicalexaminationaiappliedname": {
+          "type": "string",
+          "title": "cpg_clinicalexaminationaiappliedname",
+          "x-ms-dataverse-attribute": "cpg_clinicalexaminationaiappliedname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_clinicalexaminationaiappliedName",
+          "x-ms-read-only": true
         },
         "cpg_clinicalexaminationname": {
           "type": "string",
@@ -411,6 +473,37 @@
           "x-ms-schema-name": "cpg_ComorbiditiesAI",
           "maxLength": 2000
         },
+        "cpg_comorbiditiesaiapplied": {
+          "type": "string",
+          "title": "Comorbidities AI Applied",
+          "x-ms-dataverse-attribute": "cpg_comorbiditiesaiapplied",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_ComorbiditiesAIApplied",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "4ff57329-81d0-f111-a05c-00224882d001",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Comorbidities AI Applied",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_comorbiditiesaiappliedname": {
+          "type": "string",
+          "title": "cpg_comorbiditiesaiappliedname",
+          "x-ms-dataverse-attribute": "cpg_comorbiditiesaiappliedname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_comorbiditiesaiappliedName",
+          "x-ms-read-only": true
+        },
         "cpg_comorbiditiesname": {
           "type": "string",
           "title": "cpg_comorbiditiesname",
@@ -479,6 +572,37 @@
           "x-ms-dataverse-type": "MemoType",
           "x-ms-schema-name": "cpg_DiagnosisAI",
           "maxLength": 2000
+        },
+        "cpg_diagnosisaiapplied": {
+          "type": "string",
+          "title": "Diagnosis AI Applied",
+          "x-ms-dataverse-attribute": "cpg_diagnosisaiapplied",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_DiagnosisAIApplied",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "2f63a67f-81d0-f111-a05c-00224882d001",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Diagnosis AI Applied",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_diagnosisaiappliedname": {
+          "type": "string",
+          "title": "cpg_diagnosisaiappliedname",
+          "x-ms-dataverse-attribute": "cpg_diagnosisaiappliedname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_diagnosisaiappliedName",
+          "x-ms-read-only": true
         },
         "cpg_diagnosisname": {
           "type": "string",
@@ -570,6 +694,37 @@
           "x-ms-dataverse-attribute": "cpg_documentation",
           "x-ms-dataverse-type": "DecimalType",
           "x-ms-schema-name": "cpg_Documentation",
+          "x-ms-read-only": true
+        },
+        "cpg_emptyfile": {
+          "type": "string",
+          "title": "Empty File",
+          "x-ms-dataverse-attribute": "cpg_emptyfile",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_EmptyFile",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "e4821ae0-93e9-f111-84e9-00224882d001",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Empty File",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_emptyfilename": {
+          "type": "string",
+          "title": "cpg_emptyfilename",
+          "x-ms-dataverse-attribute": "cpg_emptyfilename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_emptyfileName",
           "x-ms-read-only": true
         },
         "cpg_episodekey": {
@@ -700,6 +855,37 @@
           "x-ms-dataverse-type": "MemoType",
           "x-ms-schema-name": "cpg_HistoryAI",
           "maxLength": 2000
+        },
+        "cpg_historyaiapplied": {
+          "type": "string",
+          "title": "History AI Applied",
+          "x-ms-dataverse-attribute": "cpg_historyaiapplied",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_HistoryAIApplied",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "7ce02cb8-81d0-f111-a05c-00224882d001",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "History AI Applied",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_historyaiappliedname": {
+          "type": "string",
+          "title": "cpg_historyaiappliedname",
+          "x-ms-dataverse-attribute": "cpg_historyaiappliedname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_historyaiappliedName",
+          "x-ms-read-only": true
         },
         "cpg_historyname": {
           "type": "string",
@@ -1064,6 +1250,37 @@
           "x-ms-dataverse-type": "MemoType",
           "x-ms-schema-name": "cpg_TreatmentPlanAI",
           "maxLength": 2000
+        },
+        "cpg_treatmentplanaiapplied": {
+          "type": "string",
+          "title": "Treatment Plan AI Applied",
+          "x-ms-dataverse-attribute": "cpg_treatmentplanaiapplied",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_TreatmentPlanAIApplied",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "cf6f701f-82d0-f111-a05c-00224882d001",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Treatment Plan AI Applied",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_treatmentplanaiappliedname": {
+          "type": "string",
+          "title": "cpg_treatmentplanaiappliedname",
+          "x-ms-dataverse-attribute": "cpg_treatmentplanaiappliedname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_treatmentplanaiappliedName",
+          "x-ms-read-only": true
         },
         "cpg_treatmentplanname": {
           "type": "string",

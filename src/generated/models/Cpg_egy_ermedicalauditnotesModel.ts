@@ -189,6 +189,7 @@ export interface Cpg_egy_ermedicalauditnotesBase {
   "cpg_DoctorName@odata.bind"?: string;
   cpg_doctornamedotcare?: string;
   cpg_egy_ermedicalauditnoteid: string;
+  cpg_emptyfile?: boolean;
   cpg_episodekey?: string;
   cpg_eroutcome?: Cpg_egy_ermedicalauditnotescpg_eroutcome;
   cpg_examinationadequacy?: Cpg_egy_ermedicalauditnotescpg_examinationadequacy;
@@ -298,6 +299,7 @@ export interface Cpg_egy_ermedicalauditnotes extends Cpg_egy_ermedicalauditnotes
   cpg_doctornameyominame?: string;
   cpg_documentationcompleteness?: number;
   cpg_documentationquality?: number;
+  cpg_emptyfilename?: string;
   cpg_eroutcomename?: string;
   cpg_examinationadequacyname?: string;
   cpg_filereviewed?: string;

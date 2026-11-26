@@ -188,6 +188,7 @@ export interface Cpg_ksa_ermedicalauditnotesBase {
   cpg_dispositiondischargestatus?: boolean;
   "cpg_DoctorName@odata.bind"?: string;
   cpg_doctornamedotcare?: string;
+  cpg_emptyfile?: boolean;
   cpg_episodekey?: string;
   cpg_eroutcome?: Cpg_ksa_ermedicalauditnotescpg_eroutcome;
   cpg_examinationadequacy?: Cpg_ksa_ermedicalauditnotescpg_examinationadequacy;
@@ -298,6 +299,7 @@ export interface Cpg_ksa_ermedicalauditnotes extends Cpg_ksa_ermedicalauditnotes
   cpg_doctornameyominame?: string;
   cpg_documentationcompleteness?: number;
   cpg_documentationquality?: number;
+  cpg_emptyfilename?: string;
   cpg_eroutcomename?: string;
   cpg_examinationadequacyname?: string;
   cpg_filereviewed?: string;

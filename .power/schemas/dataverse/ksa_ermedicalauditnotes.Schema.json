@@ -1093,6 +1093,37 @@
           "x-ms-schema-name": "cpg_DocumentationQuality",
           "x-ms-read-only": true
         },
+        "cpg_emptyfile": {
+          "type": "string",
+          "title": "Empty File",
+          "x-ms-dataverse-attribute": "cpg_emptyfile",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_EmptyFile",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "2eb559c0-93e9-f111-84e9-00224882d001",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Empty File",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_emptyfilename": {
+          "type": "string",
+          "title": "cpg_emptyfilename",
+          "x-ms-dataverse-attribute": "cpg_emptyfilename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_emptyfileName",
+          "x-ms-read-only": true
+        },
         "cpg_episodekey": {
           "type": "string",
           "title": "Episode key",
