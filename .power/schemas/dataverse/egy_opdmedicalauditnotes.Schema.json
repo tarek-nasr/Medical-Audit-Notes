@@ -87,6 +87,14 @@
           "x-ms-schema-name": "cpg_aiaccuracyName",
           "x-ms-read-only": true
         },
+        "cpg_aidefect": {
+          "type": "string",
+          "title": "AI Defect",
+          "x-ms-dataverse-attribute": "cpg_aidefect",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_AIDefect",
+          "maxLength": 2000
+        },
         "cpg_aireviewed": {
           "type": "string",
           "title": "AI Reviewed",
@@ -818,6 +826,45 @@
           "x-ms-schema-name": "cpg_FinalDiagnosis",
           "maxLength": 2000
         },
+        "cpg_finaldiagnosisai": {
+          "type": "string",
+          "title": "Final Diagnosis AI",
+          "x-ms-dataverse-attribute": "cpg_finaldiagnosisai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_FinalDiagnosisAI",
+          "maxLength": 2000
+        },
+        "cpg_finaldiagnosisaiapplied": {
+          "type": "string",
+          "title": "Final Diagnosis AI Applied",
+          "x-ms-dataverse-attribute": "cpg_finaldiagnosisaiapplied",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_FinalDiagnosisAIApplied",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "921b525b-96ed-f111-84e9-00224882d001",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Final Diagnosis AI Applied",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_finaldiagnosisaiappliedname": {
+          "type": "string",
+          "title": "cpg_finaldiagnosisaiappliedname",
+          "x-ms-dataverse-attribute": "cpg_finaldiagnosisaiappliedname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_finaldiagnosisaiappliedName",
+          "x-ms-read-only": true
+        },
         "cpg_followuprequests": {
           "type": "string",
           "title": "Follow Up Requests",
@@ -953,6 +1000,45 @@
           "x-ms-schema-name": "cpg_historyName",
           "x-ms-read-only": true
         },
+        "cpg_icd10accuracyai": {
+          "type": "string",
+          "title": "ICD-10 Accuracy AI",
+          "x-ms-dataverse-attribute": "cpg_icd10accuracyai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_ICD10AccuracyAI",
+          "maxLength": 2000
+        },
+        "cpg_icd10accuracyaiapplied": {
+          "type": "string",
+          "title": "ICD-10 Accuracy AI Applied",
+          "x-ms-dataverse-attribute": "cpg_icd10accuracyaiapplied",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_ICD10AccuracyAIApplied",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "bf0ff14e-96ed-f111-84e9-00224882d001",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "ICD-10 Accuracy AI Applied",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_icd10accuracyaiappliedname": {
+          "type": "string",
+          "title": "cpg_icd10accuracyaiappliedname",
+          "x-ms-dataverse-attribute": "cpg_icd10accuracyaiappliedname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_icd10accuracyaiappliedName",
+          "x-ms-read-only": true
+        },
         "cpg_id": {
           "type": "string",
           "title": "ID",
@@ -1014,6 +1100,45 @@
           "x-ms-dataverse-type": "MemoType",
           "x-ms-schema-name": "cpg_ndDiagnosis",
           "maxLength": 2000
+        },
+        "cpg_nddiagnosisai": {
+          "type": "string",
+          "title": "2nd Diagnosis AI",
+          "x-ms-dataverse-attribute": "cpg_nddiagnosisai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_ndDiagnosisAI",
+          "maxLength": 2000
+        },
+        "cpg_nddiagnosisaiapplied": {
+          "type": "string",
+          "title": "2nd Diagnosis AI Applied",
+          "x-ms-dataverse-attribute": "cpg_nddiagnosisaiapplied",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "cpg_ndDiagnosisAIApplied",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "a8696b73-96ed-f111-84e9-00224882d001",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "2nd Diagnosis AI Applied",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "cpg_nddiagnosisaiappliedname": {
+          "type": "string",
+          "title": "cpg_nddiagnosisaiappliedname",
+          "x-ms-dataverse-attribute": "cpg_nddiagnosisaiappliedname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_nddiagnosisaiappliedName",
+          "x-ms-read-only": true
         },
         "cpg_opportunity": {
           "type": "string",

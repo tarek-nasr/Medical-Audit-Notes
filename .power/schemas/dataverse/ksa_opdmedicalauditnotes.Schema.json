@@ -87,6 +87,14 @@
           "x-ms-schema-name": "cpg_aiaccuracyName",
           "x-ms-read-only": true
         },
+        "cpg_aidefect": {
+          "type": "string",
+          "title": "AI Defect",
+          "x-ms-dataverse-attribute": "cpg_aidefect",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_AIDefect",
+          "maxLength": 2000
+        },
         "cpg_aireviewed": {
           "type": "string",
           "title": "AI Reviewed",
@@ -760,6 +768,14 @@
           "x-ms-schema-name": "cpg_FinalDiagnosis",
           "maxLength": 2000
         },
+        "cpg_finaldiagnosisai": {
+          "type": "string",
+          "title": "Final Diagnosis AI",
+          "x-ms-dataverse-attribute": "cpg_finaldiagnosisai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_FinalDiagnosisAI",
+          "maxLength": 2000
+        },
         "cpg_followuprequests": {
           "type": "string",
           "title": "Follow Up Requests",
@@ -895,6 +911,14 @@
           "x-ms-schema-name": "cpg_historyName",
           "x-ms-read-only": true
         },
+        "cpg_icd10accuracyai": {
+          "type": "string",
+          "title": "ICD-10 Accuracy AI",
+          "x-ms-dataverse-attribute": "cpg_icd10accuracyai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_ICD10AccuracyAI",
+          "maxLength": 2000
+        },
         "cpg_id": {
           "type": "string",
           "title": "ID",
@@ -981,6 +1005,14 @@
           "x-ms-dataverse-attribute": "cpg_nddiagnosis",
           "x-ms-dataverse-type": "MemoType",
           "x-ms-schema-name": "cpg_ndDiagnosis",
+          "maxLength": 2000
+        },
+        "cpg_nddiagnosisai": {
+          "type": "string",
+          "title": "2nd Diagnosis AI",
+          "x-ms-dataverse-attribute": "cpg_nddiagnosisai",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "cpg_ndDiagnosisAI",
           "maxLength": 2000
         },
         "cpg_opportunity": {

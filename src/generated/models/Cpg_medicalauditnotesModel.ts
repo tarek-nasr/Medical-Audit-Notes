@@ -73,6 +73,7 @@ export interface Cpg_medicalauditnotesBase {
   cpg_accuratefile?: boolean;
   cpg_agerange?: number;
   cpg_aiaccuracy?: Cpg_medicalauditnotescpg_aiaccuracy;
+  cpg_aidefect?: string;
   cpg_allergy?: boolean;
   cpg_arabictreatmentplanai?: string;
   cpg_auditdate?: string;
@@ -104,11 +105,13 @@ export interface Cpg_medicalauditnotesBase {
   cpg_episodekey?: string;
   cpg_filenumber?: string;
   cpg_finaldiagnosis?: string;
+  cpg_finaldiagnosisai?: string;
   cpg_followuprequests?: Cpg_medicalauditnotescpg_followuprequests;
   cpg_gendername?: Cpg_medicalauditnotescpg_gendername;
   cpg_history?: boolean;
   cpg_historyai?: string;
   cpg_historyaiapplied?: boolean;
+  cpg_icd10accuracyai?: string;
   cpg_id?: string;
   cpg_labfinding?: string;
   cpg_lastlogdate?: string;
@@ -118,6 +121,7 @@ export interface Cpg_medicalauditnotesBase {
   "cpg_MedicalTeamsCOE@odata.bind"?: string;
   cpg_mobilenumber?: string;
   cpg_nddiagnosis?: string;
+  cpg_nddiagnosisai?: string;
   cpg_opportunity?: Cpg_medicalauditnotescpg_opportunity;
   cpg_patientname: string;
   cpg_paymenttype?: string;
