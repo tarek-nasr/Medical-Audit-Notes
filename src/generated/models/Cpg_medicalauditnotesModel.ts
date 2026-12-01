@@ -73,6 +73,7 @@ export interface Cpg_medicalauditnotesBase {
   cpg_accuratefile?: boolean;
   cpg_agerange?: number;
   cpg_aiaccuracy?: Cpg_medicalauditnotescpg_aiaccuracy;
+  cpg_aiaccuracyapplied?: boolean;
   cpg_aidefect?: string;
   cpg_allergy?: boolean;
   cpg_arabictreatmentplanai?: string;
@@ -165,6 +166,7 @@ export interface Cpg_medicalauditnotesBase {
 
 export interface Cpg_medicalauditnotes extends Cpg_medicalauditnotesBase {
   cpg_accuratefilename?: string;
+  cpg_aiaccuracyappliedname?: string;
   cpg_aiaccuracyname?: string;
   cpg_aireviewed?: boolean;
   cpg_aireviewedname?: string;
