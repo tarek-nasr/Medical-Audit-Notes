@@ -104,7 +104,11 @@ const SELECT_FIELDS = [
   'cpg_treatmentplanai',
   'cpg_arabictreatmentplanai',
   'cpg_comorbiditiesai',
+  'cpg_finaldiagnosisai',
+  'cpg_nddiagnosisai',
+  'cpg_icd10accuracyai',
   'cpg_aiaccuracy',
+  'cpg_aidefect',
   'cpg_aireviewed',
   'cpg_emptyfile',
 ];

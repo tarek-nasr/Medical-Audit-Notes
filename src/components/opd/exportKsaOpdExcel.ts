@@ -202,6 +202,7 @@ export async function exportKsaOpdToExcel(rows: Cpg_medicalauditnotes[]): Promis
       'Comorbidities AI': v.cpg_comorbiditiesai || '',
       'AI Accuracy': label(Cpg_medicalauditnotescpg_aiaccuracy, v.cpg_aiaccuracy),
       'AI Reviewed': bool(v.cpg_aireviewed),
+      'AI Defect': v.cpg_aidefect || '',
       'Visit ID': v.cpg_visit_id || '',
     };
   });

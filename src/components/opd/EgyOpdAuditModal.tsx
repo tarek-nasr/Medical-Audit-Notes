@@ -249,11 +249,37 @@ function deduplicateDiagnosis(raw?: string): string {
   return unique.join(', ') || '–';
 }
 
+// AI defect detection (same logic as ER). The AI Analyzer integration fills the *AI columns, and
+// Dataverse business rules then set the matching Documented field to Yes (or copy the text into
+// Final / 2nd Diagnosis, and the Arabic treatment plan into TTP Lane). When the auditor overrides one of those AI-driven values on save, the
+// field is recorded in cpg_aidefect and AI Accuracy becomes Inaccurate. A field only counts when
+// its AI column has data, so a manual Yes changed to No is not blamed on the AI.
+const AI_INACCURATE = 769380001;
+const hasAi = (v?: string) => !!v?.trim();
+const yesToNo = (was: boolean | null | undefined, now: YesNo) => was === true && now === false;
+const textChanged = (was: string | undefined, now: string) => hasAi(was) && now.trim() !== was!.trim();
+const AI_DEFECT_CHECKS: { label: string; changed: (r: Cpg_egy_medicationauditnotes, f: FormState) => boolean }[] = [
+  { label: 'History', changed: (r, f) => hasAi(r.cpg_historyai) && yesToNo(r.cpg_history, f.history) },
+  { label: 'Chief Complaint', changed: (r, f) => hasAi(r.cpg_chiefcomplainai) && yesToNo(r.cpg_chiefcomplain2, f.chiefComplain2) },
+  { label: 'Clinical Examination', changed: (r, f) => hasAi(r.cpg_clinicalexaminationai) && yesToNo(r.cpg_clinicalexamination, f.clinicalExamination) },
+  { label: 'Diagnosis', changed: (r, f) => hasAi(r.cpg_diagnosisai) && yesToNo(r.cpg_diagnosis, f.diagnosisValue) },
+  { label: 'Comorbidities', changed: (r, f) => hasAi(r.cpg_comorbiditiesai) && yesToNo(r.cpg_comorbidities, f.comorbidities) },
+  { label: 'Treatment Plan', changed: (r, f) => hasAi(r.cpg_treatmentplanai) && yesToNo(r.cpg_treatmentplanplanofcare, f.treatmentPlan) },
+  { label: 'TTP Lane', changed: (r, f) => hasAi(r.cpg_arabictreatmentplanai) && textChanged(r.cpg_ttplane, f.ttpLane) },
+  { label: 'Final Diagnosis', changed: (r, f) => hasAi(r.cpg_finaldiagnosisai) && textChanged(r.cpg_finaldiagnosis, f.finalDiagnosis) },
+  { label: 'ICD-10 Accuracy', changed: (r, f) => hasAi(r.cpg_icd10accuracyai) && yesToNo(r.cpg_accuratefile, f.accurateFile) },
+  { label: '2nd Diagnosis', changed: (r, f) => hasAi(r.cpg_nddiagnosisai) && textChanged(r.cpg_nddiagnosis, f.ndDiagnosis) },
+];
+
 export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: EgyOpdAuditModalProps) {
   const toast = useToast();
   const refLists = useRefLists();
   const [tab, setTab] = useState<'audit' | 'lo' | 'overuse'>('audit');
   const [form, setForm] = useState<FormState>(() => initialForm(record));
+  // Recomputed on every edit so AI Accuracy flips to Inaccurate (and the defect list shows)
+  // while the auditor works, not only after Save.
+  const aiDefects = useMemo(() => AI_DEFECT_CHECKS.filter((c) => c.changed(record, form)).map((c) => c.label), [record, form]);
+  const allAiDefects = useMemo(() => Array.from(new Set([...(record.cpg_aidefect || '').split(',').map((s) => s.trim()).filter(Boolean), ...aiDefects])), [record, aiDefects]);
   const [loRows, setLoRows] = useState<LoRow[]>([]);
   const [deletedLoIds, setDeletedLoIds] = useState<string[]>([]);
   const [loLoading, setLoLoading] = useState(true);
@@ -574,6 +600,13 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
       if (form.screeningProgram) body['cpg_ScreeningPrograms@odata.bind'] = `/cpg_screeningprograms(${form.screeningProgram.id})`;
       if (form.coe) body['cpg_MedicalTeamsCOE@odata.bind'] = `/cpg_coes(${form.coe.id})`;
 
+      // Merged with defects recorded on earlier saves so re-editing never drops them. A detected
+      // defect overrides whatever AI Accuracy the auditor picked.
+      if (aiDefects.length) {
+        body.cpg_aidefect = allAiDefects.join(', ');
+        body.cpg_aiaccuracy = AI_INACCURATE as never;
+      }
+
       const rid = record.cpg_egy_medicationauditnoteid;
       const patchResult = await Cpg_egy_medicationauditnotesService.update(rid, body);
       if (!patchResult.success) throw new Error(patchResult.error?.message ?? 'Save failed');
@@ -760,6 +793,19 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
                   <div className="oa-fg">
                     <label className="oa-fl">Comorbidities AI</label>
                     <textarea className="oa-fc" disabled value={form.comorbiditiesAi} readOnly />
+                  </div>
+
+                  <div className="oa-fg">
+                    <label className="oa-fl">Final Diagnosis (AI)</label>
+                    <textarea className="oa-fc" disabled value={record.cpg_finaldiagnosisai || ''} readOnly />
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">2nd Diagnosis (AI)</label>
+                    <textarea className="oa-fc" disabled value={record.cpg_nddiagnosisai || ''} readOnly />
+                  </div>
+                  <div className="oa-fg">
+                    <label className="oa-fl">ICD-10 Accuracy (AI)</label>
+                    <textarea className="oa-fc" disabled value={record.cpg_icd10accuracyai || ''} readOnly />
                   </div>
                 </div>
               </div>
@@ -1014,10 +1060,11 @@ export function EgyOpdAuditModal({ record, onClose, onSaved, onDeactivated }: Eg
                   </div>
                   <div className="oa-fg">
                     <label className="oa-fl">AI Accuracy</label>
-                    <select className="oa-fc" value={form.aiAccuracy} onChange={(e) => setField('aiAccuracy', e.target.value)}>
+                    <select className="oa-fc" value={aiDefects.length ? String(AI_INACCURATE) : form.aiAccuracy} disabled={aiDefects.length > 0} title={aiDefects.length ? 'Set to Inaccurate because an AI value was changed' : undefined} onChange={(e) => setField('aiAccuracy', e.target.value)}>
                       <option value="">-- Select --</option>
                       {enumToOptions(Cpg_egy_medicationauditnotescpg_aiaccuracy).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
+                    {allAiDefects.length > 0 && <div className="oa-ai-note">AI defects: {allAiDefects.join(', ')}</div>}
                   </div>
                 </div>
               </div>
