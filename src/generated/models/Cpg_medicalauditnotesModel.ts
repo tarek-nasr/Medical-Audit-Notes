@@ -107,12 +107,14 @@ export interface Cpg_medicalauditnotesBase {
   cpg_filenumber?: string;
   cpg_finaldiagnosis?: string;
   cpg_finaldiagnosisai?: string;
+  cpg_finaldiagnosisaiapplied?: boolean;
   cpg_followuprequests?: Cpg_medicalauditnotescpg_followuprequests;
   cpg_gendername?: Cpg_medicalauditnotescpg_gendername;
   cpg_history?: boolean;
   cpg_historyai?: string;
   cpg_historyaiapplied?: boolean;
   cpg_icd10accuracyai?: string;
+  cpg_icd10accuracyaiapplied?: boolean;
   cpg_id?: string;
   cpg_labfinding?: string;
   cpg_lastlogdate?: string;
@@ -123,6 +125,7 @@ export interface Cpg_medicalauditnotesBase {
   cpg_mobilenumber?: string;
   cpg_nddiagnosis?: string;
   cpg_nddiagnosisai?: string;
+  cpg_nddiagnosisaiapplied?: boolean;
   cpg_opportunity?: Cpg_medicalauditnotescpg_opportunity;
   cpg_patientname: string;
   cpg_paymenttype?: string;
@@ -196,12 +199,15 @@ export interface Cpg_medicalauditnotes extends Cpg_medicalauditnotesBase {
   cpg_documentation?: number;
   cpg_emptyfilename?: string;
   cpg_filereviewed?: string;
+  cpg_finaldiagnosisaiappliedname?: string;
   cpg_followuprequestsname?: string;
   cpg_gendernamename?: string;
   cpg_historyaiappliedname?: string;
   cpg_historyname?: string;
+  cpg_icd10accuracyaiappliedname?: string;
   cpg_lostopportunityname?: string;
   cpg_medicalteamscoename?: string;
+  cpg_nddiagnosisaiappliedname?: string;
   cpg_opportunityname?: string;
   cpg_riskfactor1name?: string;
   cpg_riskfactor2name?: string;
