@@ -558,12 +558,3 @@ svg.icon-lg { width: 16px; height: 16px; }
 .track-bar { width: 3px; border-radius: 2px; align-self: stretch; flex-shrink: 0; }
 .tb-op  { background: var(--grad-gold); }
 .tb-svc { background: var(--grad-green); }
-
-/* ── Andalusia Pulse shared navigation ──
-   Its default z-index (40) sits below this app's navbar (200) and sidebar (150), so the drawer
-   rendered underneath them. Lift it over both; audit modals (1000) and toasts (2000) stay above. */
-.psn-root.pulse-nav { --psn-z: 900; }
-.icon-btn.pulse-toggle { flex-shrink: 0; color: #0f6b5c; }
-.pulse-toggle + .sidebar-toggle { margin-left: 8px; }
-.icon-btn.pulse-toggle:hover,
-.icon-btn.pulse-toggle.active { background: rgba(15, 107, 92, .1); border-color: rgba(15, 107, 92, .35); }

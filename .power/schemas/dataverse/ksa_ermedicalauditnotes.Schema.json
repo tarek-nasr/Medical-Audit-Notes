@@ -549,7 +549,7 @@
           "x-ms-dataverse-attribute": "cpg_clinicalnotes",
           "x-ms-dataverse-type": "MemoType",
           "x-ms-schema-name": "cpg_ClinicalNotes",
-          "maxLength": 2000
+          "maxLength": 5000
         },
         "cpg_clinicalvariancedatetocall": {
           "type": "string",
