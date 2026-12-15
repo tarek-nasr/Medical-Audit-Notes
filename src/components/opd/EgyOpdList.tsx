@@ -20,7 +20,7 @@ import { formatClockDate } from '../../utils/format';
 import '../../styles/opd-audit.css';
 import { clockDateKey, clockDayRangeFilter, localDateKey, localDayRangeFilter } from '../../utils/dates';
 
-const BASE_FILTER = "cpg_diagnosis2 ne null and cpg_diagnosis2 ne '' and statecode eq 0";
+const BASE_FILTER = 'statecode eq 0';
 
 // Narrows the payload to only what the list, its filters, the audit modal, and the Excel
 // export actually read — with no $select, Dataverse returns every column on the table for
@@ -199,10 +199,9 @@ let cachedOptions: FilterOptions | null = null;
 
 const ENTITY_SET = 'cpg_egy_medicationauditnotes';
 const ENTITY_LOGICAL_NAME = 'cpg_egy_medicationauditnote';
-// FetchXML twin of BASE_FILTER. Dataverse stores empty strings as null, so not-null also covers
-// the OData `ne ''` clause.
+// FetchXML twin of BASE_FILTER.
 const BASE_FETCH_CONDITIONS =
-  '<condition attribute="cpg_diagnosis2" operator="not-null"/><condition attribute="statecode" operator="eq" value="0"/>';
+  '<condition attribute="statecode" operator="eq" value="0"/>';
 const FORMATTED = '@OData.Community.Display.V1.FormattedValue';
 
 function distinctText(attribute: string, build: (map: Map<string, string>, raw: string) => void, sort: (map: Map<string, string>) => Option[]) {

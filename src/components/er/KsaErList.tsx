@@ -22,7 +22,7 @@ import { clockDateKey, clockDayRangeFilter, localDateKey, localDayRangeFilter } 
 
 // The ER note has no equivalent of OPD's cpg_diagnosis2 — its diagnosis field is cpg_diagnosis
 // directly, so the base view filter matches on that column instead.
-const BASE_FILTER = "cpg_diagnosis ne null and cpg_diagnosis ne '' and statecode eq 0";
+const BASE_FILTER = 'statecode eq 0';
 
 const SELECT_FIELDS = [
   'cpg_ksa_ermedicalauditnoteid',
@@ -206,10 +206,9 @@ let cachedOptions: FilterOptions | null = null;
 
 const ENTITY_SET = 'cpg_ksa_ermedicalauditnotes';
 const ENTITY_LOGICAL_NAME = 'cpg_ksa_ermedicalauditnote';
-// FetchXML twin of BASE_FILTER. Dataverse stores empty strings as null, so not-null also covers
-// the OData `ne ''` clause.
+// FetchXML twin of BASE_FILTER.
 const BASE_FETCH_CONDITIONS =
-  '<condition attribute="cpg_diagnosis" operator="not-null"/><condition attribute="statecode" operator="eq" value="0"/>';
+  '<condition attribute="statecode" operator="eq" value="0"/>';
 const FORMATTED = '@OData.Community.Display.V1.FormattedValue';
 
 function distinctRows(attribute: string) {

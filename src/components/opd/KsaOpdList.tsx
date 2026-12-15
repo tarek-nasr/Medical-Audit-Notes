@@ -22,7 +22,7 @@ import { clockDateKey, clockDayRangeFilter, localDateKey, localDayRangeFilter } 
 
 // Matches the KSA OPD Dataverse view: active records that have a Business Unit (records with no
 // diagnosis are included).
-const BASE_FILTER = '_cpg_businessunit_value ne null and statecode eq 0';
+const BASE_FILTER = 'statecode eq 0';
 
 // Narrows the payload to only what the list, its filters, and the audit modal actually read —
 // with no $select, Dataverse returns every column on the table for every row across every
@@ -201,7 +201,7 @@ const ENTITY_SET = 'cpg_medicalauditnotes';
 const ENTITY_LOGICAL_NAME = 'cpg_medicalauditnote';
 // FetchXML twin of BASE_FILTER.
 const BASE_FETCH_CONDITIONS =
-  '<condition attribute="cpg_businessunit" operator="not-null"/><condition attribute="statecode" operator="eq" value="0"/>';
+  '<condition attribute="statecode" operator="eq" value="0"/>';
 const FORMATTED = '@OData.Community.Display.V1.FormattedValue';
 
 function distinctText(attribute: string, build: (map: Map<string, string>, raw: string) => void, sort: (map: Map<string, string>) => Option[]) {
