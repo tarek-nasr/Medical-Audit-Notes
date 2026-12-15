@@ -554,14 +554,17 @@
           "enum": [
             "Accurate",
             "Inaccurate",
-            "N/A"
+            "N/A",
+            "Incomplete"
           ],
           "x-ms-enum-values": [
             769380000,
             769380001,
-            769380002
+            769380002,
+            769380003
           ],
           "Color": [
+            null,
             null,
             null,
             null

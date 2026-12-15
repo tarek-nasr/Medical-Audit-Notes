@@ -1,7 +1,7 @@
-// Cross-environment replacements for the generated per-table services: same API and types, but
-// every call targets DATA_ORG_URL (see crossEnv.ts). Import table services from here, not from
-// src/generated/services, or reads and writes will land in the app's home environment.
-import { crossEnvTable } from './crossEnv';
+// Replacements for the generated per-table services: same API and types, but built on
+// dataverseTable (see table.ts), which adds $expand, formatted values and multi-select conversion.
+// Import table services from here, not from src/generated/services.
+import { dataverseTable } from './table';
 import type { BusinessunitsService as GeneratedBusinessunitsService } from '../generated/services/BusinessunitsService';
 import type { Cpg_clinicalfindingsService as GeneratedCpg_clinicalfindingsService } from '../generated/services/Cpg_clinicalfindingsService';
 import type { Cpg_cmpksasService as GeneratedCpg_cmpksasService } from '../generated/services/Cpg_cmpksasService';
@@ -43,43 +43,43 @@ import type { Ipd_patientsService as GeneratedIpd_patientsService } from '../gen
 import type { Ipd_visitsService as GeneratedIpd_visitsService } from '../generated/services/Ipd_visitsService';
 import type { SystemusersService as GeneratedSystemusersService } from '../generated/services/SystemusersService';
 
-export const BusinessunitsService = crossEnvTable<typeof GeneratedBusinessunitsService>('businessunits', ['cr603_application_tag']);
-export const Cpg_clinicalfindingsService = crossEnvTable<typeof GeneratedCpg_clinicalfindingsService>('cpg_clinicalfindings');
-export const Cpg_cmpksasService = crossEnvTable<typeof GeneratedCpg_cmpksasService>('cpg_cmpksas');
-export const Cpg_coesService = crossEnvTable<typeof GeneratedCpg_coesService>('cpg_coes');
-export const Cpg_doctormappingsService = crossEnvTable<typeof GeneratedCpg_doctormappingsService>('cpg_doctormappings');
-export const Cpg_egy_clvdentalsService = crossEnvTable<typeof GeneratedCpg_egy_clvdentalsService>('cpg_egy_clvdentals');
-export const Cpg_egy_clvsService = crossEnvTable<typeof GeneratedCpg_egy_clvsService>('cpg_egy_clvs');
-export const Cpg_egy_cmpsService = crossEnvTable<typeof GeneratedCpg_egy_cmpsService>('cpg_egy_cmps');
-export const Cpg_egy_dentalauditnotesesService = crossEnvTable<typeof GeneratedCpg_egy_dentalauditnotesesService>('cpg_egy_dentalauditnoteses');
-export const Cpg_egy_dentallostopportunitiesService = crossEnvTable<typeof GeneratedCpg_egy_dentallostopportunitiesService>('cpg_egy_dentallostopportunities');
-export const Cpg_egy_ermedicalauditnotesService = crossEnvTable<typeof GeneratedCpg_egy_ermedicalauditnotesService>('cpg_egy_ermedicalauditnotes');
-export const Cpg_egy_ipdmedicalauditsService = crossEnvTable<typeof GeneratedCpg_egy_ipdmedicalauditsService>('cpg_egy_ipdmedicalaudits', ['cpg_comprehensiveopportunity', 'cpg_morbiditytriggertypes']);
-export const Cpg_egy_lostopportunitiesService = crossEnvTable<typeof GeneratedCpg_egy_lostopportunitiesService>('cpg_egy_lostopportunities');
-export const Cpg_egy_medicationauditnotesService = crossEnvTable<typeof GeneratedCpg_egy_medicationauditnotesService>('cpg_egy_medicationauditnotes');
-export const Cpg_egy_ttp_dentalsService = crossEnvTable<typeof GeneratedCpg_egy_ttp_dentalsService>('cpg_egy_ttp_dentals');
-export const Cpg_inappropriateinvestigationsService = crossEnvTable<typeof GeneratedCpg_inappropriateinvestigationsService>('cpg_inappropriateinvestigations');
-export const Cpg_inappropriateconsultationsService = crossEnvTable<typeof GeneratedCpg_inappropriateconsultationsService>('cpg_inappropriateconsultations');
-export const Cpg_inappropriateproceduresService = crossEnvTable<typeof GeneratedCpg_inappropriateproceduresService>('cpg_inappropriateprocedures');
-export const Cpg_inappropriatemedicationsService = crossEnvTable<typeof GeneratedCpg_inappropriatemedicationsService>('cpg_inappropriatemedications');
-export const Cpg_ksa_clvdentalsService = crossEnvTable<typeof GeneratedCpg_ksa_clvdentalsService>('cpg_ksa_clvdentals');
-export const Cpg_ksa_dentalauditnotesesService = crossEnvTable<typeof GeneratedCpg_ksa_dentalauditnotesesService>('cpg_ksa_dentalauditnoteses');
-export const Cpg_ksa_dentallostopportunitiesService = crossEnvTable<typeof GeneratedCpg_ksa_dentallostopportunitiesService>('cpg_ksa_dentallostopportunities');
-export const Cpg_ksa_ermedicalauditnotesService = crossEnvTable<typeof GeneratedCpg_ksa_ermedicalauditnotesService>('cpg_ksa_ermedicalauditnotes');
-export const Cpg_ksa_ttp_dentalsService = crossEnvTable<typeof GeneratedCpg_ksa_ttp_dentalsService>('cpg_ksa_ttp_dentals');
-export const Cpg_ksaclvsService = crossEnvTable<typeof GeneratedCpg_ksaclvsService>('cpg_ksaclvs');
-export const Cpg_ksalostopportunitiesService = crossEnvTable<typeof GeneratedCpg_ksalostopportunitiesService>('cpg_ksalostopportunities');
-export const Cpg_medicalauditnotesService = crossEnvTable<typeof GeneratedCpg_medicalauditnotesService>('cpg_medicalauditnotes');
-export const Cpg_overusesService = crossEnvTable<typeof GeneratedCpg_overusesService>('cpg_overuses');
-export const Cpg_proceduresService = crossEnvTable<typeof GeneratedCpg_proceduresService>('cpg_procedures');
-export const Cpg_riskfactor_egy_ermedicalauditsService = crossEnvTable<typeof GeneratedCpg_riskfactor_egy_ermedicalauditsService>('cpg_riskfactor_egy_ermedicalaudits');
-export const Cpg_riskfactor_ksaermedicalauditsService = crossEnvTable<typeof GeneratedCpg_riskfactor_ksaermedicalauditsService>('cpg_riskfactor_ksaermedicalaudits');
-export const Cpg_ttpfup_egyermedicalauditsService = crossEnvTable<typeof GeneratedCpg_ttpfup_egyermedicalauditsService>('cpg_ttpfup_egyermedicalaudits');
-export const Cpg_ttpfup_ksaermedicalauditsService = crossEnvTable<typeof GeneratedCpg_ttpfup_ksaermedicalauditsService>('cpg_ttpfup_ksaermedicalaudits');
-export const Cpg_riskfactorsService = crossEnvTable<typeof GeneratedCpg_riskfactorsService>('cpg_riskfactors');
-export const Cpg_screeningprogramsService = crossEnvTable<typeof GeneratedCpg_screeningprogramsService>('cpg_screeningprograms');
-export const Cpg_ttpfupsService = crossEnvTable<typeof GeneratedCpg_ttpfupsService>('cpg_ttpfups');
-export const Crd04_specialtiesesService = crossEnvTable<typeof GeneratedCrd04_specialtiesesService>('crd04_specialtieses', ['cr18c_tag']);
-export const Ipd_patientsService = crossEnvTable<typeof GeneratedIpd_patientsService>('ipd_patients');
-export const Ipd_visitsService = crossEnvTable<typeof GeneratedIpd_visitsService>('ipd_visits');
-export const SystemusersService = crossEnvTable<typeof GeneratedSystemusersService>('systemusers', ['and_tag']);
+export const BusinessunitsService = dataverseTable<typeof GeneratedBusinessunitsService>('businessunits', ['cr603_application_tag']);
+export const Cpg_clinicalfindingsService = dataverseTable<typeof GeneratedCpg_clinicalfindingsService>('cpg_clinicalfindings');
+export const Cpg_cmpksasService = dataverseTable<typeof GeneratedCpg_cmpksasService>('cpg_cmpksas');
+export const Cpg_coesService = dataverseTable<typeof GeneratedCpg_coesService>('cpg_coes');
+export const Cpg_doctormappingsService = dataverseTable<typeof GeneratedCpg_doctormappingsService>('cpg_doctormappings');
+export const Cpg_egy_clvdentalsService = dataverseTable<typeof GeneratedCpg_egy_clvdentalsService>('cpg_egy_clvdentals');
+export const Cpg_egy_clvsService = dataverseTable<typeof GeneratedCpg_egy_clvsService>('cpg_egy_clvs');
+export const Cpg_egy_cmpsService = dataverseTable<typeof GeneratedCpg_egy_cmpsService>('cpg_egy_cmps');
+export const Cpg_egy_dentalauditnotesesService = dataverseTable<typeof GeneratedCpg_egy_dentalauditnotesesService>('cpg_egy_dentalauditnoteses');
+export const Cpg_egy_dentallostopportunitiesService = dataverseTable<typeof GeneratedCpg_egy_dentallostopportunitiesService>('cpg_egy_dentallostopportunities');
+export const Cpg_egy_ermedicalauditnotesService = dataverseTable<typeof GeneratedCpg_egy_ermedicalauditnotesService>('cpg_egy_ermedicalauditnotes');
+export const Cpg_egy_ipdmedicalauditsService = dataverseTable<typeof GeneratedCpg_egy_ipdmedicalauditsService>('cpg_egy_ipdmedicalaudits', ['cpg_comprehensiveopportunity', 'cpg_morbiditytriggertypes']);
+export const Cpg_egy_lostopportunitiesService = dataverseTable<typeof GeneratedCpg_egy_lostopportunitiesService>('cpg_egy_lostopportunities');
+export const Cpg_egy_medicationauditnotesService = dataverseTable<typeof GeneratedCpg_egy_medicationauditnotesService>('cpg_egy_medicationauditnotes');
+export const Cpg_egy_ttp_dentalsService = dataverseTable<typeof GeneratedCpg_egy_ttp_dentalsService>('cpg_egy_ttp_dentals');
+export const Cpg_inappropriateinvestigationsService = dataverseTable<typeof GeneratedCpg_inappropriateinvestigationsService>('cpg_inappropriateinvestigations');
+export const Cpg_inappropriateconsultationsService = dataverseTable<typeof GeneratedCpg_inappropriateconsultationsService>('cpg_inappropriateconsultations');
+export const Cpg_inappropriateproceduresService = dataverseTable<typeof GeneratedCpg_inappropriateproceduresService>('cpg_inappropriateprocedures');
+export const Cpg_inappropriatemedicationsService = dataverseTable<typeof GeneratedCpg_inappropriatemedicationsService>('cpg_inappropriatemedications');
+export const Cpg_ksa_clvdentalsService = dataverseTable<typeof GeneratedCpg_ksa_clvdentalsService>('cpg_ksa_clvdentals');
+export const Cpg_ksa_dentalauditnotesesService = dataverseTable<typeof GeneratedCpg_ksa_dentalauditnotesesService>('cpg_ksa_dentalauditnoteses');
+export const Cpg_ksa_dentallostopportunitiesService = dataverseTable<typeof GeneratedCpg_ksa_dentallostopportunitiesService>('cpg_ksa_dentallostopportunities');
+export const Cpg_ksa_ermedicalauditnotesService = dataverseTable<typeof GeneratedCpg_ksa_ermedicalauditnotesService>('cpg_ksa_ermedicalauditnotes');
+export const Cpg_ksa_ttp_dentalsService = dataverseTable<typeof GeneratedCpg_ksa_ttp_dentalsService>('cpg_ksa_ttp_dentals');
+export const Cpg_ksaclvsService = dataverseTable<typeof GeneratedCpg_ksaclvsService>('cpg_ksaclvs');
+export const Cpg_ksalostopportunitiesService = dataverseTable<typeof GeneratedCpg_ksalostopportunitiesService>('cpg_ksalostopportunities');
+export const Cpg_medicalauditnotesService = dataverseTable<typeof GeneratedCpg_medicalauditnotesService>('cpg_medicalauditnotes');
+export const Cpg_overusesService = dataverseTable<typeof GeneratedCpg_overusesService>('cpg_overuses');
+export const Cpg_proceduresService = dataverseTable<typeof GeneratedCpg_proceduresService>('cpg_procedures');
+export const Cpg_riskfactor_egy_ermedicalauditsService = dataverseTable<typeof GeneratedCpg_riskfactor_egy_ermedicalauditsService>('cpg_riskfactor_egy_ermedicalaudits');
+export const Cpg_riskfactor_ksaermedicalauditsService = dataverseTable<typeof GeneratedCpg_riskfactor_ksaermedicalauditsService>('cpg_riskfactor_ksaermedicalaudits');
+export const Cpg_ttpfup_egyermedicalauditsService = dataverseTable<typeof GeneratedCpg_ttpfup_egyermedicalauditsService>('cpg_ttpfup_egyermedicalaudits');
+export const Cpg_ttpfup_ksaermedicalauditsService = dataverseTable<typeof GeneratedCpg_ttpfup_ksaermedicalauditsService>('cpg_ttpfup_ksaermedicalaudits');
+export const Cpg_riskfactorsService = dataverseTable<typeof GeneratedCpg_riskfactorsService>('cpg_riskfactors');
+export const Cpg_screeningprogramsService = dataverseTable<typeof GeneratedCpg_screeningprogramsService>('cpg_screeningprograms');
+export const Cpg_ttpfupsService = dataverseTable<typeof GeneratedCpg_ttpfupsService>('cpg_ttpfups');
+export const Crd04_specialtiesesService = dataverseTable<typeof GeneratedCrd04_specialtiesesService>('crd04_specialtieses', ['cr18c_tag']);
+export const Ipd_patientsService = dataverseTable<typeof GeneratedIpd_patientsService>('ipd_patients');
+export const Ipd_visitsService = dataverseTable<typeof GeneratedIpd_visitsService>('ipd_visits');
+export const SystemusersService = dataverseTable<typeof GeneratedSystemusersService>('systemusers', ['and_tag']);

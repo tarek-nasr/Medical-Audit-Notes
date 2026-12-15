@@ -7,7 +7,7 @@ import { SystemusersService } from '../../dataverse/services';
 import { BusinessunitsService } from '../../dataverse/services';
 import { useEntityList } from '../../hooks/useEntityList';
 import { fetchAllPages } from '../../utils/dataverse';
-import { fetchDistinctValues } from '../../dataverse/crossEnv';
+import { fetchDistinctValues } from '../../dataverse/table';
 import { MultiCheckFilter } from '../common/MultiCheckFilter';
 import { TopScrollBar } from '../common/TopScrollBar';
 import { Pager } from '../tables/Pager';

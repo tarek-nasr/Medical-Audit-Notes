@@ -1,10 +1,10 @@
 {
   "version": "1.0",
-  "appId": "d7bf2fe6-020f-48e9-82c3-097f180833a7",
+  "appId": "1880b797-630c-4dd6-a362-38dd145b1bd2",
   "appDisplayName": "Medical Audit Notes",
   "region": "prod",
   "appType": "CodeApp",
-  "environmentId": "cd78a59b-e16f-e4aa-b0a1-8e450a70ed56",
+  "environmentId": "9ce6fb09-5b63-e9f4-9185-b707b4b3425e",
   "description": " ",
   "buildPath": "./dist",
   "buildEntryPoint": "index.html",

@@ -2,13 +2,13 @@ import type { IOperationResult } from '@microsoft/power-apps/data';
 import type { IGetAllOptions, IGetOptions } from '../generated/models/CommonModels';
 import { MicrosoftDataverseService } from '../generated/services/MicrosoftDataverseService';
 
-/**
- * The Dataverse environment that holds the app's data. The code app itself is deployed to a
- * different environment (cd78a59b-…, org998df960), and the generated per-table services always
- * hit the app's home environment — so every table goes through the connector's
- * *WithOrganization operations, which take the target org explicitly.
+/*
+ * Table access through the Dataverse connector's "current environment" operations (ListRecords,
+ * GetItem, CreateRecord, …), which act on the environment the code app runs in. The app lives in
+ * the same environment as its data, so no organization URL is involved. The connector is used
+ * instead of the generated per-table services because the app needs $expand and FetchXML, which
+ * the per-table SDK does not offer.
  */
-export const DATA_ORG_URL = 'https://org319b4ea9.crm4.dynamics.com/';
 
 const PREFER = 'return=representation';
 // The Web API only returns "<field>@OData.Community.Display.V1.FormattedValue" annotations (lookup
@@ -31,13 +31,13 @@ type TableApi = {
  * IGetAllOptions plus `expand`: single-valued navigation property (the lookup's schema name, e.g.
  * cpg_Patient — case-sensitive) → the related table's columns to bring back inline on each row.
  */
-export type CrossEnvGetAllOptions = IGetAllOptions & { expand?: Record<string, readonly string[]> };
+export type TableGetAllOptions = IGetAllOptions & { expand?: Record<string, readonly string[]> };
 
 type Crud<S extends TableApi> = Pick<S, 'create' | 'update' | 'delete' | 'get'> & {
-  getAll: (options?: CrossEnvGetAllOptions) => ReturnType<S['getAll']>;
+  getAll: (options?: TableGetAllOptions) => ReturnType<S['getAll']>;
 };
 
-function toExpand(expand: CrossEnvGetAllOptions['expand']): string | undefined {
+function toExpand(expand: TableGetAllOptions['expand']): string | undefined {
   const clauses = Object.entries(expand ?? {}).map(([nav, select]) => (select.length ? `${nav}($select=${select.join(',')})` : nav));
   return clauses.length ? clauses.join(',') : undefined;
 }
@@ -84,7 +84,7 @@ const DISTINCT_PAGE_SIZE = 5000;
 const DISTINCT_PARALLEL_PAGES = 4;
 
 /**
- * Every distinct non-null value of one column in DATA_ORG_URL, via a FetchXML `distinct` query —
+ * Every distinct non-null value of one column, via a FetchXML `distinct` query —
  * the server returns one row per value instead of every record, which is what makes filter
  * dropdowns cheap to build. `conditions` is extra FetchXML <condition> markup ANDed with the
  * column's own not-null check. Lookup columns come back as `_<attr>_value` plus its
@@ -102,13 +102,13 @@ export async function fetchDistinctValues(
       `<entity name="${entityLogicalName}"><attribute name="${attribute}"/><order attribute="${attribute}"/>` +
       `<filter type="and"><condition attribute="${attribute}" operator="not-null"/>${conditions}</filter>` +
       `</entity></fetch>`;
-    const result = await MicrosoftDataverseService.ListRecordsWithOrganization(
-      DATA_ORG_URL, entitySet, ANNOTATIONS, ACCEPT,
-      undefined, undefined, undefined, undefined, undefined, undefined,
+    const result = await MicrosoftDataverseService.ListRecords(
+      entitySet, ANNOTATIONS, ACCEPT,
+      undefined, undefined, undefined, undefined, undefined,
       fetchXml,
     );
     if (!result.success) throw new Error(result.error?.message ?? `Failed to load distinct ${attribute}.`);
-    return (result.data?.value as Record<string, unknown>[] | undefined) ?? [];
+    return (result.data?.value as unknown as Record<string, unknown>[] | undefined) ?? [];
   };
 
   // Page 1 alone first (most columns fit in it); beyond that, pages are requested in parallel
@@ -131,10 +131,10 @@ export async function fetchDistinctValues(
 }
 
 /**
- * Builds a drop-in replacement for a generated per-table service (same method names and types)
- * that reads and writes the table in DATA_ORG_URL instead of the app's home environment.
+ * Builds a drop-in replacement for a generated per-table service (same method names and types),
+ * adding $expand support, formatted-value annotations and multi-select conversion.
  */
-export function crossEnvTable<S extends TableApi>(entitySet: string, multiSelectFields: readonly string[] = []): Crud<S> {
+export function dataverseTable<S extends TableApi>(entitySet: string, multiSelectFields: readonly string[] = []): Crud<S> {
   const withRow = <R extends IOperationResult<unknown>>(result: R): R => {
     if (result.success) fromWire(result.data, multiSelectFields);
     return result;
@@ -142,32 +142,32 @@ export function crossEnvTable<S extends TableApi>(entitySet: string, multiSelect
 
   const api = {
     async create(record: Record<string, unknown>) {
-      return withRow(await MicrosoftDataverseService.CreateRecordWithOrganization(PREFER, ACCEPT, DATA_ORG_URL, entitySet, toWire(record)));
+      return withRow(await MicrosoftDataverseService.CreateRecord(PREFER, ACCEPT, entitySet, toWire(record)));
     },
 
     async update(id: string, changedFields: Record<string, unknown>) {
-      return withRow(await MicrosoftDataverseService.UpdateRecordWithOrganization(PREFER, ACCEPT, DATA_ORG_URL, entitySet, id, toWire(changedFields)));
+      return withRow(await MicrosoftDataverseService.UpdateRecord(PREFER, ACCEPT, entitySet, id, toWire(changedFields)));
     },
 
     async delete(id: string) {
-      const result = await MicrosoftDataverseService.DeleteRecordWithOrganization(DATA_ORG_URL, entitySet, id);
+      const result = await MicrosoftDataverseService.DeleteRecord(entitySet, id);
       if (!result.success) throw new Error(result.error?.message ?? `Failed to delete ${entitySet}(${id}).`);
     },
 
     async get(id: string, options?: IGetOptions) {
-      return withRow(await MicrosoftDataverseService.GetItemWithOrganization(
-        READ_PREFER, ACCEPT, DATA_ORG_URL, entitySet, id,
-        undefined, undefined,
+      return withRow(await MicrosoftDataverseService.GetItem(
+        READ_PREFER, ACCEPT, entitySet, id,
+        undefined,
         options?.select?.join(','),
       ));
     },
 
-    async getAll(options: CrossEnvGetAllOptions = {}): Promise<IOperationResult<Record<string, unknown>[]>> {
-      const result = await MicrosoftDataverseService.ListRecordsWithOrganization(
-        DATA_ORG_URL, entitySet,
+    async getAll(options: TableGetAllOptions = {}): Promise<IOperationResult<Record<string, unknown>[]>> {
+      const result = await MicrosoftDataverseService.ListRecords(
+        entitySet,
         options.maxPageSize ? `${ANNOTATIONS},odata.maxpagesize=${options.maxPageSize}` : ANNOTATIONS,
         ACCEPT,
-        undefined, undefined,
+        undefined,
         options.select?.join(','),
         options.filter,
         options.orderBy?.join(','),
@@ -177,7 +177,7 @@ export function crossEnvTable<S extends TableApi>(entitySet: string, multiSelect
         options.skipToken,
       );
       if (!result.success) return { success: false, data: [], error: result.error };
-      const body = result.data ?? {};
+      const body: Record<string, unknown> = { ...result.data };
       return {
         success: true,
         data: ((body.value as Record<string, unknown>[] | undefined) ?? []).map((row) => fromWire(row, multiSelectFields)),

@@ -136,7 +136,7 @@ function parseYn(v: string): YesNo {
 
 const FORMATTED = '@OData.Community.Display.V1.FormattedValue';
 
-// Builds a picker option from a row's lookup column. Rows read through crossEnvTable carry the
+// Builds a picker option from a row's lookup column. Rows read through dataverseTable carry the
 // lookup's display name in its FormattedValue annotation, so the field opens already showing the
 // name; only when that annotation is missing does the id stand in as a placeholder label, which
 // the reconciliation effects below then swap for the real name.

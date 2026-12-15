@@ -1,6 +1,6 @@
 // Excel export label helpers. The data layer never fills the "…name" companion properties, so
 // choice labels come from the generated enum maps and lookup names from the FormattedValue
-// annotation Dataverse returns with each row (crossEnv requests it on every read).
+// annotation Dataverse returns with each row (dataverseTable requests it on every read).
 
 /** Label of a single choice value, from a generated enum map. */
 export function label(map: Record<number, string>, v?: number | null): string {

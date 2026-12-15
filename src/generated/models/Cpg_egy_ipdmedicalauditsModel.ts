@@ -94,7 +94,8 @@ export type Cpg_egy_ipdmedicalauditscpg_history = keyof typeof Cpg_egy_ipdmedica
 export const Cpg_egy_ipdmedicalauditscpg_icd10accuracy = {
   769380000: 'Accurate',
   769380001: 'Inaccurate',
-  769380002: 'N/A'
+  769380002: 'N/A',
+  769380003: 'Incomplete'
 } as const;
 export type Cpg_egy_ipdmedicalauditscpg_icd10accuracy = keyof typeof Cpg_egy_ipdmedicalauditscpg_icd10accuracy;
 export const Cpg_egy_ipdmedicalauditscpg_icdchosen = {
