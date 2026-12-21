@@ -27,7 +27,7 @@ import {
   Cpg_egy_ipdmedicalauditscpg_provisionaldiagnosis,
 } from '../../generated/models/Cpg_egy_ipdmedicalauditsModel';
 import type { Cpg_clinicalfindings } from '../../generated/models/Cpg_clinicalfindingsModel';
-import { Cpg_clinicalfindingscpg_findingcategory, Cpg_clinicalfindingscpg_findingseverity } from '../../generated/models/Cpg_clinicalfindingsModel';
+import { Cpg_clinicalfindingscpg_correctiveactionstatus, Cpg_clinicalfindingscpg_findingcategory, Cpg_clinicalfindingscpg_findingseverity, Cpg_clinicalfindingscpg_preventiveactionstatus } from '../../generated/models/Cpg_clinicalfindingsModel';
 import { Cpg_clinicalfindingsService } from '../../dataverse/services';
 import type { Cpg_overuses } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
@@ -59,7 +59,7 @@ function clockDate(v?: string): string {
 function findingsSummary(list: Cpg_clinicalfindings[] | undefined): { count: number; detail: string } {
   if (!list || !list.length) return { count: 0, detail: '' };
   const parts = list.map((r) => {
-    return `[Finding: ${r.cpg_findingtext || ''}, Category: ${label(Cpg_clinicalfindingscpg_findingcategory, r.cpg_findingcategory)}, Severity: ${label(Cpg_clinicalfindingscpg_findingseverity, r.cpg_findingseverity)}, Repeat: ${bool(r.cpg_findingrepeated)}, Corr. Action: ${r.cpg_correctiveaction || ''}, Corr. Owner: ${formatted(r, '_cpg_correctivetaskowner_value')}, Prev. Action: ${r.cpg_preventiveaction || ''}, Prev. Owner: ${formatted(r, '_cpg_preventivetaskowner_value')}]`;
+    return `[Finding: ${r.cpg_findingtext || ''}, Category: ${label(Cpg_clinicalfindingscpg_findingcategory, r.cpg_findingcategory)}, Severity: ${label(Cpg_clinicalfindingscpg_findingseverity, r.cpg_findingseverity)}, Repeat: ${bool(r.cpg_findingrepeated)}, Responsible: ${formatted(r, '_cpg_responsible_value')}, Corr. Action: ${r.cpg_correctiveaction || ''}, Corr. Owner: ${formatted(r, '_cpg_correctivetaskowner_value')}, Corr. Status: ${label(Cpg_clinicalfindingscpg_correctiveactionstatus, r.cpg_correctiveactionstatus)}, Prev. Action: ${r.cpg_preventiveaction || ''}, Prev. Owner: ${formatted(r, '_cpg_preventivetaskowner_value')}, Prev. Status: ${label(Cpg_clinicalfindingscpg_preventiveactionstatus, r.cpg_preventiveactionstatus)}]`;
   });
   return { count: list.length, detail: parts.join(',') };
 }
@@ -92,6 +92,9 @@ export async function exportIpdToExcel(visits: Ipd_visits[], auditMap: Map<strin
           'cpg_preventiveaction',
           '_cpg_correctivetaskowner_value',
           '_cpg_preventivetaskowner_value',
+          '_cpg_responsible_value',
+          'cpg_correctiveactionstatus',
+          'cpg_preventiveactionstatus',
           '_cpg_egy_ipdmedicalaudit_value',
         ],
         filter: '_cpg_egy_ipdmedicalaudit_value ne null and statecode eq 0',

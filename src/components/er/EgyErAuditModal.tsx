@@ -266,7 +266,7 @@ function preventiveActionChange(row: FindingRow, value: string): Partial<Finding
   return { preventiveAction: value };
 }
 function newFindingRow(key: string): FindingRow {
-  return { key, isNew: true, findingText: '', responsible: null, category: '', severity: '', repeated: null, correctiveAction: '', correctiveOwner: null, correctiveStatus: DEFAULT_ACTION_STATUS, preventiveAction: '', preventiveOwner: null, preventiveStatus: '' };
+  return { key, isNew: true, findingText: '', responsible: null, category: '', severity: '', repeated: false, correctiveAction: '', correctiveOwner: null, correctiveStatus: DEFAULT_ACTION_STATUS, preventiveAction: '', preventiveOwner: null, preventiveStatus: '' };
 }
 
 function lookupOption(row: object, field: string): SelectOption | null {

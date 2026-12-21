@@ -7,7 +7,7 @@ import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '
 import { Cpg_overusesService } from '../../dataverse/services';
 import { fetchAllPages } from '../../utils/dataverse';
 import { Cpg_clinicalfindingsService, Cpg_inappropriatemedicationsService, Cpg_inappropriateinvestigationsService, Cpg_inappropriateproceduresService, Cpg_inappropriateconsultationsService, Cpg_ttpfup_ksaermedicalauditsService, Cpg_riskfactor_ksaermedicalauditsService } from '../../dataverse/services';
-import { Cpg_clinicalfindingscpg_findingcategory, Cpg_clinicalfindingscpg_findingseverity } from '../../generated/models/Cpg_clinicalfindingsModel';
+import { Cpg_clinicalfindingscpg_correctiveactionstatus, Cpg_clinicalfindingscpg_findingcategory, Cpg_clinicalfindingscpg_findingseverity, Cpg_clinicalfindingscpg_preventiveactionstatus } from '../../generated/models/Cpg_clinicalfindingsModel';
 import { Cpg_ksa_ermedicalauditnotescpg_aiaccuracy, Cpg_ksa_ermedicalauditnotescpg_historyadequacy, Cpg_ksa_ermedicalauditnotescpg_chiefcomplaintadequacy, Cpg_ksa_ermedicalauditnotescpg_examinationadequacy, Cpg_ksa_ermedicalauditnotescpg_diagnosisadequacy, Cpg_ksa_ermedicalauditnotescpg_allergyadequacy, Cpg_ksa_ermedicalauditnotescpg_planofcareadequacy, Cpg_ksa_ermedicalauditnotescpg_dispositiondischargeadequacy, Cpg_ksa_ermedicalauditnotescpg_medicationappropriate, Cpg_ksa_ermedicalauditnotescpg_investigationappropriate, Cpg_ksa_ermedicalauditnotescpg_procedureappropriate, Cpg_ksa_ermedicalauditnotescpg_consultationappropriate, Cpg_ksa_ermedicalauditnotescpg_auditteam, Cpg_ksa_ermedicalauditnotescpg_calltoaction, Cpg_ksa_ermedicalauditnotescpg_consultationrequest, Cpg_ksa_ermedicalauditnotescpg_damareason, Cpg_ksa_ermedicalauditnotescpg_diseasestatus, Cpg_ksa_ermedicalauditnotescpg_eroutcome, Cpg_ksa_ermedicalauditnotescpg_followuprequests, Cpg_ksa_ermedicalauditnotescpg_gender, Cpg_ksa_ermedicalauditnotescpg_opportunity, Cpg_ksa_ermedicalauditnotescpg_ttpstatus } from '../../generated/models/Cpg_ksa_ermedicalauditnotesModel';
 import { Cpg_ksalostopportunitiescpg_status, Cpg_ksalostopportunitiescpg_type } from '../../generated/models/Cpg_ksalostopportunitiesModel';
 import { formatted, label, withBlankCells } from '../../utils/exportLabels';
@@ -167,7 +167,7 @@ export async function exportKsaErToExcel(rows: Cpg_ksa_ermedicalauditnotes[]): P
     ),
     fetchAllPages((skipToken) =>
       Cpg_clinicalfindingsService.getAll({
-        select: ['cpg_clinicalfindingid', 'cpg_findingtext', 'cpg_findingcategory', 'cpg_findingseverity', 'cpg_findingrepeated', 'cpg_correctiveaction', 'cpg_preventiveaction', '_cpg_correctivetaskowner_value', '_cpg_preventivetaskowner_value', '_cpg_responsible_value', '_cpg_ksa_ermedicalauditnote_value'],
+        select: ['cpg_clinicalfindingid', 'cpg_findingtext', 'cpg_findingcategory', 'cpg_findingseverity', 'cpg_findingrepeated', 'cpg_correctiveaction', 'cpg_preventiveaction', '_cpg_correctivetaskowner_value', '_cpg_preventivetaskowner_value', '_cpg_responsible_value', 'cpg_correctiveactionstatus', 'cpg_preventiveactionstatus', '_cpg_ksa_ermedicalauditnote_value'],
         filter: 'statecode eq 0 and _cpg_ksa_ermedicalauditnote_value ne null',
         maxPageSize: 2000,
         skipToken,
@@ -214,7 +214,7 @@ export async function exportKsaErToExcel(rows: Cpg_ksa_ermedicalauditnotes[]): P
     const cf = childSummary(
       findingByParent.get(id),
       (r) =>
-        `Finding: ${r.cpg_findingtext || ''}, Category: ${label(Cpg_clinicalfindingscpg_findingcategory, r.cpg_findingcategory)}, Severity: ${label(Cpg_clinicalfindingscpg_findingseverity, r.cpg_findingseverity)}, Repeated: ${bool(r.cpg_findingrepeated)}, Responsible: ${formatted(r, '_cpg_responsible_value')}, Corrective Action: ${r.cpg_correctiveaction || ''}, Corrective Owner: ${formatted(r, '_cpg_correctivetaskowner_value')}, Preventive Action: ${r.cpg_preventiveaction || ''}, Preventive Owner: ${formatted(r, '_cpg_preventivetaskowner_value')}`,
+        `Finding: ${r.cpg_findingtext || ''}, Category: ${label(Cpg_clinicalfindingscpg_findingcategory, r.cpg_findingcategory)}, Severity: ${label(Cpg_clinicalfindingscpg_findingseverity, r.cpg_findingseverity)}, Repeated: ${bool(r.cpg_findingrepeated)}, Responsible: ${formatted(r, '_cpg_responsible_value')}, Corrective Action: ${r.cpg_correctiveaction || ''}, Corrective Owner: ${formatted(r, '_cpg_correctivetaskowner_value')}, Corrective Status: ${label(Cpg_clinicalfindingscpg_correctiveactionstatus, r.cpg_correctiveactionstatus)}, Preventive Action: ${r.cpg_preventiveaction || ''}, Preventive Owner: ${formatted(r, '_cpg_preventivetaskowner_value')}, Preventive Status: ${label(Cpg_clinicalfindingscpg_preventiveactionstatus, r.cpg_preventiveactionstatus)}`,
     );
     return {
       'File Reviewed': v.cpg_filereviewed || '',
