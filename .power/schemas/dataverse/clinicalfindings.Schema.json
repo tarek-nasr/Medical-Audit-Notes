@@ -28,6 +28,52 @@
           "x-ms-schema-name": "cpg_CorrectiveAction",
           "maxLength": 2000
         },
+        "cpg_correctiveactionstatus": {
+          "type": "string",
+          "title": "Corrective Action Status",
+          "x-ms-dataverse-attribute": "cpg_correctiveactionstatus",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_CorrectiveActionStatus",
+          "enum": [
+            "New",
+            "In Progress",
+            "Submitted",
+            "Closed",
+            "On Hold",
+            "Cancelled",
+            "Rejected"
+          ],
+          "x-ms-enum-values": [
+            415920000,
+            415920001,
+            415920002,
+            415920003,
+            415920004,
+            415920005,
+            415920006
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "0d7e25b7-34fd-f111-a2ce-00224882d001",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Clinical Finding Action Status",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_correctiveactionstatusname": {
+          "type": "string",
+          "title": "cpg_correctiveactionstatusname",
+          "x-ms-dataverse-attribute": "cpg_correctiveactionstatusname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_correctiveactionstatusName",
+          "x-ms-read-only": true
+        },
         "cpg_correctivetaskowner": {
           "type": "string",
           "title": "Corrective Task Owner",
@@ -264,6 +310,52 @@
           "x-ms-dataverse-type": "MemoType",
           "x-ms-schema-name": "cpg_PreventiveAction",
           "maxLength": 2000
+        },
+        "cpg_preventiveactionstatus": {
+          "type": "string",
+          "title": "Preventive Action Status",
+          "x-ms-dataverse-attribute": "cpg_preventiveactionstatus",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "cpg_PreventiveActionStatus",
+          "enum": [
+            "New",
+            "In Progress",
+            "Submitted",
+            "Closed",
+            "On Hold",
+            "Cancelled",
+            "Rejected"
+          ],
+          "x-ms-enum-values": [
+            415920000,
+            415920001,
+            415920002,
+            415920003,
+            415920004,
+            415920005,
+            415920006
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "0d7e25b7-34fd-f111-a2ce-00224882d001",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Clinical Finding Action Status",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "cpg_preventiveactionstatusname": {
+          "type": "string",
+          "title": "cpg_preventiveactionstatusname",
+          "x-ms-dataverse-attribute": "cpg_preventiveactionstatusname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "cpg_preventiveactionstatusName",
+          "x-ms-read-only": true
         },
         "cpg_preventivetaskowner": {
           "type": "string",

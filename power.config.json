@@ -28,6 +28,11 @@
           "entitySetName": "roles",
           "logicalName": "role",
           "isHidden": false
+        },
+        "clinicalfindings": {
+          "entitySetName": "cpg_clinicalfindings",
+          "logicalName": "cpg_clinicalfinding",
+          "isHidden": false
         }
       },
       "environmentVariableName": ""

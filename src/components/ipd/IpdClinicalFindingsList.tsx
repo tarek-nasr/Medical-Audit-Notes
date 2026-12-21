@@ -23,9 +23,14 @@ interface AuditInfo {
   cpg_diagnosis?: string;
   cpg_doctorname?: string;
   _cpg_ipdvisit_value?: string;
+  _cpg_auditorname_value?: string;
 }
 
-const AUDIT_SELECT = ['cpg_patientname', 'cpg_patientcode', 'cpg_patientphone', 'cpg_patientage', 'cpg_specialty', 'cpg_diagnosis', 'cpg_doctorname', '_cpg_ipdvisit_value'];
+const AUDIT_SELECT = ['cpg_patientname', 'cpg_patientcode', 'cpg_patientphone', 'cpg_patientage', 'cpg_specialty', 'cpg_diagnosis', 'cpg_doctorname', '_cpg_ipdvisit_value', '_cpg_auditorname_value'];
+
+// Auditor of the audit a finding belongs to: the cpg_auditorname lookup id, plus its display name
+// from the FormattedValue annotation dataverseTable asks for (falling back to the user map).
+const AUDITOR_NAME_ANNOTATION = '_cpg_auditorname_value@OData.Community.Display.V1.FormattedValue';
 
 // The audit fields come back inline on each row via $expand of the cpg_EGY_IPDMedicalAudit lookup.
 function auditOf(r: Cpg_clinicalfindings): AuditInfo | undefined {
@@ -68,6 +73,7 @@ export function IpdClinicalFindingsList() {
   const [createdTo, setCreatedTo] = useState('');
   const [buFilter, setBuFilter] = useState('');
   const [buByVisitId, setBuByVisitId] = useState<Map<string, string>>(new Map());
+  const [auditorFilter, setAuditorFilter] = useState('');
   const [userMap, setUserMap] = useState<Map<string, string>>(new Map());
   const today = localDateKey();
 
@@ -85,7 +91,11 @@ export function IpdClinicalFindingsList() {
 
   useEffect(() => {
     const ids = Array.from(
-      new Set(rows.flatMap((r) => [r._cpg_correctivetaskowner_value, r._cpg_preventivetaskowner_value]).filter((id): id is string => !!id)),
+      new Set(
+        rows
+          .flatMap((r) => [r._cpg_correctivetaskowner_value, r._cpg_preventivetaskowner_value, auditOf(r)?._cpg_auditorname_value])
+          .filter((id): id is string => !!id),
+      ),
     );
     if (!ids.length) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -100,6 +110,19 @@ export function IpdClinicalFindingsList() {
       cancelled = true;
     };
   }, [rows]);
+
+  // Only the auditors that actually appear on this page's rows, sorted by name.
+  const auditorOptions = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const r of rows) {
+      const audit = auditOf(r);
+      const id = audit?._cpg_auditorname_value;
+      if (!id || names.has(id)) continue;
+      const label = (audit as Record<string, unknown>)[AUDITOR_NAME_ANNOTATION];
+      names.set(id, (typeof label === 'string' && label) || userMap.get(id) || id);
+    }
+    return Array.from(names, ([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [rows, userMap]);
 
   const columns: DataTableColumn<Cpg_clinicalfindings>[] = useMemo(
     () => [
@@ -133,9 +156,10 @@ export function IpdClinicalFindingsList() {
           .some((v) => v!.toLowerCase().includes(q));
       const matchesCreated = !(createdFrom || createdTo) || (!!r.createdon && dateInRange(localDateKey(r.createdon), createdFrom, createdTo));
       const matchesBu = !buFilter || buByVisitId.get(audit?._cpg_ipdvisit_value || '') === buFilter;
-      return matchesSearch && matchesBu && matchesCreated;
+      const matchesAuditor = !auditorFilter || audit?._cpg_auditorname_value === auditorFilter;
+      return matchesSearch && matchesBu && matchesAuditor && matchesCreated;
     });
-  }, [rows, search, buFilter, buByVisitId, createdFrom, createdTo]);
+  }, [rows, search, buFilter, auditorFilter, buByVisitId, createdFrom, createdTo]);
 
   return (
     <div>
@@ -151,6 +175,7 @@ export function IpdClinicalFindingsList() {
         onReset={() => {
           setSearch('');
           setBuFilter('');
+          setAuditorFilter('');
           setCreatedFrom('');
           setCreatedTo('');
         }}
@@ -159,6 +184,10 @@ export function IpdClinicalFindingsList() {
             <select className="header-filter-sel" value={buFilter} onChange={(e) => setBuFilter(e.target.value)}>
               <option value="">All Units</option>
               {buOptions.map((bu) => <option key={bu} value={bu}>{bu}</option>)}
+            </select>
+            <select className="header-filter-sel" value={auditorFilter} onChange={(e) => setAuditorFilter(e.target.value)}>
+              <option value="">All Auditors</option>
+              {auditorOptions.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
             <input type="date" className="header-filter-date" title="Created from" max={today} value={createdFrom} onChange={(e) => setCreatedFrom(e.target.value)} />
             <input type="date" className="header-filter-date" title="Created to" min={createdFrom || undefined} max={today} disabled={!createdFrom} value={createdTo} onChange={(e) => setCreatedTo(e.target.value)} />

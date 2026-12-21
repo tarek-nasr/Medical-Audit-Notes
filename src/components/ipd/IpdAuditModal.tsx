@@ -28,7 +28,7 @@ import { Cpg_egy_ipdmedicalauditsService } from '../../dataverse/services';
 import { Cpg_overusesService } from '../../dataverse/services';
 import { Cpg_overusescpg_overusecategory, Cpg_overusescpg_overusereason } from '../../generated/models/Cpg_overusesModel';
 import { Cpg_clinicalfindingsService } from '../../dataverse/services';
-import { Cpg_clinicalfindingscpg_findingcategory, Cpg_clinicalfindingscpg_findingseverity } from '../../generated/models/Cpg_clinicalfindingsModel';
+import { Cpg_clinicalfindingscpg_correctiveactionstatus, Cpg_clinicalfindingscpg_findingcategory, Cpg_clinicalfindingscpg_findingseverity, Cpg_clinicalfindingscpg_preventiveactionstatus } from '../../generated/models/Cpg_clinicalfindingsModel';
 import { SearchableSelect, type SelectOption } from '../common/SearchableSelect';
 import { MultiCheckFilter } from '../common/MultiCheckFilter';
 import { searchDoctors } from '../../hooks/useRefLists';
@@ -107,15 +107,28 @@ interface FindingRow {
   correctiveAction: string;
   responsible: SelectOption | null;
   correctiveOwner: SelectOption | null;
+  correctiveStatus: string;
   preventiveAction: string;
   preventiveOwner: SelectOption | null;
+  preventiveStatus: string;
+  /** True while Prev. Status holds the unsaved default set by typing a Prev. Action. */
+  preventiveStatusAuto?: boolean;
 }
 
 function newOveruseRow(key: string): OveruseRow {
   return { key, isNew: true, overuse: true, category: '', reason: '', documentationGap: null, auditorComment: '', physicianReply: '' };
 }
+// Default for Corr. Status on a new clinical finding, and for Prev. Status once Prev. Action is filled in: 'New' (cpg_clinicalfindingactionstatus).
+const DEFAULT_ACTION_STATUS = '415920000';
+// Typing the first Prev. Action sets an empty Prev. Status to New; deleting that action again
+// (before the user picks a status) takes the default back off.
+function preventiveActionChange(row: FindingRow, value: string): Partial<FindingRow> {
+  if (value && !row.preventiveAction && !row.preventiveStatus) return { preventiveAction: value, preventiveStatus: DEFAULT_ACTION_STATUS, preventiveStatusAuto: true };
+  if (!value && row.preventiveStatusAuto) return { preventiveAction: value, preventiveStatus: '', preventiveStatusAuto: false };
+  return { preventiveAction: value };
+}
 function newFindingRow(key: string): FindingRow {
-  return { key, isNew: true, findingText: '', responsible: null, category: '', severity: '', repeated: null, correctiveAction: '', correctiveOwner: null, preventiveAction: '', preventiveOwner: null };
+  return { key, isNew: true, findingText: '', responsible: null, category: '', severity: '', repeated: null, correctiveAction: '', correctiveOwner: null, correctiveStatus: DEFAULT_ACTION_STATUS, preventiveAction: '', preventiveOwner: null, preventiveStatus: '' };
 }
 
 function ynValue(v: YesNo): string {
@@ -279,7 +292,7 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
 
     setFindingLoading(true);
     Cpg_clinicalfindingsService.getAll({
-      select: ['cpg_clinicalfindingid', 'cpg_findingtext', 'cpg_findingcategory', 'cpg_findingseverity', 'cpg_findingrepeated', 'cpg_correctiveaction', 'cpg_preventiveaction', '_cpg_correctivetaskowner_value', '_cpg_preventivetaskowner_value', '_cpg_responsible_value'],
+      select: ['cpg_clinicalfindingid', 'cpg_findingtext', 'cpg_findingcategory', 'cpg_findingseverity', 'cpg_findingrepeated', 'cpg_correctiveaction', 'cpg_preventiveaction', '_cpg_correctivetaskowner_value', '_cpg_preventivetaskowner_value', '_cpg_responsible_value', 'cpg_correctiveactionstatus', 'cpg_preventiveactionstatus'],
       filter: `_cpg_egy_ipdmedicalaudit_value eq '${audit.cpg_egy_ipdmedicalauditid}'`,
     }).then((res) => {
       if (cancelled) return;
@@ -295,8 +308,10 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
             correctiveAction: cf.cpg_correctiveaction || '',
             responsible: lookupOption(cf._cpg_responsible_value),
             correctiveOwner: lookupOption(cf._cpg_correctivetaskowner_value),
+            correctiveStatus: cf.cpg_correctiveactionstatus != null ? String(cf.cpg_correctiveactionstatus) : '',
             preventiveAction: cf.cpg_preventiveaction || '',
             preventiveOwner: lookupOption(cf._cpg_preventivetaskowner_value),
+            preventiveStatus: cf.cpg_preventiveactionstatus != null ? String(cf.cpg_preventiveactionstatus) : '',
           }))
         : [];
       setFindingRows(rows);
@@ -567,6 +582,8 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
           if (row.responsible) cfBody['cpg_Responsible@odata.bind'] = `/systemusers(${row.responsible.id})`;
           if (row.correctiveOwner) cfBody['cpg_CorrectiveTaskOwner@odata.bind'] = `/systemusers(${row.correctiveOwner.id})`;
           if (row.preventiveOwner) cfBody['cpg_PreventiveTaskOwner@odata.bind'] = `/systemusers(${row.preventiveOwner.id})`;
+          if (row.correctiveStatus || !row.isNew) cfBody.cpg_correctiveactionstatus = row.correctiveStatus ? parseInt(row.correctiveStatus, 10) : null;
+          if (row.preventiveStatus || !row.isNew) cfBody.cpg_preventiveactionstatus = row.preventiveStatus ? parseInt(row.preventiveStatus, 10) : null;
           if (row.isNew) {
             cfBody.cpg_name = `${visit.sickleav_patientname || visit.ipd_name} — Clinical Finding`;
             cfBody.statecode = 0;
@@ -1053,8 +1070,10 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
                         <th>Repeat? <span style={{ color: 'var(--danger)' }}>*</span></th>
                         <th>Corr. Action <span style={{ color: 'var(--danger)' }}>*</span></th>
                         <th>Corr. Owner <span style={{ color: 'var(--danger)' }}>*</span></th>
+                        <th>Corr. Status</th>
                         <th>Prev. Action</th>
                         <th>Prev. Owner</th>
+                        <th>Prev. Status</th>
                         <th></th>
                       </tr>
                     </thead>
@@ -1091,11 +1110,23 @@ export function IpdAuditModal({ visit, audit, onClose, onSaved, onDeactivated }:
                           <td className={inv(`cf:${row.key}:correctiveOwner`)} style={{ minWidth: 180 }}>
                             <SearchableSelect value={row.correctiveOwner} onChange={(v) => updateFindingRow(row.key, { correctiveOwner: v })} search={searchDoctors} placeholder="Search user…" />
                           </td>
+                          <td style={{ minWidth: 130 }}>
+                            <select className="oa-fc" value={row.correctiveStatus} onChange={(e) => updateFindingRow(row.key, { correctiveStatus: e.target.value })}>
+                              <option value="">-- Select --</option>
+                              {enumToOptions(Cpg_clinicalfindingscpg_correctiveactionstatus).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                            </select>
+                          </td>
                           <td style={{ minWidth: 160 }}>
-                            <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_TEXT_LEN} value={row.preventiveAction} onChange={(e) => updateFindingRow(row.key, { preventiveAction: e.target.value })} />
+                            <textarea className="oa-fc oa-fc-grow" rows={1} maxLength={MAX_TEXT_LEN} value={row.preventiveAction} onChange={(e) => updateFindingRow(row.key, preventiveActionChange(row, e.target.value))} />
                           </td>
                           <td style={{ minWidth: 180 }}>
                             <SearchableSelect value={row.preventiveOwner} onChange={(v) => updateFindingRow(row.key, { preventiveOwner: v })} search={searchDoctors} placeholder="Search user…" />
+                          </td>
+                          <td style={{ minWidth: 130 }}>
+                            <select className="oa-fc" value={row.preventiveStatus} onChange={(e) => updateFindingRow(row.key, { preventiveStatus: e.target.value, preventiveStatusAuto: false })}>
+                              <option value="">-- Select --</option>
+                              {enumToOptions(Cpg_clinicalfindingscpg_preventiveactionstatus).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                            </select>
                           </td>
                           <td>
                             <button className="oa-dr" title="Remove" onClick={() => removeFindingRow(row.key)}>✕</button>
