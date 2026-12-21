@@ -1,5 +1,6 @@
 import { useState, type ReactElement } from 'react';
 import { NAV_GROUPS, isNavSubItem, type NavIcon } from './navigation';
+import { APP_VERSION } from '../../appVersion';
 
 const ICON_PATHS: Record<NavIcon, ReactElement> = {
   clipboard: (
@@ -86,6 +87,7 @@ export function Sidebar({ activeGroup, activeItem, open, onSelect }: SidebarProp
           );
         })}
       </div>
+      {APP_VERSION && <div className="sidebar-version">Version {APP_VERSION}</div>}
     </div>
   );
 }
