@@ -1,6 +1,6 @@
 # Web resource migration report — Medical Audit Notes
 
-Generated: 2026-12-21 · Version 1.0.1 · Source: Power Apps Code App · Output: `Webresource/index.html` (1,162 KB, single file)
+Generated: 2026-12-21 · Version 1.0.2 · Source: Power Apps Code App · Output: `Webresource/index.html` (1,205 KB, single file)
 
 ## Result
 ✅ **Ready to upload.** Everything was transferred. The app uses only the Microsoft Dataverse connector, and every operation it calls has a Web API equivalent.
@@ -35,13 +35,14 @@ Logic in `src/dataverse/table.ts` that the web resource uses unchanged:
 Nothing. Every feature was transferred.
 
 ## Behaviour differences to check
+- **New look (1.0.2)**: the app now uses the Synapse design system (teal, Urbanist font, slate tables). The Urbanist font is inlined in `index.html`, so no external font request is made. It covers Latin characters; Arabic text uses the system font.
 - **New clinical finding columns**: the IPD, EGY ER and KSA ER audit forms now read and write `cpg_correctiveactionstatus` and `cpg_preventiveactionstatus` on `cpg_clinicalfinding`. Both columns must exist in org319b4ea9 before this version is uploaded, or loading and saving clinical findings will fail.
 - **Security roles now apply directly.** The Code App acts through a Dataverse connection; the web resource acts as the signed-in user in org319b4ea9. Each auditor needs a security role there with the required privileges on every table the app uses: the `cpg_*` audit, lost-opportunity, overuse, CLV, TTP, risk-factor and lookup tables, plus `ipd_patients`, `ipd_visits`, `crd04_specialtieses`, `systemusers`, `businessunits` and `roles`. For the audit tables that means read/create/write/delete, as the app needs.
 - **Excel export** (`XLSX.writeFile` in `src/components/*/export*Excel.ts`) triggers a browser download. This works when the web resource is opened directly. Inside a model-driven app it runs in an iframe, so test once that the download goes through.
 - **Default list filters**: EGY OPD, KSA OPD, EGY ER and KSA ER now show all active records (`statecode eq 0`) with no extra hidden condition, the same as the Code App.
 - **`appId` / app settings**: not used by the app, nothing to do.
 - **Query parameters**: none used. If you add any later, web resources only receive them through `?data=…`.
-- **Size**: 1.16 MB, well below the default 5 MB web resource limit.
+- **Size**: 1.2 MB, well below the default 5 MB web resource limit.
 
 ## Files written
 Everything is in one folder, `Webresource/`:
@@ -53,5 +54,5 @@ Everything is in one folder, `Webresource/`:
 Outside the folder only `package.json` changed: the `build:webresource` script and the `vite-plugin-singlefile` dev dependency. The normal `build` script and all app source are unchanged by this build, so the Code App still builds and deploys as before.
 
 ## Checks run
-- Build: ok, one output file (`Webresource/index.html`, 1,189,919 bytes, 309 KB gzip), version bumped 1.0.0 → 1.0.1. No type-check runs in this build; `tsc` on the source passed separately.
-- Smoke test (headless Chromium, mocked Dataverse at a fake org): rendered **yes**, console errors **0**, page errors **0**, calls to other orgs **0**, external calls **0**, external files referenced **0**. The EGY OPD page loaded with its filter dropdowns (FetchXML distinct queries), the header showed the user's name, and the sidebar showed "Version 1.0.1".
+- Build: ok, one output file (`Webresource/index.html`, 1,234,230 bytes, 339 KB gzip), version bumped 1.0.1 → 1.0.2. No type-check runs in this build; `tsc` on the source passed separately.
+- Smoke test (headless Chromium, mocked Dataverse at a fake org, three sample EGY OPD rows): rendered **yes**, console errors **0**, page errors **0**, calls to other orgs **0**, external calls **0**, external files referenced **0**. The EGY OPD page showed the three sample visits with the Synapse styling, and the sidebar showed "Version 1.0.2".
