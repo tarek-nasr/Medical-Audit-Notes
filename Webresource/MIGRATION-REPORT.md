@@ -1,6 +1,6 @@
 # Web resource migration report — Medical Audit Notes
 
-Generated: 2026-12-21 · Version 1.0.2 · Source: Power Apps Code App · Output: `Webresource/index.html` (1,205 KB, single file)
+Generated: 2026-12-22 · Version 1.0.3 · Source: Power Apps Code App · Output: `Webresource/index.html` (1,205 KB, single file)
 
 ## Result
 ✅ **Ready to upload.** Everything was transferred. The app uses only the Microsoft Dataverse connector, and every operation it calls has a Web API equivalent.
@@ -54,5 +54,5 @@ Everything is in one folder, `Webresource/`:
 Outside the folder only `package.json` changed: the `build:webresource` script and the `vite-plugin-singlefile` dev dependency. The normal `build` script and all app source are unchanged by this build, so the Code App still builds and deploys as before.
 
 ## Checks run
-- Build: ok, one output file (`Webresource/index.html`, 1,234,230 bytes, 339 KB gzip), version bumped 1.0.1 → 1.0.2. No type-check runs in this build; `tsc` on the source passed separately.
-- Smoke test (headless Chromium, mocked Dataverse at a fake org, three sample EGY OPD rows): rendered **yes**, console errors **0**, page errors **0**, calls to other orgs **0**, external calls **0**, external files referenced **0**. The EGY OPD page showed the three sample visits with the Synapse styling, and the sidebar showed "Version 1.0.2".
+- Build: ok, one output file (`Webresource/index.html`, 1,234,230 bytes, 339 KB gzip), version bumped 1.0.2 → 1.0.3. Includes the filter dropdown layering fix (`.oa-card:has(.oa-ms.open, .oa-lu.open)` in `src/styles/opd-audit.css`). No type-check runs in this build; `tsc` on the source passed separately.
+- Smoke test (headless Chromium, mocked Dataverse at a fake org, no sample rows): rendered **yes**, console errors **0**, page errors **0**, calls to other orgs **0**, external calls **0**, external files referenced **0**. The EGY OPD page rendered with the Synapse styling, and the sidebar showed "Version 1.0.3".
